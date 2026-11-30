@@ -94,7 +94,10 @@ export default function ResetPasswordScreen() {
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
             <View style={styles.header}>
-              <Text style={styles.digitalTitle}>SCORE:BOARD</Text>
+              <View style={styles.brandLockup}>
+                <Text style={styles.digitalTitle}>SCORE:BOARD</Text>
+                <Text style={styles.brandDomain}>skorbrd.com</Text>
+              </View>
             </View>
 
             <Text style={styles.title}>{t("auth.resetPassword")}</Text>
@@ -196,11 +199,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
+  brandLockup: {
+    alignItems: "flex-end",
+  },
   digitalTitle: {
     fontFamily: "Digital7",
     fontSize: 28,
     color: "#4edea3",
     letterSpacing: 2,
+    lineHeight: 28,
+  },
+  brandDomain: {
+    fontSize: 10,
+    fontWeight: "500",
+    color: ScoreBoardTheme.textMuted,
+    letterSpacing: 1.2,
+    marginTop: 4,
   },
   title: {
     fontSize: 22,

@@ -128,7 +128,7 @@ export function TournamentRosterSection({
   const handleShareSignupLink = async () => {
     if (!isOrganizer) return;
     setMenuVisible(false);
-    const url = `https://scoreboard.app/tournament/${tournamentId}/signup`;
+    const url = `https://skorbrd.com/tournament/${tournamentId}/signup`;
     try {
       await Share.share({
         title: tournament?.name || "Tournament Signup",

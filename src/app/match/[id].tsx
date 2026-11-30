@@ -186,7 +186,7 @@ export default function MatchDetailScreen() {
   // Share functionality
   const handleShare = async () => {
     try {
-      const shareUrl = `https://scoreboard.app/match/${matchIdStr}`;
+      const shareUrl = `https://skorbrd.com/match/${matchIdStr}`;
       await Share.share({
         message: `Acompanha o jogo ${match?.participants?.[0]?.name || "Equipa A"} vs ${
           match?.participants?.[1]?.name || "Equipa B"

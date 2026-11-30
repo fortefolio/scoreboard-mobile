@@ -269,8 +269,8 @@ export default function TermsScreen() {
                     : "Reporting Inaccurate or Fraudulent Occurrences: "}
                 </Text>
                 {isPt
-                  ? "Se algum utilizador, participante ou terceiro detetar alguma ocorrência não fidedigna, pontuação fraudulenta, usurpação de identidade ou manipulação de resultados, deve reportar de imediato a ocorrência à plataforma através do email support@scoreboard.app. A plataforma reserva-se o direito de investigar, retificar, ocultar ou remover os dados contestados, bem como suspender ou cancelar as contas infratoras."
-                  : "If any user, player, or third party detects an inaccurate record, fraudulent score, identity impersonation, or match manipulation, they must promptly report the incident to support@scoreboard.app. ScoreBoard reserves the right to investigate, correct, hide, or remove contested entries and suspend offending accounts."}
+                  ? "Se algum utilizador, participante ou terceiro detetar alguma ocorrência não fidedigna, pontuação fraudulenta, usurpação de identidade ou manipulação de resultados, deve reportar de imediato a ocorrência à plataforma através do email support@skorbrd.com. A plataforma reserva-se o direito de investigar, retificar, ocultar ou remover os dados contestados, bem como suspender ou cancelar as contas infratoras."
+                  : "If any user, player, or third party detects an inaccurate record, fraudulent score, identity impersonation, or match manipulation, they must promptly report the incident to support@skorbrd.com. ScoreBoard reserves the right to investigate, correct, hide, or remove contested entries and suspend offending accounts."}
               </Text>
             </View>
           </View>
@@ -290,13 +290,13 @@ export default function TermsScreen() {
               <Text style={styles.contactLine}>
                 Email:{" "}
                 <Text style={styles.contactHighlight}>
-                  support@scoreboard.app
+                  support@skorbrd.com
                 </Text>
               </Text>
               <Text style={styles.contactLine}>
                 Privacy & Data Protection:{" "}
                 <Text style={styles.contactHighlight}>
-                  privacy@scoreboard.app
+                  support@skorbrd.com
                 </Text>
               </Text>
             </View>

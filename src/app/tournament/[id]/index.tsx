@@ -248,7 +248,7 @@ export default function TournamentDetailScreen() {
 
   const handleShare = async () => {
     try {
-      const shareUrl = `https://scoreboard.app/tournament/${tournamentId}`;
+      const shareUrl = `https://skorbrd.com/tournament/${tournamentId}`;
       await Share.share({
         message: `Acompanha o torneio ${tournament?.name || "Torneio"} no ScoreBoard: ${shareUrl}`,
         url: shareUrl,
