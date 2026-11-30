@@ -4,6 +4,7 @@ import * as Linking from "expo-linking";
 import { supabase } from "@/lib/supabase/client";
 import { clearOfflineQueue } from "@/lib/offline/offlineQueue";
 import { registerForPushNotificationsAsync } from "@/lib/notifications/push";
+import { useLanguage } from "@/lib/i18n";
 
 interface AuthContextType {
   user: User | null;
@@ -18,6 +19,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { locale } = useLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const full = `${parsed.hostname}${normalizedPath}`;
           return full === "auth/callback" || full === "auth/reset-password";
         }
-        if (parsed.protocol === "https:" && (parsed.hostname === "score-board.net" || parsed.hostname === "www.score-board.net")) {
+        if (parsed.protocol === "https:" && (parsed.hostname === "skorbrd.com" || parsed.hostname === "www.skorbrd.com")) {
           return normalizedPath === "/auth/callback" || normalizedPath === "/auth/reset-password";
         }
         return false;
@@ -146,14 +148,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signUp = async (email: string, password: string, displayName?: string) => {
+    const normalizedLocale = locale?.toLowerCase().startsWith("pt") ? "pt" : "en";
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
           display_name: displayName,
+          locale: normalizedLocale,
         },
-        emailRedirectTo: "https://score-board.net/auth/callback",
+        emailRedirectTo: "https://skorbrd.com/auth/confirm",
       },
     });
     return { error: error as Error | null };
@@ -161,7 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const resetPasswordForEmail = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: "https://score-board.net/auth/reset-password",
+      redirectTo: "https://skorbrd.com/auth/reset-password",
     });
     return { error: error as Error | null };
   };
