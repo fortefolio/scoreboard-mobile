@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useLanguage, getSportTranslation } from "@/lib/i18n";
+import { SUPPORTED_SPORTS } from "@/lib/sports";
 import { SportIcon } from "@/components/SportIcon";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { supabase } from "@/lib/supabase/client";
@@ -43,7 +44,7 @@ export function CreateMatchModal({
 
   const [team1, setTeam1] = useState("");
   const [team2, setTeam2] = useState("");
-  const [sport, setSport] = useState("Tennis");
+  const [sport, setSport] = useState<string>(SUPPORTED_SPORTS[0].value);
   const [matchDate, setMatchDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedbackModalVisible, setFeedbackModalVisible] = useState(false);
@@ -52,7 +53,7 @@ export function CreateMatchModal({
   const resetForm = () => {
     setTeam1("");
     setTeam2("");
-    setSport("Tennis");
+    setSport(SUPPORTED_SPORTS[0].value);
     setMatchDate("");
     setSubmitting(false);
   };

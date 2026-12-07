@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useLanguage, getSportTranslation } from "@/lib/i18n";
+import { SUPPORTED_SPORTS } from "@/lib/sports";
 import { SportIcon } from "@/components/SportIcon";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { supabase } from "@/lib/supabase/client";
@@ -85,7 +86,7 @@ export function CreateTournamentModal({
   const isPt = locale === "pt";
 
   const [name, setName] = useState("");
-  const [sport, setSport] = useState("Tennis");
+  const [sport, setSport] = useState<string>(SUPPORTED_SPORTS[0].value);
   const [stage1Type, setStage1Type] = useState<"bracket" | "groups" | "double_elimination">("bracket");
   const [maxTeams, setMaxTeams] = useState<number | "">(16);
   const [startDate, setStartDate] = useState("");
@@ -97,7 +98,7 @@ export function CreateTournamentModal({
 
   const resetForm = () => {
     setName("");
-    setSport("Tennis");
+    setSport(SUPPORTED_SPORTS[0].value);
     setStage1Type("bracket");
     setMaxTeams(16);
     setStartDate("");

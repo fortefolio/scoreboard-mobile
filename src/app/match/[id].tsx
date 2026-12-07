@@ -23,6 +23,7 @@ import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
 import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
+import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { MatchDetailSkeleton } from "@/components/common/Skeleton";
 import { supabase } from "@/lib/supabase/client";
 import { ScoreBoardTheme, Colors, Spacing } from "@/constants/theme";
@@ -463,7 +464,7 @@ export default function MatchDetailScreen() {
         </TouchableOpacity>
 
         <View style={styles.navCenter}>
-          {match.tournaments?.name ? (
+          {getMatchEventName(match) ? (
             <TouchableOpacity
               style={styles.tournamentPill}
               onPress={() => {
@@ -476,7 +477,7 @@ export default function MatchDetailScreen() {
             >
               <Ionicons name="trophy-outline" size={13} color={ScoreBoardTheme.textMuted} />
               <Text style={styles.tournamentPillText} numberOfLines={1}>
-                {match.tournaments.name}
+                {getMatchEventName(match)}
               </Text>
             </TouchableOpacity>
           ) : (
