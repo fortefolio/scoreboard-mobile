@@ -27,6 +27,7 @@ import { validatePassword } from "@/lib/auth/passwordValidation";
 import { mapErrorToUserMessage } from "@/lib/errors/mapError";
 import { en, pt } from "@/lib/i18n";
 import { SUPPORTED_SPORTS } from "@/lib/sports";
+import { redeemPromoVoucher } from "@/lib/subscriptions";
 
 const SPORTS_LIST = [
   { id: "all", labelEn: en.sports.all, labelPt: pt.sports.all },
@@ -52,6 +53,8 @@ export default function ProfileScreen() {
   const [initialDisplayName, setInitialDisplayName] = useState("");
   const [subscriptionTier, setSubscriptionTier] = useState("free");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [voucherCode, setVoucherCode] = useState("");
+  const [redeemingVoucher, setRedeemingVoucher] = useState(false);
 
   // Preferences fields
   const [defaultSport, setDefaultSport] = useState("all");
@@ -309,11 +312,16 @@ export default function ProfileScreen() {
     }
   };
 
+  const hasPasswordIdentity =
+    !user?.identities ||
+    user.identities.length === 0 ||
+    user.identities.some((id) => id.provider === "email");
+
   // Password Update
   const handleUpdatePassword = async () => {
     if (!user) return;
 
-    if (!currentPassword) {
+    if (hasPasswordIdentity && !currentPassword) {
       Alert.alert(
         locale === "pt" ? "Aviso" : "Warning",
         t("settings.security.currentPasswordRequired")
@@ -323,7 +331,7 @@ export default function ProfileScreen() {
 
     setUpdatingPassword(true);
     try {
-      if (user.email) {
+      if (hasPasswordIdentity && user.email) {
         const { error: authError } = await supabase.auth.signInWithPassword({
           email: user.email,
           password: currentPassword,
@@ -422,9 +430,16 @@ export default function ProfileScreen() {
     triggerHaptic();
 
     try {
-      const { error } = await supabase.rpc("delete_user_account");
+      const { error } = await supabase.functions.invoke("delete-account");
       if (error) {
-        setDeleteError(mapErrorToUserMessage(error, locale));
+        let parsedError: any = error;
+        try {
+          const body = await (error as any).context?.json?.();
+          if (body?.error) parsedError = { message: body.error };
+        } catch {
+          // keep default error
+        }
+        setDeleteError(mapErrorToUserMessage(parsedError, locale));
         setIsDeleting(false);
         return;
       }
@@ -438,6 +453,44 @@ export default function ProfileScreen() {
     } catch (err: any) {
       setDeleteError(mapErrorToUserMessage(err, locale, "Failed to delete account"));
       setIsDeleting(false);
+    }
+  };
+
+  const handleRedeemVoucher = async () => {
+    if (!user || redeemingVoucher) return;
+    if (!voucherCode.trim()) {
+      Alert.alert(
+        locale === "pt" ? "Código Inválido" : "Invalid Code",
+        locale === "pt" ? "Introduza um código promocional." : "Please enter a voucher code."
+      );
+      return;
+    }
+
+    setRedeemingVoucher(true);
+    triggerHaptic();
+    try {
+      const result = await redeemPromoVoucher(voucherCode);
+      if (result.success) {
+        setSubscriptionTier("pro");
+        setVoucherCode("");
+        Alert.alert(
+          locale === "pt" ? "Plano PRO Ativado" : "PRO Activated",
+          result.message ||
+            (locale === "pt"
+              ? "Código resgatado com sucesso! O seu plano PRO está ativo."
+              : "Voucher redeemed! Your PRO plan is now active.")
+        );
+      } else {
+        Alert.alert(
+          locale === "pt" ? "Não foi possível resgatar" : "Redemption Failed",
+          result.message ||
+            (locale === "pt"
+              ? "Código inválido ou expirado."
+              : "Invalid or expired voucher code.")
+        );
+      }
+    } finally {
+      setRedeemingVoucher(false);
     }
   };
 
@@ -511,6 +564,40 @@ export default function ProfileScreen() {
               <>
                 <Text style={styles.sectionHeader}>{t("settings.tabs.profile")}</Text>
                 <View style={styles.sectionCard}>
+                  {/* Redeem Promo / Club Voucher */}
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.fieldLabel}>
+                      {locale === "pt" ? "Código Promocional / Clube" : "Promo / Club Voucher"}
+                    </Text>
+                    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                      <TextInput
+                        style={[styles.input, { flex: 1 }]}
+                        value={voucherCode}
+                        onChangeText={setVoucherCode}
+                        placeholder="BETA-CLUB-60D"
+                        placeholderTextColor={ScoreBoardTheme.textMuted}
+                        autoCapitalize="characters"
+                        autoCorrect={false}
+                      />
+                      <TouchableOpacity
+                        style={[
+                          styles.primaryButton,
+                          { marginTop: 0, paddingHorizontal: 16, opacity: redeemingVoucher ? 0.6 : 1 },
+                        ]}
+                        onPress={handleRedeemVoucher}
+                        disabled={redeemingVoucher}
+                      >
+                        <Text style={styles.primaryButtonText}>
+                          {redeemingVoucher
+                            ? "..."
+                            : locale === "pt"
+                            ? "Resgatar"
+                            : "Redeem"}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
                   {/* Email Read-only */}
                   <View style={styles.fieldGroup}>
                     <Text style={styles.fieldLabel}>{t("settings.profile.email")}</Text>
@@ -1158,17 +1245,19 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>{t("settings.security.currentPassword")}</Text>
-              <TextInput
-                style={styles.input}
-                value={currentPassword}
-                onChangeText={setCurrentPassword}
-                secureTextEntry
-                placeholder="••••••••••••"
-                placeholderTextColor="#64748b"
-              />
-            </View>
+            {hasPasswordIdentity && (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>{t("settings.security.currentPassword")}</Text>
+                <TextInput
+                  style={styles.input}
+                  value={currentPassword}
+                  onChangeText={setCurrentPassword}
+                  secureTextEntry
+                  placeholder="••••••••••••"
+                  placeholderTextColor="#64748b"
+                />
+              </View>
+            )}
 
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>{t("settings.security.newPassword")}</Text>

@@ -19,6 +19,8 @@ describe("parseNotificationDeepLink", () => {
     expect(
       parseNotificationDeepLink({ url: `scoreboard://match/${matchId}` })
     ).toBe(`/match/${matchId}`);
+    expect(parseNotificationDeepLink({ url: "scoreboard://umpiring" })).toBe("/umpiring");
+    expect(parseNotificationDeepLink({ url: "scoreboard://umpire-matches" })).toBe("/umpiring");
     expect(parseNotificationDeepLink({ url: "scoreboard://admin/evil" })).toBeNull();
     expect(parseNotificationDeepLink({ match_id: "not-a-uuid" })).toBeNull();
     expect(parseNotificationDeepLink(null)).toBeNull();

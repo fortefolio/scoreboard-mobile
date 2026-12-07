@@ -25,6 +25,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
+import { showProRequiredAlert } from "@/lib/subscriptions";
 
 const TOURNAMENTS_PER_PAGE = 9;
 
@@ -100,13 +101,7 @@ export default function MyTournamentsScreen() {
     }
 
     if (subscriptionTier !== "pro") {
-      Alert.alert(
-        isPt ? "Plano PRO Necessário" : "PRO Plan Required",
-        isPt
-          ? "A criação de torneios é uma funcionalidade exclusiva para membros com plano PRO. Por favor atualize o seu plano na versão Web para desbloquear a organização de torneios."
-          : "Tournament creation is exclusive to PRO members. Please upgrade your plan on the Web app to organize tournaments.",
-        [{ text: "OK" }]
-      );
+      showProRequiredAlert(isPt);
       return;
     }
     setCreateModalVisible(true);

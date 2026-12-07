@@ -22,12 +22,13 @@ import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBac
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
+import { fetchUserSubscriptionTier, showProRequiredAlert } from "@/lib/subscriptions";
 import { ScoreBoardTheme } from "@/constants/theme";
 
 const TOURNAMENTS_PER_PAGE = 8;
 
 export default function TournamentsFeedScreen() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { user } = useAuth();
   const router = useRouter();
   const flatListRef = useRef<FlatList>(null);
@@ -40,6 +41,7 @@ export default function TournamentsFeedScreen() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
+  const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
 
   const [tournaments, setTournaments] = useState<any[]>([]);
   const [matches, setMatches] = useState<any[]>([]);
@@ -71,6 +73,20 @@ export default function TournamentsFeedScreen() {
       setRefreshing(false);
     }
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setSubscriptionTier("free");
+      return;
+    }
+    fetchUserSubscriptionTier(user.id).then((tier) => {
+      if (active) setSubscriptionTier(tier);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   useEffect(() => {
     fetchTournaments();
@@ -225,6 +241,8 @@ export default function TournamentsFeedScreen() {
         onPrimaryAction={() => {
           if (!user) {
             setAuthModalVisible(true);
+          } else if (subscriptionTier !== "pro") {
+            showProRequiredAlert(locale === "pt");
           } else {
             setCreateModalVisible(true);
           }

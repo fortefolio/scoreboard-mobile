@@ -14,6 +14,7 @@ import {
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as AppleAuthentication from "expo-apple-authentication";
 import { useAuth } from "./AuthProvider";
 import { useLanguage } from "@/lib/i18n";
 import { validatePassword } from "@/lib/auth/passwordValidation";
@@ -28,7 +29,7 @@ interface AuthModalProps {
 
 export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModalProps) {
   const { t, locale } = useLanguage();
-  const { signIn, signUp, resetPasswordForEmail } = useAuth();
+  const { signIn, signUp, signInWithGoogle, signInWithApple, resetPasswordForEmail } = useAuth();
   const [mode, setMode] = useState<"login" | "signup" | "forgot">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,6 +48,23 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
       setResetEmailSent(false);
     }
   }, [visible, initialMode]);
+
+  const handleOAuth = async (provider: "google" | "apple") => {
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const result = provider === "google" ? await signInWithGoogle() : await signInWithApple();
+      if (result.error) {
+        setErrorMsg(mapErrorToUserMessage(result.error, locale));
+      } else if (!result.cancelled) {
+        onClose();
+      }
+    } catch (err: any) {
+      setErrorMsg(mapErrorToUserMessage(err, locale, t("auth.errorOccurred")));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async () => {
     setErrorMsg(null);
@@ -188,6 +206,40 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
                     <Text style={styles.errorText}>{errorMsg}</Text>
                   </View>
                 ) : null}
+
+                {/* Social OAuth */}
+                {mode !== "forgot" && (
+                  <View style={styles.oauthContainer}>
+                    <TouchableOpacity
+                      testID="auth-google-btn"
+                      style={styles.googleBtn}
+                      onPress={() => handleOAuth("google")}
+                      disabled={loading}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="logo-google" size={18} color={ScoreBoardTheme.onSurface} />
+                      <Text style={styles.googleBtnText}>
+                        {locale === "pt" ? "Continuar com Google" : "Continue with Google"}
+                      </Text>
+                    </TouchableOpacity>
+
+                    {Platform.OS === "ios" && (
+                      <AppleAuthentication.AppleAuthenticationButton
+                        buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                        buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                        cornerRadius={12}
+                        style={styles.appleBtn}
+                        onPress={() => handleOAuth("apple")}
+                      />
+                    )}
+
+                    <View style={styles.dividerRow}>
+                      <View style={styles.dividerLine} />
+                      <Text style={styles.dividerText}>{locale === "pt" ? "ou" : "or"}</Text>
+                      <View style={styles.dividerLine} />
+                    </View>
+                  </View>
+                )}
 
                 {/* Form Fields */}
                 {mode === "signup" && (
@@ -416,6 +468,47 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 1,
+  },
+  oauthContainer: {
+    gap: 10,
+    marginBottom: Spacing.three,
+  },
+  googleBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    borderRadius: 12,
+    height: 46,
+  },
+  googleBtnText: {
+    color: ScoreBoardTheme.onSurface,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  appleBtn: {
+    width: "100%",
+    height: 46,
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 4,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: ScoreBoardTheme.borderSubtle,
+  },
+  dividerText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurfaceVariant,
+    textTransform: "uppercase",
   },
   switchModeBtn: {
     alignItems: "center",

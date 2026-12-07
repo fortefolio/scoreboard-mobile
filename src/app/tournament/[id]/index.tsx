@@ -18,6 +18,7 @@ import { useFollow } from "@/lib/hooks/useFollow";
 import { MatchCard } from "@/components/MatchCard";
 import { TopBar } from "@/components/TopBar";
 import { SportFavoriteButton } from "@/components/FollowButton";
+import { ShareQrModal } from "@/components/ShareQrModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { GroupStandingsView } from "@/components/tournament/GroupStandingsView";
 import { TournamentBracketView } from "@/components/tournament/TournamentBracketView";
@@ -48,6 +49,7 @@ export default function TournamentDetailScreen() {
   const [participantCount, setParticipantCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+  const [qrModalVisible, setQrModalVisible] = useState(false);
   const [generatingBracket, setGeneratingBracket] = useState(false);
 
   // Tabs: teams (default), standings, group_matches, bracket, settings
@@ -425,6 +427,17 @@ export default function TournamentDetailScreen() {
               />
               <TouchableOpacity
                 style={styles.iconBtn}
+                onPress={() => setQrModalVisible(true)}
+                accessibilityLabel="QR Code"
+              >
+                <Ionicons
+                  name="qr-code-outline"
+                  size={17}
+                  color={ScoreBoardTheme.onSurfaceVariant}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.iconBtn}
                 onPress={handleShare}
                 accessibilityLabel="Share"
               >
@@ -691,6 +704,16 @@ export default function TournamentDetailScreen() {
             setSettingsModalVisible(false);
             router.replace("/(tabs)/my-tournaments" as any);
           }}
+        />
+      )}
+
+      {tournament && (
+        <ShareQrModal
+          visible={qrModalVisible}
+          onClose={() => setQrModalVisible(false)}
+          url={`https://skorbrd.com/tournament/${tournamentId}`}
+          title={tournament.name}
+          onShare={handleShare}
         />
       )}
     </SafeAreaView>

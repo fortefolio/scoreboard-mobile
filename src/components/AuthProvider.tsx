@@ -1,10 +1,16 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
 import { Session, User } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
+import * as AppleAuthentication from "expo-apple-authentication";
+import * as Crypto from "expo-crypto";
 import { supabase } from "@/lib/supabase/client";
 import { clearOfflineQueue } from "@/lib/offline/offlineQueue";
 import { registerForPushNotificationsAsync } from "@/lib/notifications/push";
 import { useLanguage } from "@/lib/i18n";
+
+WebBrowser.maybeCompleteAuthSession();
 
 interface AuthContextType {
   user: User | null;
@@ -12,6 +18,8 @@ interface AuthContextType {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, displayName?: string) => Promise<{ error: Error | null }>;
+  signInWithGoogle: () => Promise<{ error: Error | null; cancelled?: boolean }>;
+  signInWithApple: () => Promise<{ error: Error | null; cancelled?: boolean }>;
   resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<{ error: Error | null }>;
 }
@@ -24,6 +32,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const lastUserIdRef = useRef<string | null>(null);
+  const processedCodesRef = useRef<Set<string>>(new Set());
+
+  const isAllowedAuthCallbackUrl = (rawUrl: string): boolean => {
+    try {
+      const parsed = new URL(rawUrl);
+      const normalizedPath = parsed.pathname.replace(/\/+$/, "");
+      if (parsed.protocol === "scoreboard:") {
+        const full = `${parsed.hostname}${normalizedPath}`;
+        return full === "auth/callback" || full === "auth/reset-password";
+      }
+      if (parsed.protocol === "https:" && (parsed.hostname === "skorbrd.com" || parsed.hostname === "www.skorbrd.com")) {
+        return normalizedPath === "/auth/callback" || normalizedPath === "/auth/reset-password";
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleAuthUrl = async (url: string | null): Promise<{ error: Error | null }> => {
+    if (!url || !isAllowedAuthCallbackUrl(url)) return { error: null };
+
+    try {
+      // Query parameters (PKCE): ?code=...
+      const queryIndex = url.indexOf("?");
+      if (queryIndex !== -1) {
+        const query = url.substring(queryIndex + 1).split("#")[0];
+        const params = new URLSearchParams(query);
+        const code = params.get("code");
+
+        if (code) {
+          if (processedCodesRef.current.has(code)) {
+            return { error: null };
+          }
+          processedCodesRef.current.add(code);
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          return { error: error as Error | null };
+        }
+      }
+
+      // Hash fragment tokens: only accept when no active session exists to prevent forced session switching
+      const hashIndex = url.indexOf("#");
+      if (hashIndex !== -1) {
+        const { data: current } = await supabase.auth.getSession();
+        if (current?.session) {
+          console.warn("[AuthProvider] Ignored implicit auth deep link while session is already active.");
+          return { error: null };
+        }
+        const hash = url.substring(hashIndex + 1);
+        const params = new URLSearchParams(hash);
+        const access_token = params.get("access_token");
+        const refresh_token = params.get("refresh_token");
+
+        if (access_token && refresh_token) {
+          const { error } = await supabase.auth.setSession({
+            access_token,
+            refresh_token,
+          });
+          return { error: error as Error | null };
+        }
+      }
+      return { error: null };
+    } catch (err) {
+      console.error("[AuthProvider] Failed to process auth deep link:", err);
+      return { error: err as Error };
+    }
+  };
 
   useEffect(() => {
     // 1. Initial session load
@@ -63,66 +138,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     // 3. Handle deep link auth callback (validated scheme/host/path + session guard)
-    const isAllowedAuthCallbackUrl = (rawUrl: string): boolean => {
-      try {
-        const parsed = new URL(rawUrl);
-        const normalizedPath = parsed.pathname.replace(/\/+$/, "");
-        if (parsed.protocol === "scoreboard:") {
-          const full = `${parsed.hostname}${normalizedPath}`;
-          return full === "auth/callback" || full === "auth/reset-password";
-        }
-        if (parsed.protocol === "https:" && (parsed.hostname === "skorbrd.com" || parsed.hostname === "www.skorbrd.com")) {
-          return normalizedPath === "/auth/callback" || normalizedPath === "/auth/reset-password";
-        }
-        return false;
-      } catch {
-        return false;
-      }
-    };
-
-    const handleAuthUrl = async (url: string | null) => {
-      if (!url || !isAllowedAuthCallbackUrl(url)) return;
-
-      try {
-        // Query parameters (PKCE): ?code=...
-        const queryIndex = url.indexOf("?");
-        if (queryIndex !== -1) {
-          const query = url.substring(queryIndex + 1).split("#")[0];
-          const params = new URLSearchParams(query);
-          const code = params.get("code");
-
-          if (code) {
-            await supabase.auth.exchangeCodeForSession(code);
-            return;
-          }
-        }
-
-        // Hash fragment tokens: only accept when no active session exists to prevent forced session switching
-        const hashIndex = url.indexOf("#");
-        if (hashIndex !== -1) {
-          const { data: current } = await supabase.auth.getSession();
-          if (current?.session) {
-            console.warn("[AuthProvider] Ignored implicit auth deep link while session is already active.");
-            return;
-          }
-          const hash = url.substring(hashIndex + 1);
-          const params = new URLSearchParams(hash);
-          const access_token = params.get("access_token");
-          const refresh_token = params.get("refresh_token");
-
-          if (access_token && refresh_token) {
-            await supabase.auth.setSession({
-              access_token,
-              refresh_token,
-            });
-            return;
-          }
-        }
-      } catch (err) {
-        console.error("[AuthProvider] Failed to process auth deep link:", err);
-      }
-    };
-
     // Check cold-start URL
     Linking.getInitialURL().then((url) => {
       if (url) handleAuthUrl(url);
@@ -163,6 +178,68 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: error as Error | null };
   };
 
+  const signInWithGoogle = async () => {
+    const redirectTo = Platform.OS === "web"
+      ? `${window.location.origin}/auth/callback`
+      : "scoreboard://auth/callback";
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+        skipBrowserRedirect: Platform.OS !== "web",
+      },
+    });
+
+    if (error) return { error: error as Error };
+    if (Platform.OS === "web" || !data?.url) return { error: null };
+
+    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    if (result.type === "success" && result.url) {
+      return handleAuthUrl(result.url);
+    }
+    return { error: null, cancelled: true };
+  };
+
+  const signInWithApple = async () => {
+    if (Platform.OS !== "ios") {
+      return { error: new Error("Apple Sign In is only available on iOS.") };
+    }
+
+    try {
+      const rawNonce = Crypto.randomUUID();
+      const hashedNonce = await Crypto.digestStringAsync(
+        Crypto.CryptoDigestAlgorithm.SHA256,
+        rawNonce
+      );
+
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+        nonce: hashedNonce,
+      });
+
+      if (!credential.identityToken) {
+        return { error: new Error("No identity token returned from Apple.") };
+      }
+
+      const { error } = await supabase.auth.signInWithIdToken({
+        provider: "apple",
+        token: credential.identityToken,
+        nonce: rawNonce,
+      });
+
+      return { error: error as Error | null };
+    } catch (err: any) {
+      if (err?.code === "ERR_REQUEST_CANCELED") {
+        return { error: null, cancelled: true };
+      }
+      return { error: err as Error };
+    }
+  };
+
   const resetPasswordForEmail = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: "https://skorbrd.com/auth/reset-password",
@@ -184,6 +261,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         signIn,
         signUp,
+        signInWithGoogle,
+        signInWithApple,
         resetPasswordForEmail,
         signOut,
       }}

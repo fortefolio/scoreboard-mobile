@@ -20,6 +20,7 @@ import { mapErrorToUserMessage } from "@/lib/errors/mapError";
 import { useFollow } from "@/lib/hooks/useFollow";
 import { TopBar } from "@/components/TopBar";
 import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
+import { ShareQrModal } from "@/components/ShareQrModal";
 import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
@@ -53,6 +54,7 @@ export default function MatchDetailScreen() {
   const matchIdStr = (Array.isArray(id) ? id[0] : id) || "";
   const following = isFollowing(matchIdStr, "match");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [qrModalVisible, setQrModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deletingMatch, setDeletingMatch] = useState(false);
 
@@ -527,6 +529,14 @@ export default function MatchDetailScreen() {
               />
               <TouchableOpacity
                 style={styles.navIconBtn}
+                onPress={() => setQrModalVisible(true)}
+                activeOpacity={0.75}
+                accessibilityLabel="QR Code"
+              >
+                <Ionicons name="qr-code-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.navIconBtn}
                 onPress={() => setMenuOpen(true)}
                 activeOpacity={0.75}
                 accessibilityLabel={t("match.options") || "Options"}
@@ -998,6 +1008,14 @@ export default function MatchDetailScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      <ShareQrModal
+        visible={qrModalVisible}
+        onClose={() => setQrModalVisible(false)}
+        url={`https://skorbrd.com/match/${matchIdStr}`}
+        title={`${match?.participants?.[0]?.name || "Team A"} vs ${match?.participants?.[1]?.name || "Team B"}`}
+        onShare={handleShare}
+      />
     </SafeAreaView>
   );
 }

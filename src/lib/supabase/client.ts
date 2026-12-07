@@ -4,6 +4,53 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
 const isLocalE2E = process.env.EXPO_PUBLIC_E2E_LOCAL === "true";
+const SECURE_STORE_CHUNK_SIZE = 1800;
+
+async function readChunkedSecureStore(key: string): Promise<string | null> {
+  const chunkCountRaw = await SecureStore.getItemAsync(`${key}_chunks`);
+  if (chunkCountRaw) {
+    const count = parseInt(chunkCountRaw, 10);
+    if (!Number.isFinite(count) || count <= 0) return null;
+    const parts: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const part = await SecureStore.getItemAsync(`${key}_chunk_${i}`);
+      if (part === null) return null;
+      parts.push(part);
+    }
+    return parts.join("");
+  }
+  return SecureStore.getItemAsync(key);
+}
+
+async function deleteChunkedSecureStore(key: string): Promise<void> {
+  const chunkCountRaw = await SecureStore.getItemAsync(`${key}_chunks`);
+  if (chunkCountRaw) {
+    const count = parseInt(chunkCountRaw, 10);
+    if (Number.isFinite(count) && count > 0) {
+      for (let i = 0; i < count; i++) {
+        await SecureStore.deleteItemAsync(`${key}_chunk_${i}`);
+      }
+    }
+    await SecureStore.deleteItemAsync(`${key}_chunks`);
+  }
+  await SecureStore.deleteItemAsync(key);
+}
+
+async function writeChunkedSecureStore(key: string, value: string): Promise<void> {
+  await deleteChunkedSecureStore(key);
+  if (value.length <= SECURE_STORE_CHUNK_SIZE) {
+    await SecureStore.setItemAsync(key, value);
+    return;
+  }
+  const chunks: string[] = [];
+  for (let i = 0; i < value.length; i += SECURE_STORE_CHUNK_SIZE) {
+    chunks.push(value.slice(i, i + SECURE_STORE_CHUNK_SIZE));
+  }
+  for (let i = 0; i < chunks.length; i++) {
+    await SecureStore.setItemAsync(`${key}_chunk_${i}`, chunks[i]);
+  }
+  await SecureStore.setItemAsync(`${key}_chunks`, String(chunks.length));
+}
 
 // Storage adapter that persists Supabase auth session using SecureStore on iOS/Android and localStorage on Web
 // (Local E2E Simulator builds built without code signing cannot access iOS Keychain, so they use AsyncStorage.)
@@ -19,7 +66,7 @@ const ExpoSecureStoreAdapter = {
       return AsyncStorage.getItem(key);
     }
     try {
-      return await SecureStore.getItemAsync(key);
+      return await readChunkedSecureStore(key);
     } catch (e) {
       console.warn("SecureStore.getItem error:", e);
       return null;
@@ -37,7 +84,7 @@ const ExpoSecureStoreAdapter = {
       return;
     }
     try {
-      await SecureStore.setItemAsync(key, value);
+      await writeChunkedSecureStore(key, value);
     } catch (e) {
       console.warn("SecureStore.setItem error:", e);
     }
@@ -54,7 +101,7 @@ const ExpoSecureStoreAdapter = {
       return;
     }
     try {
-      await SecureStore.deleteItemAsync(key);
+      await deleteChunkedSecureStore(key);
     } catch (e) {
       console.warn("SecureStore.deleteItem error:", e);
     }

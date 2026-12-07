@@ -91,7 +91,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const ALLOWED_DEEP_LINK_PATHS = [
   /^\/match\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/scoreboard)?$/i,
   /^\/tournament\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/(teams|signup))?$/i,
-  /^\/(my-matches|my-tournaments|umpire-matches|notifications|settings)$/,
+  /^\/(my-matches|my-tournaments|umpiring|notifications|settings)$/,
 ];
 
 /**
@@ -109,7 +109,8 @@ export function parseNotificationDeepLink(data: any): string | null {
   }
 
   if (typeof data.url === "string" && data.url.startsWith("scoreboard://")) {
-    const path = `/${data.url.slice("scoreboard://".length)}`.replace(/\/+/g, "/");
+    const rawPath = `/${data.url.slice("scoreboard://".length)}`.replace(/\/+/g, "/");
+    const path = rawPath === "/umpire-matches" ? "/umpiring" : rawPath;
     if (ALLOWED_DEEP_LINK_PATHS.some((re) => re.test(path))) {
       return path;
     }

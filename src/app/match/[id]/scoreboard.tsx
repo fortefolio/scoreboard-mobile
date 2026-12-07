@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  Share,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -207,6 +208,14 @@ export default function RefereeScoreboardScreen() {
       <View style={styles.scoreboardShell}>
         <ScoreboardProvider
           onBack={() => router.back()}
+          onOpenObs={() => {
+            const overlayUrl = `https://skorbrd.com/match/${match.id}/overlay?pos=bottom&scale=md&brand=1`;
+            Share.share({
+              message: overlayUrl,
+              url: overlayUrl,
+              title: "OBS / vMix Scoreboard Overlay",
+            }).catch(() => {});
+          }}
           offlineBadge={<OfflineSyncBadge matchId={match.id} />}
         >
           {renderScoreboard()}
