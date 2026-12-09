@@ -3,8 +3,13 @@ import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-const isLocalE2E = process.env.EXPO_PUBLIC_E2E_LOCAL === "true";
+const isDev = typeof __DEV__ !== "undefined" ? __DEV__ : false;
+const isLocalE2E = isDev && process.env.EXPO_PUBLIC_E2E_LOCAL === "true";
 const SECURE_STORE_CHUNK_SIZE = 1800;
+const secureStoreOptions: SecureStore.SecureStoreOptions | undefined =
+  Platform.OS === "ios" && SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY !== undefined
+    ? { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY }
+    : undefined;
 
 async function readChunkedSecureStore(key: string): Promise<string | null> {
   const chunkCountRaw = await SecureStore.getItemAsync(`${key}_chunks`);
@@ -39,7 +44,7 @@ async function deleteChunkedSecureStore(key: string): Promise<void> {
 async function writeChunkedSecureStore(key: string, value: string): Promise<void> {
   await deleteChunkedSecureStore(key);
   if (value.length <= SECURE_STORE_CHUNK_SIZE) {
-    await SecureStore.setItemAsync(key, value);
+    await SecureStore.setItemAsync(key, value, secureStoreOptions);
     return;
   }
   const chunks: string[] = [];
@@ -47,9 +52,9 @@ async function writeChunkedSecureStore(key: string, value: string): Promise<void
     chunks.push(value.slice(i, i + SECURE_STORE_CHUNK_SIZE));
   }
   for (let i = 0; i < chunks.length; i++) {
-    await SecureStore.setItemAsync(`${key}_chunk_${i}`, chunks[i]);
+    await SecureStore.setItemAsync(`${key}_chunk_${i}`, chunks[i], secureStoreOptions);
   }
-  await SecureStore.setItemAsync(`${key}_chunks`, String(chunks.length));
+  await SecureStore.setItemAsync(`${key}_chunks`, String(chunks.length), secureStoreOptions);
 }
 
 // Storage adapter that persists Supabase auth session using SecureStore on iOS/Android and localStorage on Web
@@ -134,12 +139,11 @@ function getSupabaseUrl(): string {
     return devUrl;
   }
 
-  const isE2eLocal = process.env.EXPO_PUBLIC_E2E_LOCAL === "true";
   const isLoopbackHttp = Boolean(
     envUrl && /^http:\/\/(10\.0\.2\.2|127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(envUrl)
   );
 
-  if (!envUrl || (!envUrl.startsWith("https://") && !(isE2eLocal && isLoopbackHttp))) {
+  if (!envUrl || (!envUrl.startsWith("https://") && !(isLocalE2E && isLoopbackHttp))) {
     throw new Error("EXPO_PUBLIC_SUPABASE_URL must be configured with https:// in production builds.");
   }
 

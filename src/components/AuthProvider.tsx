@@ -40,10 +40,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const normalizedPath = parsed.pathname.replace(/\/+$/, "");
       if (parsed.protocol === "scoreboard:") {
         const full = `${parsed.hostname}${normalizedPath}`;
-        return full === "auth/callback" || full === "auth/reset-password";
+        return full === "auth/callback" || full === "auth/reset-password" || full === "auth/confirm";
       }
       if (parsed.protocol === "https:" && (parsed.hostname === "skorbrd.com" || parsed.hostname === "www.skorbrd.com")) {
-        return normalizedPath === "/auth/callback" || normalizedPath === "/auth/reset-password";
+        return normalizedPath === "/auth/callback" || normalizedPath === "/auth/reset-password" || normalizedPath === "/auth/confirm";
       }
       return false;
     } catch {
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Hash fragment tokens: only accept when no active session exists to prevent forced session switching
+      // Hash fragment tokens: only accept recovery deep links when no active session exists
       const hashIndex = url.indexOf("#");
       if (hashIndex !== -1) {
         const { data: current } = await supabase.auth.getSession();
@@ -82,6 +82,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         const hash = url.substring(hashIndex + 1);
         const params = new URLSearchParams(hash);
+        const isRecovery = params.get("type") === "recovery" || url.includes("auth/reset-password");
+        if (!isRecovery) {
+          console.warn("[AuthProvider] Ignored non-recovery implicit auth fragment.");
+          return { error: null };
+        }
         const access_token = params.get("access_token");
         const refresh_token = params.get("refresh_token");
 

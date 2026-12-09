@@ -25,6 +25,20 @@ function isNetworkIssue(err: any): boolean {
   );
 }
 
+async function resolveUserId(supabase: any): Promise<string | null> {
+  try {
+    if (typeof supabase?.auth?.getUser === "function") {
+      const { data } = await supabase.auth.getUser();
+      if (data?.user?.id) return data.user.id;
+    }
+    if (typeof supabase?.auth?.getSession === "function") {
+      const { data } = await supabase.auth.getSession();
+      if (data?.session?.user?.id) return data.session.user.id;
+    }
+  } catch {}
+  return null;
+}
+
 /**
  * Executes atomic match scoring via database RPC 'record_match_event_atomic'.
  * Enforces transaction safety, idempotency key, RLS verification, and
@@ -55,6 +69,19 @@ export async function recordMatchEventAtomic(
           return v.toString(16);
         }));
 
+  const queueOffline = async () => {
+    const userId = await resolveUserId(supabase);
+    await enqueueOfflineEvent({
+      userId,
+      matchId,
+      newScores,
+      eventData,
+      newStatus,
+      idempotencyKey: key,
+    });
+    return { data: null, error: null, queued: true, idempotencyKey: key };
+  };
+
   if (typeof supabase?.rpc === "function") {
     try {
       const res = await supabase.rpc("record_match_event_atomic", {
@@ -72,14 +99,7 @@ export async function recordMatchEventAtomic(
       }
 
       if (isNetworkIssue(res.error)) {
-        await enqueueOfflineEvent({
-          matchId,
-          newScores,
-          eventData,
-          newStatus,
-          idempotencyKey: key,
-        });
-        return { data: null, error: null, queued: true, idempotencyKey: key };
+        return await queueOffline();
       }
 
       // Check if RPC actually exists on Postgres / mock
@@ -93,14 +113,7 @@ export async function recordMatchEventAtomic(
       }
     } catch (err: any) {
       if (isNetworkIssue(err)) {
-        await enqueueOfflineEvent({
-          matchId,
-          newScores,
-          eventData,
-          newStatus,
-          idempotencyKey: key,
-        });
-        return { data: null, error: null, queued: true, idempotencyKey: key };
+        return await queueOffline();
       }
 
       const isMissingRpc =
@@ -147,41 +160,20 @@ export async function recordMatchEventAtomic(
       const updateRes = await updatePromise;
       if (updateRes?.error) {
         if (isNetworkIssue(updateRes.error)) {
-          await enqueueOfflineEvent({
-            matchId,
-            newScores,
-            eventData,
-            newStatus,
-            idempotencyKey: key,
-          });
-          return { data: null, error: null, queued: true, idempotencyKey: key };
+          return await queueOffline();
         }
         return updateRes;
       }
     }
 
     if (insertRes?.error && isNetworkIssue(insertRes.error)) {
-      await enqueueOfflineEvent({
-        matchId,
-        newScores,
-        eventData,
-        newStatus,
-        idempotencyKey: key,
-      });
-      return { data: null, error: null, queued: true, idempotencyKey: key };
+      return await queueOffline();
     }
 
     return insertRes;
   } catch (err: any) {
     if (isNetworkIssue(err)) {
-      await enqueueOfflineEvent({
-        matchId,
-        newScores,
-        eventData,
-        newStatus,
-        idempotencyKey: key,
-      });
-      return { data: null, error: null, queued: true, idempotencyKey: key };
+      return await queueOffline();
     }
     throw err;
   }

@@ -129,7 +129,8 @@ export async function flushOfflineQueue(
     }
 
     let currentUserId: string | null = null;
-    if (typeof supabase?.auth?.getUser === "function") {
+    const hasAuthGetUser = typeof supabase?.auth?.getUser === "function";
+    if (hasAuthGetUser) {
       try {
         const { data } = await supabase.auth.getUser();
         currentUserId = data?.user?.id ?? null;
@@ -144,8 +145,9 @@ export async function flushOfflineQueue(
     let failedCount = 0;
 
     for (const item of itemsToProcess) {
-      if (item.userId && currentUserId && item.userId !== currentUserId) {
+      if (hasAuthGetUser && (!item.userId || !currentUserId || item.userId !== currentUserId)) {
         queue = queue.filter((q) => q.id !== item.id);
+        failedCount++;
         await saveOfflineQueue(queue);
         continue;
       }

@@ -91,14 +91,17 @@ export default function TournamentSignupScreen() {
 
     setSubmitting(true);
     try {
-      const { error } = await supabase.from("tournament_participants").insert({
-        tournament_id: tournamentId,
-        name: teamName.trim(),
-        contact_email: contactEmail.trim().toLowerCase(),
-        form_responses: formResponses,
+      const { data, error } = await supabase.functions.invoke("tournament-signup", {
+        body: {
+          tournamentId,
+          name: teamName.trim(),
+          contactEmail: contactEmail.trim().toLowerCase(),
+          formResponses,
+        },
       });
 
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       setSuccess(true);
     } catch (e: any) {
       Alert.alert("Erro na Inscrição", e.message || "Ocorreu um erro ao submeter a inscrição.");
