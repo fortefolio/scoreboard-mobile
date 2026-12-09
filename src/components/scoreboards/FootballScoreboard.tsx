@@ -17,6 +17,23 @@ import {
   ScoreboardTeamColumn,
   ScoreboardActionButton,
 } from "@/components/scoreboards/ScoreboardLayout";
+import {
+  ScoreAttributionBar,
+  SubstitutionModal,
+  type PendingAttribution,
+} from "@/components/scoreboard/ScoreAttributionBar";
+import type { RosterPlayer } from "@/lib/rosters/roster";
+
+function createIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 interface FootballScoreboardProps {
   matchData: any;
@@ -58,6 +75,12 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
     home: matchData.scores?.football?.fouls?.home || 0,
     away: matchData.scores?.football?.fouls?.away || 0,
   });
+  const [rosters, setRosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
+    (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
+    (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
+  ]);
+  const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
+  const [subModalVisible, setSubModalVisible] = useState(false);
 
   const timerRef = useRef<any>(null);
 
@@ -102,7 +125,11 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
     return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const persistFootballState = async (updates: any, eventData?: Record<string, any>) => {
+  const persistFootballState = async (
+    updates: any,
+    eventData?: Record<string, any>,
+    idempotencyKey?: string
+  ) => {
     const currentScores = matchData?.scores || {};
     const fb = currentScores.football || {};
     const updated = {
@@ -117,6 +144,7 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
         matchId: matchData.id,
         newScores: updated,
         eventData,
+        idempotencyKey,
       });
     } else {
       await supabase
@@ -132,6 +160,8 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
     const updatedGoals = { ...goals, [side]: goals[side] + 1 };
     setGoals(updatedGoals);
+    const minute = Math.floor(elapsedSeconds / 60) + 1;
+    const idempotencyKey = createIdempotencyKey();
 
     try {
       await persistFootballState(
@@ -139,9 +169,17 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
         {
           type: "goal",
           side,
+          period,
+          minute,
           description: `Golo de ${side === "home" ? teamA : teamB}!`,
-        }
+        },
+        idempotencyKey
       );
+      setPendingAttribution({
+        idempotencyKey,
+        side,
+        label: `GOAL (${side === "home" ? teamA : teamB})`,
+      });
     } catch (e: any) {
       Alert.alert("Erro", "Falha ao registar golo: " + e.message);
     }
@@ -181,15 +219,22 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
   const handleCard = async (side: "home" | "away", cardType: "yellow" | "red") => {
     if (!canEdit) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    const minute = Math.floor(elapsedSeconds / 60) + 1;
 
     if (cardType === "yellow") {
       const updated = { ...yellowCards, [side]: yellowCards[side] + 1 };
       setYellowCards(updated);
-      await persistFootballState({ yellow_cards: updated });
+      await persistFootballState(
+        { yellow_cards: updated },
+        { type: "card", card: "yellow", side, period, minute }
+      );
     } else {
       const updated = { ...redCards, [side]: redCards[side] + 1 };
       setRedCards(updated);
-      await persistFootballState({ red_cards: updated });
+      await persistFootballState(
+        { red_cards: updated },
+        { type: "card", card: "red", side, period, minute }
+      );
     }
   };
 
@@ -382,16 +427,17 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
   );
 
   return (
-    <ScoreboardMainCard
-      compactHeader={{
-        sportType: matchData.sport_type,
-        sportLabel: getSportTranslation(matchData.sport_type, t),
-        eventName,
-        statusBadge: period,
-        onFinish: canEdit ? handleFinalizeMatch : undefined,
-        finishLabel: t("scoreboard.endMatch") || "Terminar",
-      }}
-      leftActions={renderSideActions("home")}
+    <View>
+      <ScoreboardMainCard
+        compactHeader={{
+          sportType: matchData.sport_type,
+          sportLabel: getSportTranslation(matchData.sport_type, t),
+          eventName,
+          statusBadge: period,
+          onFinish: canEdit ? handleFinalizeMatch : undefined,
+          finishLabel: t("scoreboard.endMatch") || "Terminar",
+        }}
+        leftActions={renderSideActions("home")}
       left={
         <ScoreboardTeamColumn
           teamName={teamA}
@@ -465,6 +511,16 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
                 }) || `Comp: +${stoppageMinutes}m`}
               </Text>
             </TouchableOpacity>
+
+            {canEdit && (
+              <TouchableOpacity
+                style={styles.stoppagePill}
+                onPress={() => setSubModalVisible(true)}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.stoppageText}>Sub</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       }
@@ -477,7 +533,53 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
         />
       }
       rightActions={renderSideActions("away")}
-    />
+      />
+
+      {canEdit && (
+        <ScoreAttributionBar
+          matchId={matchData.id}
+          sportType={matchData.sport_type || "Football"}
+          pending={pendingAttribution}
+          players={
+            pendingAttribution
+              ? rosters[pendingAttribution.side === "home" ? 0 : 1]
+              : []
+          }
+          onDismiss={() => setPendingAttribution(null)}
+          onPlayerAdded={(side, player) => {
+            const idx = side === "home" ? 0 : 1;
+            setRosters((prev) => {
+              const next: [RosterPlayer[], RosterPlayer[]] = [prev[0], prev[1]];
+              if (!next[idx].some((p) => p.name.toLowerCase() === player.name.toLowerCase())) {
+                next[idx] = [...next[idx], player];
+              }
+              return next;
+            });
+          }}
+        />
+      )}
+
+      <SubstitutionModal
+        visible={subModalVisible}
+        onClose={() => setSubModalVisible(false)}
+        teamNames={[teamA, teamB]}
+        rosters={rosters}
+        onSubmit={(side, playerOut, playerIn) => {
+          const minute = Math.floor(elapsedSeconds / 60) + 1;
+          void persistFootballState(
+            {},
+            {
+              type: "substitution",
+              side,
+              period,
+              minute,
+              player_out: playerOut,
+              player_in: playerIn,
+            }
+          );
+        }}
+      />
+    </View>
   );
 }
 

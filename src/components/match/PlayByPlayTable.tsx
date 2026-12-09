@@ -83,7 +83,24 @@ export function PlayByPlayTable({
           second: "2-digit",
         });
 
-        const description = data.description || formatFallback(teamName);
+        const baseDescription = data.description || formatFallback(teamName);
+        const description = (() => {
+          if (data.type === "substitution") {
+            const parts: string[] = [];
+            if (data.player_in) parts.push(`↑ ${data.player_in}`);
+            if (data.player_out) parts.push(`↓ ${data.player_out}`);
+            return parts.length > 0 ? `${teamName} · SUB ${parts.join(" ")}` : `${teamName} · SUB`;
+          }
+          if (data.type === "card") {
+            return `${teamName} · ${data.card === "red" ? "Red Card" : "Yellow Card"}`;
+          }
+          if (data.scorer_name) {
+            return `${teamName} · ${data.scorer_name}${
+              data.assist_name ? ` (ast. ${data.assist_name})` : ""
+            }`;
+          }
+          return baseDescription;
+        })();
 
         return (
           <View

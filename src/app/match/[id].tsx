@@ -22,10 +22,13 @@ import { TopBar } from "@/components/TopBar";
 import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
 import { ShareQrModal } from "@/components/ShareQrModal";
 import { ReportModal } from "@/components/ReportModal";
+import { RosterModal } from "@/components/RosterModal";
+import { isTeamRosterSport, type RosterPlayer } from "@/lib/rosters/roster";
 import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
+import { formatVersusTitle } from "@/lib/utils/formatName";
 import { isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
 import { MatchDetailSkeleton } from "@/components/common/Skeleton";
 import { supabase } from "@/lib/supabase/client";
@@ -58,6 +61,7 @@ export default function MatchDetailScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [reportModalVisible, setReportModalVisible] = useState(false);
+  const [rosterModalVisible, setRosterModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deletingMatch, setDeletingMatch] = useState(false);
 
@@ -545,14 +549,6 @@ export default function MatchDetailScreen() {
               />
               <TouchableOpacity
                 style={styles.navIconBtn}
-                onPress={() => setQrModalVisible(true)}
-                activeOpacity={0.75}
-                accessibilityLabel="QR Code"
-              >
-                <Ionicons name="qr-code-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navIconBtn}
                 onPress={() => setMenuOpen(true)}
                 activeOpacity={0.75}
                 accessibilityLabel={t("match.options") || "Options"}
@@ -926,7 +922,7 @@ export default function MatchDetailScreen() {
               style={styles.menuItem}
               onPress={() => {
                 setMenuOpen(false);
-                handleShare();
+                setQrModalVisible(true);
               }}
             >
               <Ionicons name="share-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
@@ -947,6 +943,21 @@ export default function MatchDetailScreen() {
                 {locale === "pt" ? "Denunciar" : "Report"}
               </Text>
             </TouchableOpacity>
+
+            {canStart && isTeamRosterSport(match?.sport_type) && (
+              <TouchableOpacity
+                style={[styles.menuItem, styles.menuItemDivider]}
+                onPress={() => {
+                  setMenuOpen(false);
+                  setRosterModalVisible(true);
+                }}
+              >
+                <Ionicons name="people-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
+                <Text style={styles.menuItemText}>
+                  {locale === "pt" ? "Plantéis das Equipas" : "Team Rosters"}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             {canStart && !isCompleted && match.status !== "cancelled" && (
               <TouchableOpacity
@@ -1079,7 +1090,9 @@ export default function MatchDetailScreen() {
         visible={qrModalVisible}
         onClose={() => setQrModalVisible(false)}
         url={`https://skorbrd.com/match/${matchIdStr}`}
-        title={`${match?.participants?.[0]?.name || "Team A"} vs ${match?.participants?.[1]?.name || "Team B"}`}
+        title={formatVersusTitle(
+          `${match?.participants?.[0]?.name || "Team A"} vs ${match?.participants?.[1]?.name || "Team B"}`
+        )}
         onShare={handleShare}
       />
 
@@ -1089,6 +1102,29 @@ export default function MatchDetailScreen() {
         entityType="match"
         entityId={matchIdStr}
         entityLabel={`${match?.participants?.[0]?.name || "Team A"} vs ${match?.participants?.[1]?.name || "Team B"}`}
+      />
+
+      <RosterModal
+        visible={rosterModalVisible}
+        onClose={() => setRosterModalVisible(false)}
+        matchId={matchIdStr}
+        teamNames={[
+          match?.participants?.[0]?.name || "Team A",
+          match?.participants?.[1]?.name || "Team B",
+        ]}
+        initialRosters={[
+          (match?.participants?.[0]?.players as RosterPlayer[]) || [],
+          (match?.participants?.[1]?.players as RosterPlayer[]) || [],
+        ]}
+        onSaved={(teamIndex, players) => {
+          setMatch((prev: any) => {
+            if (!prev?.participants) return prev;
+            const nextParticipants = prev.participants.map((p: any, idx: number) =>
+              idx === teamIndex ? { ...p, players } : p
+            );
+            return { ...prev, participants: nextParticipants };
+          });
+        }}
       />
     </SafeAreaView>
   );

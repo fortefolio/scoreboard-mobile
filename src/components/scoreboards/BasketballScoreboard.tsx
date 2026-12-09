@@ -17,6 +17,23 @@ import {
   ScoreboardTeamColumn,
   ScoreboardActionButton,
 } from "@/components/scoreboards/ScoreboardLayout";
+import {
+  ScoreAttributionBar,
+  SubstitutionModal,
+  type PendingAttribution,
+} from "@/components/scoreboard/ScoreAttributionBar";
+import type { RosterPlayer } from "@/lib/rosters/roster";
+
+function createIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 interface BasketballScoreboardProps {
   matchData: any;
@@ -54,6 +71,12 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
     home: matchData.scores?.basketball?.timeouts?.home || 3,
     away: matchData.scores?.basketball?.timeouts?.away || 3,
   });
+  const [rosters, setRosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
+    (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
+    (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
+  ]);
+  const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
+  const [subModalVisible, setSubModalVisible] = useState(false);
 
   const clockTimerRef = useRef<any>(null);
 
@@ -124,9 +147,11 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
         },
       };
 
+      const idempotencyKey = createIdempotencyKey();
       const { error } = await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
         newScores,
+        idempotencyKey,
         eventData: {
           type: "score",
           side,
@@ -135,6 +160,11 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
         },
       });
       if (error) throw error;
+      setPendingAttribution({
+        idempotencyKey,
+        side,
+        label: `+${pointsToAdd} (${side === "home" ? teamA : teamB})`,
+      });
     } catch (e: any) {
       Alert.alert("Erro", "Falha ao registar pontos: " + e.message);
     }
@@ -429,16 +459,17 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
   );
 
   return (
-    <ScoreboardMainCard
-      compactHeader={{
-        sportType: matchData.sport_type,
-        sportLabel: getSportTranslation(matchData.sport_type, t),
-        eventName,
-        statusBadge: currentPeriod,
-        onFinish: canEdit ? handleFinalizeMatch : undefined,
-        finishLabel: t("scoreboard.endMatch") || "Terminar",
-      }}
-      leftActions={renderSideActions("home")}
+    <View>
+      <ScoreboardMainCard
+        compactHeader={{
+          sportType: matchData.sport_type,
+          sportLabel: getSportTranslation(matchData.sport_type, t),
+          eventName,
+          statusBadge: currentPeriod,
+          onFinish: canEdit ? handleFinalizeMatch : undefined,
+          finishLabel: t("scoreboard.endMatch") || "Terminar",
+        }}
+        leftActions={renderSideActions("home")}
       left={
         <ScoreboardTeamColumn
           teamName={teamA}
@@ -518,22 +549,31 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
           </View>
 
           {canEdit && (
-            <TouchableOpacity
-              style={styles.clockToggleBtn}
-              onPress={toggleClock}
-              activeOpacity={0.75}
-            >
-              <Ionicons
-                name={isClockRunning ? "pause" : "play"}
-                size={12}
-                color={ScoreBoardTheme.onSurface}
-              />
-              <Text style={styles.clockToggleText}>
-                {isClockRunning
-                  ? (locale === "pt" ? "Pausa" : "Pause")
-                  : (locale === "pt" ? "Iniciar" : "Start")}
-              </Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <TouchableOpacity
+                style={styles.clockToggleBtn}
+                onPress={toggleClock}
+                activeOpacity={0.75}
+              >
+                <Ionicons
+                  name={isClockRunning ? "pause" : "play"}
+                  size={12}
+                  color={ScoreBoardTheme.onSurface}
+                />
+                <Text style={styles.clockToggleText}>
+                  {isClockRunning
+                    ? (locale === "pt" ? "Pausa" : "Pause")
+                    : (locale === "pt" ? "Iniciar" : "Start")}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.clockToggleBtn}
+                onPress={() => setSubModalVisible(true)}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.clockToggleText}>Sub</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
       }
@@ -546,7 +586,56 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
         />
       }
       rightActions={renderSideActions("away")}
-    />
+      />
+
+      {canEdit && (
+        <ScoreAttributionBar
+          matchId={matchData.id}
+          sportType={matchData.sport_type || "Basketball"}
+          pending={pendingAttribution}
+          players={
+            pendingAttribution
+              ? rosters[pendingAttribution.side === "home" ? 0 : 1]
+              : []
+          }
+          onDismiss={() => setPendingAttribution(null)}
+          onPlayerAdded={(side, player) => {
+            const idx = side === "home" ? 0 : 1;
+            setRosters((prev) => {
+              const next: [RosterPlayer[], RosterPlayer[]] = [prev[0], prev[1]];
+              if (!next[idx].some((p) => p.name.toLowerCase() === player.name.toLowerCase())) {
+                next[idx] = [...next[idx], player];
+              }
+              return next;
+            });
+          }}
+        />
+      )}
+
+      <SubstitutionModal
+        visible={subModalVisible}
+        onClose={() => setSubModalVisible(false)}
+        teamNames={[teamA, teamB]}
+        rosters={rosters}
+        onSubmit={(side, playerOut, playerIn) => {
+          const currentScores = matchData?.scores || {};
+          void recordMatchEventAtomic(supabase, {
+            matchId: matchData.id,
+            newScores: {
+              ...currentScores,
+              current: { home: scores.home, away: scores.away },
+            },
+            eventData: {
+              type: "substitution",
+              side,
+              period: currentPeriod,
+              player_out: playerOut,
+              player_in: playerIn,
+            },
+          });
+        }}
+      />
+    </View>
   );
 }
 
