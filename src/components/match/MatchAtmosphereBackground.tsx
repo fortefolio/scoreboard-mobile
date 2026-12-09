@@ -1,11 +1,18 @@
 import React, { useMemo } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
-import { SUPPORTED_SPORT_SLUGS, type SportSlug } from "@/lib/sports";
+import { getBackgroundSportSlug, type BackgroundSportSlug } from "@/lib/sports";
 
-export type AtmosphereSportType = SportSlug;
+export type AtmosphereSportType = BackgroundSportSlug;
 
-const ALL_SPORTS: readonly AtmosphereSportType[] = SUPPORTED_SPORT_SLUGS;
+const ALL_SPORTS: readonly AtmosphereSportType[] = [
+  "basketball",
+  "beach_volleyball",
+  "football",
+  "padel",
+  "tennis",
+  "volleyball",
+];
 
 const BACKGROUND_ASSETS: Record<
   AtmosphereSportType,
@@ -40,14 +47,7 @@ const BACKGROUND_ASSETS: Record<
 export function normalizeAtmosphereSport(
   sport?: string | null
 ): AtmosphereSportType {
-  const s = (sport || "").toLowerCase().trim();
-  if (s.includes("beach")) return "beach_volleyball";
-  if (s.includes("volley")) return "volleyball";
-  if (s.includes("padel")) return "padel";
-  if (s.includes("tennis") || s.includes("ténis")) return "tennis";
-  if (s.includes("basket")) return "basketball";
-  if (s.includes("foot") || s.includes("futebol")) return "football";
-  return "tennis";
+  return getBackgroundSportSlug(sport);
 }
 
 interface MatchAtmosphereBackgroundProps {

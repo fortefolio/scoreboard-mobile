@@ -1,17 +1,21 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Standing } from "@/lib/standings/groups";
+import { isGoalBasedSport } from "@/lib/sports";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { useLanguage } from "@/lib/i18n";
 
 interface GroupStandingsProps {
   groups: Record<string, Standing[]>;
+  isLeague?: boolean;
+  sportType?: string;
 }
 
-export function GroupStandingsView({ groups }: GroupStandingsProps) {
+export function GroupStandingsView({ groups, isLeague = false, sportType }: GroupStandingsProps) {
   const { locale } = useLanguage();
   const isPt = locale === "pt";
   const groupLabels = Object.keys(groups).sort();
+  const showGoalCols = isGoalBasedSport(sportType) || sportType === "Basketball";
 
   if (groupLabels.length === 0) {
     return (
@@ -29,7 +33,9 @@ export function GroupStandingsView({ groups }: GroupStandingsProps) {
     <View style={styles.container}>
       {groupLabels.map((label) => {
         const standings = groups[label] || [];
-        const groupTitle = label.startsWith("Group ") || label.startsWith("Grupo ")
+        const groupTitle = isLeague || label === "League"
+          ? isPt ? "Classificação da Liga" : "League Table"
+          : label.startsWith("Group ") || label.startsWith("Grupo ")
           ? label
           : isPt
           ? `Grupo ${label}`
@@ -49,14 +55,16 @@ export function GroupStandingsView({ groups }: GroupStandingsProps) {
               </Text>
               <Text style={[styles.th, styles.colStat]}>{isPt ? "J" : "P"}</Text>
               <Text style={[styles.th, styles.colStat]}>{isPt ? "V" : "W"}</Text>
+              {showGoalCols && <Text style={[styles.th, styles.colStat]}>{isPt ? "E" : "D"}</Text>}
               <Text style={[styles.th, styles.colStat]}>{isPt ? "D" : "L"}</Text>
-              <Text style={[styles.th, styles.colSets]}>Sets</Text>
+              <Text style={[styles.th, styles.colSets]}>{showGoalCols ? "GF-GA" : "Sets"}</Text>
               <Text style={[styles.th, styles.colDiff]}>+/-</Text>
+              {showGoalCols && <Text style={[styles.th, styles.colStat]}>Pts</Text>}
             </View>
 
             {/* Table Rows */}
             {standings.map((team, idx) => {
-              const isAdvancing = idx < 2;
+              const isAdvancing = isLeague ? idx === 0 : idx < 2;
               const isLast = idx === standings.length - 1;
               return (
                 <View
@@ -104,6 +112,11 @@ export function GroupStandingsView({ groups }: GroupStandingsProps) {
                   >
                     {team.wins}
                   </Text>
+                  {showGoalCols && (
+                    <Text style={[styles.tdStat, styles.colStat]}>
+                      {team.draws ?? 0}
+                    </Text>
+                  )}
                   <Text
                     style={[
                       styles.tdStat,
@@ -114,7 +127,9 @@ export function GroupStandingsView({ groups }: GroupStandingsProps) {
                     {team.losses}
                   </Text>
                   <Text style={[styles.tdStat, styles.colSets]}>
-                    {team.total_sets_won}-{team.total_sets_lost}
+                    {showGoalCols
+                      ? `${team.points_for ?? 0}-${team.points_against ?? 0}`
+                      : `${team.total_sets_won}-${team.total_sets_lost}`}
                   </Text>
                   <Text
                     style={[
@@ -127,6 +142,11 @@ export function GroupStandingsView({ groups }: GroupStandingsProps) {
                       ? `+${team.point_diff}`
                       : team.point_diff}
                   </Text>
+                  {showGoalCols && (
+                    <Text style={[styles.tdStat, styles.colStat, styles.tdStatWins]}>
+                      {team.points ?? team.wins * 3}
+                    </Text>
+                  )}
                 </View>
               );
             })}
@@ -135,14 +155,16 @@ export function GroupStandingsView({ groups }: GroupStandingsProps) {
       })}
 
       {/* Legend */}
-      <View style={styles.legendRow}>
-        <View style={styles.legendBar} />
-        <Text style={styles.legendText}>
-          {isPt
-            ? "Linhas destacadas avançam para a Fase Eliminatória"
-            : "Highlighted rows advance to Knockout Stage"}
-        </Text>
-      </View>
+      {!isLeague && (
+        <View style={styles.legendRow}>
+          <View style={styles.legendBar} />
+          <Text style={styles.legendText}>
+            {isPt
+              ? "Linhas destacadas avançam para a Fase Eliminatória"
+              : "Highlighted rows advance to Knockout Stage"}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

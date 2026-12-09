@@ -178,8 +178,12 @@ export default function RefereeScoreboardScreen() {
         return <TennisScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
       case "Volleyball":
       case "Beach Volleyball":
+      case "Pickleball":
+      case "Badminton":
+      case "Table Tennis":
         return <VolleyballScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
       case "Football":
+      case "Futsal":
         return <FootballScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
       case "Basketball":
         return <BasketballScoreboard matchData={match} rules={rules} canEdit={canEdit} />;

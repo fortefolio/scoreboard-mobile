@@ -17,6 +17,7 @@ import {
   ScoreboardTeamColumn,
   ScoreboardActionButton,
 } from "@/components/scoreboards/ScoreboardLayout";
+import { getDefaultTournamentRules } from "@/lib/sports";
 
 interface VolleyballScoreboardProps {
   matchData: any;
@@ -27,10 +28,11 @@ interface VolleyballScoreboardProps {
 export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballScoreboardProps) {
   const { t, locale } = useLanguage();
   const isBeachVolleyball = matchData.sport_type === "Beach Volleyball";
-  const defaultMaxSets = rules?.max_sets || (isBeachVolleyball ? 3 : 5);
-  const defaultPointsPerSet = rules?.points_per_set || (isBeachVolleyball ? 21 : 25);
-  const defaultDecidingPoints = rules?.deciding_set_points || 15;
-  const pointCap = rules?.point_cap || null;
+  const sportDefaults = getDefaultTournamentRules(matchData.sport_type || "Volleyball");
+  const defaultMaxSets = rules?.max_sets || sportDefaults.max_sets || 5;
+  const defaultPointsPerSet = rules?.points_per_set || sportDefaults.points_per_set || 25;
+  const defaultDecidingPoints = rules?.deciding_set_points || sportDefaults.deciding_set_points || 15;
+  const pointCap = rules?.point_cap ?? sportDefaults.point_cap ?? null;
 
   const [currentPoints, setCurrentPoints] = useState<[number, number]>(
     matchData.scores?.volleyball?.current_points || [

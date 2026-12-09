@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+import { isGoalBasedSport } from "@/lib/sports";
 import { SportIcon } from "@/components/SportIcon";
 import { SportFavoriteButton } from "@/components/FollowButton";
 import { countSetsWon, extractSetsData } from "@/lib/scoring/sets";
@@ -67,7 +68,10 @@ export function MatchCard({
   };
 
   const getMainScore = (idx: number) => {
-    if (match.sport_type === "Football") {
+    if (match.scores?.walkover) {
+      return match.scores.winner_index === idx ? "W.O." : "–";
+    }
+    if (isGoalBasedSport(match.sport_type)) {
       return (
         match.scores?.football?.goals?.[idx] ??
         match.scores?.goals?.[idx] ??

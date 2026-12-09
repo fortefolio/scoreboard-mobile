@@ -21,10 +21,12 @@ import { useFollow } from "@/lib/hooks/useFollow";
 import { TopBar } from "@/components/TopBar";
 import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
 import { ShareQrModal } from "@/components/ShareQrModal";
+import { ReportModal } from "@/components/ReportModal";
 import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
+import { isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
 import { MatchDetailSkeleton } from "@/components/common/Skeleton";
 import { supabase } from "@/lib/supabase/client";
 import { ScoreBoardTheme, Colors, Spacing } from "@/constants/theme";
@@ -55,6 +57,7 @@ export default function MatchDetailScreen() {
   const following = isFollowing(matchIdStr, "match");
   const [menuOpen, setMenuOpen] = useState(false);
   const [qrModalVisible, setQrModalVisible] = useState(false);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deletingMatch, setDeletingMatch] = useState(false);
 
@@ -361,7 +364,14 @@ export default function MatchDetailScreen() {
 
   const getHeroScoreSummary = () => {
     const scores = match.scores;
-    if (match.sport_type === "Football") {
+    if (scores?.walkover) {
+      return {
+        scoreA: (scores.winner_index === 0 ? "W.O." : "–") as number | string,
+        scoreB: (scores.winner_index === 1 ? "W.O." : "–") as number | string,
+        setSummary: null,
+      };
+    }
+    if (isGoalBasedSport(match.sport_type)) {
       const gA = scores?.football?.goals?.[0] ?? scores?.goals?.[0] ?? scores?.current?.home ?? 0;
       const gB = scores?.football?.goals?.[1] ?? scores?.goals?.[1] ?? scores?.current?.away ?? 0;
       return { scoreA: gA, scoreB: gB, setSummary: null };
@@ -402,7 +412,13 @@ export default function MatchDetailScreen() {
       };
     }
 
-    if (match.sport_type === "Volleyball" || match.sport_type === "Beach Volleyball") {
+    if (
+      match.sport_type === "Volleyball" ||
+      match.sport_type === "Beach Volleyball" ||
+      match.sport_type === "Pickleball" ||
+      match.sport_type === "Badminton" ||
+      match.sport_type === "Table Tennis"
+    ) {
       const rawSets: any[] = scores?.volleyball?.sets || scores?.sets || [];
       const sets: [number, number][] = rawSets.map(getSetPair);
       const pts: [number, number] = scores?.volleyball?.current_points || [scores?.current?.home ?? 0, scores?.current?.away ?? 0];
@@ -919,6 +935,56 @@ export default function MatchDetailScreen() {
               </Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[styles.menuItem, styles.menuItemDivider]}
+              onPress={() => {
+                setMenuOpen(false);
+                setReportModalVisible(true);
+              }}
+            >
+              <Ionicons name="flag-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
+              <Text style={styles.menuItemText}>
+                {locale === "pt" ? "Denunciar" : "Report"}
+              </Text>
+            </TouchableOpacity>
+
+            {canStart && !isCompleted && match.status !== "cancelled" && (
+              <TouchableOpacity
+                style={[styles.menuItem, styles.menuItemDivider]}
+                onPress={() => {
+                  setMenuOpen(false);
+                  const teamA = match?.participants?.[0]?.name || "Team A";
+                  const teamB = match?.participants?.[1]?.name || "Team B";
+                  const award = async (winnerIndex: 0 | 1) => {
+                    const { error } = await supabase.functions.invoke("finalize-match", {
+                      body: { matchId: matchIdStr, walkover: true, winnerIndex },
+                    });
+                    if (error) {
+                      Alert.alert(locale === "pt" ? "Erro" : "Error", error.message);
+                    } else {
+                      fetchMatch();
+                    }
+                  };
+                  Alert.alert(
+                    locale === "pt" ? "Atribuir Walkover (W.O.)" : "Award Walkover (W.O.)",
+                    locale === "pt"
+                      ? "Selecione o vencedor que avança:"
+                      : "Select the winner advancing by walkover:",
+                    [
+                      { text: teamA, onPress: () => award(0) },
+                      { text: teamB, onPress: () => award(1) },
+                      { text: t("common.cancel"), style: "cancel" },
+                    ]
+                  );
+                }}
+              >
+                <Ionicons name="ribbon-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
+                <Text style={styles.menuItemText}>
+                  {locale === "pt" ? "Atribuir Walkover (W.O.)" : "Award Walkover (W.O.)"}
+                </Text>
+              </TouchableOpacity>
+            )}
+
             {isOrganizer && (
               <>
                 <TouchableOpacity
@@ -1015,6 +1081,14 @@ export default function MatchDetailScreen() {
         url={`https://skorbrd.com/match/${matchIdStr}`}
         title={`${match?.participants?.[0]?.name || "Team A"} vs ${match?.participants?.[1]?.name || "Team B"}`}
         onShare={handleShare}
+      />
+
+      <ReportModal
+        visible={reportModalVisible}
+        onClose={() => setReportModalVisible(false)}
+        entityType="match"
+        entityId={matchIdStr}
+        entityLabel={`${match?.participants?.[0]?.name || "Team A"} vs ${match?.participants?.[1]?.name || "Team B"}`}
       />
     </SafeAreaView>
   );

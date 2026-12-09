@@ -14,6 +14,10 @@
       "requireFullScreen": true,
       "usesAppleSignIn": true,
       "bundleIdentifier": "dev.goncaloforte.scoreboard",
+      "associatedDomains": [
+        "applinks:skorbrd.com",
+        "applinks:www.skorbrd.com"
+      ],
       "buildNumber": "6",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
@@ -30,7 +34,24 @@
       "predictiveBackGestureEnabled": false,
       "package": "dev.goncaloforte.scoreboard",
       "versionCode": 6,
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "skorbrd.com", "pathPrefix": "/match" },
+            { "scheme": "https", "host": "skorbrd.com", "pathPrefix": "/tournament" },
+            { "scheme": "https", "host": "skorbrd.com", "pathPrefix": "/auth/callback" },
+            { "scheme": "https", "host": "skorbrd.com", "pathPrefix": "/auth/reset-password" },
+            { "scheme": "https", "host": "www.skorbrd.com", "pathPrefix": "/match" },
+            { "scheme": "https", "host": "www.skorbrd.com", "pathPrefix": "/tournament" },
+            { "scheme": "https", "host": "www.skorbrd.com", "pathPrefix": "/auth/callback" },
+            { "scheme": "https", "host": "www.skorbrd.com", "pathPrefix": "/auth/reset-password" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "output": "single",

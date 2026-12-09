@@ -15,10 +15,15 @@ export function SportIcon({
 }: SportIconProps) {
   const normalized = (sport || "").toLowerCase();
 
-  if (normalized.includes("padel")) {
+  if (
+    normalized.includes("padel") ||
+    normalized.includes("pickleball") ||
+    normalized.includes("table tennis") ||
+    normalized.includes("table_tennis")
+  ) {
     return <MaterialCommunityIcons name="racquetball" size={size} color={color} />;
   }
-  if (normalized.includes("tennis")) {
+  if (normalized.includes("tennis") || normalized.includes("badminton")) {
     return <Ionicons name="tennisball" size={size} color={color} />;
   }
   if (normalized.includes("beach volleyball") || normalized.includes("beach_volleyball")) {
@@ -27,7 +32,7 @@ export function SportIcon({
   if (normalized.includes("volleyball")) {
     return <MaterialCommunityIcons name="volleyball" size={size} color={color} />;
   }
-  if (normalized.includes("football") || normalized.includes("soccer")) {
+  if (normalized.includes("football") || normalized.includes("futsal") || normalized.includes("soccer")) {
     return <Ionicons name="football" size={size} color={color} />;
   }
   if (normalized.includes("basketball")) {

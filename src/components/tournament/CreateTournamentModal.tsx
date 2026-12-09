@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useLanguage, getSportTranslation } from "@/lib/i18n";
-import { SUPPORTED_SPORTS } from "@/lib/sports";
+import { getDefaultTournamentRules, SUPPORTED_SPORTS } from "@/lib/sports";
 import { SportIcon } from "@/components/SportIcon";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { supabase } from "@/lib/supabase/client";
@@ -34,7 +34,7 @@ import { SUPPORTED_SPORT_VALUES } from "@/lib/sports";
 const SPORTS = SUPPORTED_SPORT_VALUES;
 
 const STAGE_TYPES: Array<{
-  key: "bracket" | "groups" | "double_elimination";
+  key: "bracket" | "groups" | "double_elimination" | "league";
   labelPt: string;
   labelEn: string;
   descPt: string;
@@ -53,6 +53,13 @@ const STAGE_TYPES: Array<{
     labelEn: "Group Stage",
     descPt: "Todos contra todos no grupo",
     descEn: "Round robin group matches",
+  },
+  {
+    key: "league",
+    labelPt: "Liga",
+    labelEn: "League (Round Robin)",
+    descPt: "Tabela única todos contra todos",
+    descEn: "Single round-robin standings table",
   },
   {
     key: "double_elimination",
@@ -87,7 +94,7 @@ export function CreateTournamentModal({
 
   const [name, setName] = useState("");
   const [sport, setSport] = useState<string>(SUPPORTED_SPORTS[0].value);
-  const [stage1Type, setStage1Type] = useState<"bracket" | "groups" | "double_elimination">("bracket");
+  const [stage1Type, setStage1Type] = useState<"bracket" | "groups" | "double_elimination" | "league">("bracket");
   const [maxTeams, setMaxTeams] = useState<number | "">(16);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -168,25 +175,12 @@ export function CreateTournamentModal({
     }
 
     // Default sport-specific scoring settings (par with web)
-    const defaultSettings: Record<string, any> = {};
-    if (sport === "Tennis" || sport === "Volleyball" || sport === "Beach Volleyball" || sport === "Padel") {
-      defaultSettings.max_sets = 3;
-    }
+    const defaultSettings: Record<string, any> = { ...getDefaultTournamentRules(sport) };
     if (sport === "Padel") {
-      defaultSettings.points_per_set = 6;
       defaultSettings.set_type = "tiebreak";
-      defaultSettings.no_ad = true;
     }
-    if (sport === "Volleyball") {
-      defaultSettings.points_per_set = 25;
-      defaultSettings.deciding_set_points = 15;
-    }
-    if (sport === "Beach Volleyball") {
-      defaultSettings.points_per_set = 21;
-      defaultSettings.deciding_set_points = 15;
-    }
-    if (sport === "Football") {
-      defaultSettings.duration = 90;
+    if (sport === "Football" || sport === "Futsal") {
+      defaultSettings.duration = sport === "Futsal" ? 40 : 90;
       defaultSettings.format = "halves";
     }
     if (sport === "Basketball") {
@@ -194,8 +188,11 @@ export function CreateTournamentModal({
       defaultSettings.shot_clock_seconds = 24;
     }
 
+    const rawMax = typeof maxTeams === "number" ? maxTeams : 16;
+    const resolvedMax = stage1Type === "league" ? Math.min(rawMax, 32) : rawMax;
+
     const settings = {
-      max_teams: typeof maxTeams === "number" ? maxTeams : 16,
+      max_teams: resolvedMax,
       default: defaultSettings,
       stage_1: {
         type: stage1Type,

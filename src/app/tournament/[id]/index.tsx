@@ -19,6 +19,7 @@ import { MatchCard } from "@/components/MatchCard";
 import { TopBar } from "@/components/TopBar";
 import { SportFavoriteButton } from "@/components/FollowButton";
 import { ShareQrModal } from "@/components/ShareQrModal";
+import { ReportModal } from "@/components/ReportModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { GroupStandingsView } from "@/components/tournament/GroupStandingsView";
 import { TournamentBracketView } from "@/components/tournament/TournamentBracketView";
@@ -50,6 +51,7 @@ export default function TournamentDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [qrModalVisible, setQrModalVisible] = useState(false);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
   const [generatingBracket, setGeneratingBracket] = useState(false);
 
   // Tabs: teams (default), standings, group_matches, bracket, settings
@@ -110,7 +112,10 @@ export default function TournamentDetailScreen() {
 
           Object.keys(grouped).forEach((label) => {
             grouped[label].sort(
-              (a: Standing, b: Standing) => b.wins - a.wins || b.point_diff - a.point_diff
+              (a: Standing, b: Standing) =>
+                (b.points ?? b.wins) - (a.points ?? a.wins) ||
+                b.wins - a.wins ||
+                b.point_diff - a.point_diff
             );
           });
           setGroups(grouped);
@@ -440,6 +445,17 @@ export default function TournamentDetailScreen() {
                   color={ScoreBoardTheme.onSurfaceVariant}
                 />
               </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() => setReportModalVisible(true)}
+                accessibilityLabel="Report"
+              >
+                <Ionicons
+                  name="flag-outline"
+                  size={17}
+                  color={ScoreBoardTheme.onSurfaceVariant}
+                />
+              </TouchableOpacity>
             </View>
           </View>
 
@@ -551,20 +567,22 @@ export default function TournamentDetailScreen() {
               </>
             )}
 
-            <TouchableOpacity
-              style={[styles.tabBtn, safeActiveTab === "bracket" && styles.tabBtnActive]}
-              onPress={() => setActiveTab("bracket")}
-              testID="tab-bracket"
-            >
-              <Ionicons
-                name="git-network-outline"
-                size={15}
-                color={safeActiveTab === "bracket" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-              />
-              <Text style={[styles.tabText, safeActiveTab === "bracket" && styles.tabTextActive]}>
-                {isPt ? "Chave" : "Bracket"}
-              </Text>
-            </TouchableOpacity>
+            {tournament.settings?.stage_1?.type !== "league" && (
+              <TouchableOpacity
+                style={[styles.tabBtn, safeActiveTab === "bracket" && styles.tabBtnActive]}
+                onPress={() => setActiveTab("bracket")}
+                testID="tab-bracket"
+              >
+                <Ionicons
+                  name="git-network-outline"
+                  size={15}
+                  color={safeActiveTab === "bracket" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
+                />
+                <Text style={[styles.tabText, safeActiveTab === "bracket" && styles.tabTextActive]}>
+                  {isPt ? "Chave" : "Bracket"}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             {isOrganizer && (
               <TouchableOpacity
@@ -628,7 +646,11 @@ export default function TournamentDetailScreen() {
         {/* TAB 2: STANDINGS */}
         {safeActiveTab === "standings" && (
           <View style={styles.tabContent}>
-            <GroupStandingsView groups={groups} />
+            <GroupStandingsView
+              groups={groups}
+              isLeague={tournament.settings?.stage_1?.type === "league"}
+              sportType={tournament.sport_type}
+            />
           </View>
         )}
 
@@ -701,13 +723,22 @@ export default function TournamentDetailScreen() {
       )}
 
       {tournament && (
-        <ShareQrModal
-          visible={qrModalVisible}
-          onClose={() => setQrModalVisible(false)}
-          url={`https://skorbrd.com/tournament/${tournamentId}`}
-          title={tournament.name}
-          onShare={handleShare}
-        />
+        <>
+          <ShareQrModal
+            visible={qrModalVisible}
+            onClose={() => setQrModalVisible(false)}
+            url={`https://skorbrd.com/tournament/${tournamentId}`}
+            title={tournament.name}
+            onShare={handleShare}
+          />
+          <ReportModal
+            visible={reportModalVisible}
+            onClose={() => setReportModalVisible(false)}
+            entityType="tournament"
+            entityId={tournamentId}
+            entityLabel={tournament.name}
+          />
+        </>
       )}
     </SafeAreaView>
   );
