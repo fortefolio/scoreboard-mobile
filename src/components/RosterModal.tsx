@@ -142,13 +142,60 @@ export function RosterModal({
           </View>
 
           {parsedPreview.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
-              <View style={styles.chipsWrap}>
-                {parsedPreview.map((p, idx) => (
-                  <View key={`${p.name}-${idx}`} style={styles.chip}>
-                    <Text style={styles.chipText}>{formatRosterPlayerLabel(p)}</Text>
-                  </View>
-                ))}
+            <ScrollView style={{ maxHeight: 140, marginBottom: 10 }}>
+              <View style={{ borderRadius: 10, borderWidth: 1, borderColor: ScoreBoardTheme.borderSubtle, overflow: "hidden" }}>
+                {parsedPreview.map((p, idx) => {
+                  const isSub = p.role === "sub";
+                  return (
+                    <View
+                      key={`${p.name}-${idx}`}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        paddingHorizontal: 10,
+                        paddingVertical: 7,
+                        backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
+                        borderTopWidth: idx > 0 ? 1 : 0,
+                        borderTopColor: ScoreBoardTheme.borderSubtle,
+                      }}
+                    >
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                        <Text style={{ width: 28, fontSize: 11, color: ScoreBoardTheme.textMuted }}>
+                          {p.number !== undefined ? `#${p.number}` : "–"}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: ScoreBoardTheme.onSurface, flex: 1 }} numberOfLines={1}>
+                          {p.name}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => {
+                          const updated = parsedPreview.map((item, i) =>
+                            i === idx
+                              ? { ...item, role: (isSub ? "starter" : "sub") as "starter" | "sub" }
+                              : item
+                          );
+                          const serialized = serializeRosterPlayers(updated);
+                          setTextByTeam((prev) =>
+                            activeTeam === 0 ? [serialized, prev[1]] : [prev[0], serialized]
+                          );
+                        }}
+                        style={{
+                          paddingHorizontal: 8,
+                          paddingVertical: 3,
+                          borderRadius: 6,
+                          borderWidth: 1,
+                          borderColor: isSub ? ScoreBoardTheme.borderSubtle : ScoreBoardTheme.onSurfaceVariant,
+                          backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, color: isSub ? ScoreBoardTheme.textMuted : ScoreBoardTheme.onSurface }}>
+                          {isSub ? (isPt ? "Suplente" : "Sub") : (isPt ? "Titular" : "Starter")}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
               </View>
             </ScrollView>
           )}

@@ -10,4 +10,13 @@ describe("mobile roster helpers", () => {
     expect(isTeamRosterSport("Basketball")).toBe(true);
     expect(supportsAssists("Futsal")).toBe(true);
   });
+
+  it("parses CSV, semicolon, and tab-separated rows with optional headers", () => {
+    const csv = `\uFEFFName;Number\nRafa;27\n"10","João Neves"\nDiogo\t99`;
+    const players = parseBulkRosterText(csv);
+    expect(players).toHaveLength(3);
+    expect(players[0]).toMatchObject({ number: 27, name: "Rafa" });
+    expect(players[1]).toMatchObject({ number: 10, name: "João Neves" });
+    expect(players[2]).toMatchObject({ number: 99, name: "Diogo" });
+  });
 });

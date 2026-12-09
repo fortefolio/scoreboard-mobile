@@ -77,6 +77,9 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
   ]);
   const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
   const [subModalVisible, setSubModalVisible] = useState(false);
+  const [substitutionsUsed, setSubstitutionsUsed] = useState<{ home: number; away: number }>(
+    matchData.scores?.basketball?.substitutions_used || { home: 0, away: 0 }
+  );
 
   const clockTimerRef = useRef<any>(null);
 
@@ -617,13 +620,21 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
         onClose={() => setSubModalVisible(false)}
         teamNames={[teamA, teamB]}
         rosters={rosters}
+        maxSubstitutions={rules?.max_substitutions ?? matchData?.settings?.max_substitutions ?? null}
+        substitutionsUsed={substitutionsUsed}
         onSubmit={(side, playerOut, playerIn) => {
+          const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };
+          setSubstitutionsUsed(nextSubs);
           const currentScores = matchData?.scores || {};
           void recordMatchEventAtomic(supabase, {
             matchId: matchData.id,
             newScores: {
               ...currentScores,
               current: { home: scores.home, away: scores.away },
+              basketball: {
+                ...(currentScores.basketball || {}),
+                substitutions_used: nextSubs,
+              },
             },
             eventData: {
               type: "substitution",

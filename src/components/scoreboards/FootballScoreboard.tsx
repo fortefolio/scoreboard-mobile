@@ -81,6 +81,9 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
   ]);
   const [pendingAttribution, setPendingAttribution] = useState<PendingAttribution | null>(null);
   const [subModalVisible, setSubModalVisible] = useState(false);
+  const [substitutionsUsed, setSubstitutionsUsed] = useState<{ home: number; away: number }>(
+    matchData.scores?.football?.substitutions_used || { home: 0, away: 0 }
+  );
 
   const timerRef = useRef<any>(null);
 
@@ -564,10 +567,14 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
         onClose={() => setSubModalVisible(false)}
         teamNames={[teamA, teamB]}
         rosters={rosters}
+        maxSubstitutions={rules?.max_substitutions ?? matchData?.settings?.max_substitutions ?? null}
+        substitutionsUsed={substitutionsUsed}
         onSubmit={(side, playerOut, playerIn) => {
           const minute = Math.floor(elapsedSeconds / 60) + 1;
+          const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };
+          setSubstitutionsUsed(nextSubs);
           void persistFootballState(
-            {},
+            { substitutions_used: nextSubs },
             {
               type: "substitution",
               side,

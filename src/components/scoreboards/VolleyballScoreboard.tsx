@@ -18,6 +18,8 @@ import {
   ScoreboardActionButton,
 } from "@/components/scoreboards/ScoreboardLayout";
 import { getDefaultTournamentRules } from "@/lib/sports";
+import { SubstitutionModal } from "@/components/scoreboard/ScoreAttributionBar";
+import type { RosterPlayer, SetSubstitutionEntry } from "@/lib/rosters/roster";
 
 interface VolleyballScoreboardProps {
   matchData: any;
@@ -51,6 +53,14 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
     away: matchData.scores?.volleyball?.timeouts?.away || 2,
   });
   const [tossing, setTossing] = useState(false);
+  const [subModalVisible, setSubModalVisible] = useState(false);
+  const [rosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
+    (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
+    (matchData?.participants?.[1]?.players as RosterPlayer[]) || [],
+  ]);
+  const [setSubsHistory, setSetSubsHistory] = useState<
+    Record<number, { home: SetSubstitutionEntry[]; away: SetSubstitutionEntry[] }>
+  >(matchData?.scores?.volleyball?.set_subs || {});
 
   useEffect(() => {
     if (matchData.scores) {
@@ -479,10 +489,67 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
                 label={(locale === "pt" ? "Serv" : "Srv")}
                 onPress={toggleServer}
               />
+              {!isBeachVolleyball && (
+                <ScoreboardActionButton
+                  testID="btn-sub-vb"
+                  variant="secondary"
+                  label="Sub"
+                  onPress={() => setSubModalVisible(true)}
+                />
+              )}
             </>
           ) : undefined
         }
       />
+
+      {!isBeachVolleyball && (
+        <SubstitutionModal
+          visible={subModalVisible}
+          onClose={() => setSubModalVisible(false)}
+          teamNames={[teamA, teamB]}
+          rosters={rosters}
+          maxSubstitutions={
+            rules && "max_substitutions" in rules
+              ? rules.max_substitutions
+              : matchData?.settings && "max_substitutions" in matchData.settings
+              ? matchData.settings.max_substitutions
+              : 6
+          }
+          substitutionsUsed={{
+            home: setSubsHistory[currentSetNum]?.home?.length || 0,
+            away: setSubsHistory[currentSetNum]?.away?.length || 0,
+          }}
+          volleyballSetSubs={
+            setSubsHistory[currentSetNum] || { home: [], away: [] }
+          }
+          onSubmit={(side, playerOut, playerIn) => {
+            const currentSetEntry = setSubsHistory[currentSetNum] || { home: [], away: [] };
+            const nextSetEntry = {
+              ...currentSetEntry,
+              [side]: [...currentSetEntry[side], { player_out: playerOut, player_in: playerIn }],
+            };
+            const nextHistory = { ...setSubsHistory, [currentSetNum]: nextSetEntry };
+            setSetSubsHistory(nextHistory);
+            void recordMatchEventAtomic(supabase, {
+              matchId: matchData.id,
+              newScores: {
+                ...matchData.scores,
+                volleyball: {
+                  ...(matchData.scores?.volleyball || {}),
+                  set_subs: nextHistory,
+                },
+              },
+              eventData: {
+                type: "substitution",
+                side,
+                set: currentSetNum,
+                player_out: playerOut,
+                player_in: playerIn,
+              },
+            });
+          }}
+        />
+      )}
     </View>
   );
 }

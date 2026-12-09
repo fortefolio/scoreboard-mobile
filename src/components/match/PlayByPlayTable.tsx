@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ScoreBoardTheme } from "@/constants/theme";
 
@@ -9,6 +9,8 @@ interface PlayByPlayTableProps {
   teamBName: string;
   emptyText: string;
   formatFallback: (teamName: string) => string;
+  canEdit?: boolean;
+  onEditGoalEvent?: (event: any) => void;
 }
 
 export function PlayByPlayTable({
@@ -17,6 +19,8 @@ export function PlayByPlayTable({
   teamBName,
   emptyText,
   formatFallback,
+  canEdit = false,
+  onEditGoalEvent,
 }: PlayByPlayTableProps) {
   if (!events || events.length === 0) {
     return (
@@ -102,9 +106,10 @@ export function PlayByPlayTable({
           return baseDescription;
         })();
 
-        return (
+        const canEditGoal = Boolean(canEdit && data.type === "goal" && ev.id && onEditGoalEvent);
+
+        const rowContent = (
           <View
-            key={ev.id || idx}
             style={[
               styles.row,
               idx < events.length - 1 && styles.rowBorder,
@@ -126,11 +131,15 @@ export function PlayByPlayTable({
               </Text>
               <Text style={styles.actionText} numberOfLines={2}>
                 {description}
+                {canEditGoal && !data.scorer_name ? " · Tap to add scorer" : ""}
               </Text>
             </View>
 
             {/* Delta / Minute Badge */}
-            <View style={styles.rightCol}>
+            <View style={[styles.rightCol, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
+              {canEditGoal && (
+                <Ionicons name="create-outline" size={14} color={ScoreBoardTheme.textMuted} />
+              )}
               {deltaBadge ? (
                 <View style={styles.deltaBadge}>
                   <Text style={styles.deltaText}>{deltaBadge}</Text>
@@ -140,6 +149,14 @@ export function PlayByPlayTable({
               )}
             </View>
           </View>
+        );
+
+        return canEditGoal ? (
+          <TouchableOpacity key={ev.id || idx} onPress={() => onEditGoalEvent?.(ev)} activeOpacity={0.7}>
+            {rowContent}
+          </TouchableOpacity>
+        ) : (
+          <React.Fragment key={ev.id || idx}>{rowContent}</React.Fragment>
         );
       })}
     </View>

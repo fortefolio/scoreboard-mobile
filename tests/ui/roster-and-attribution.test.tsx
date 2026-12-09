@@ -103,8 +103,8 @@ describe("Mobile RosterModal, ScoreAttributionBar, SubstitutionModal & PlayByPla
         teamNames={["Benfica", "Braga"]}
         rosters={[
           [
-            { id: "10-rafa", name: "Rafa", number: 10 },
-            { id: "7-neres", name: "Neres", number: 7 },
+            { id: "10-rafa", name: "Rafa", number: 10, role: "starter" },
+            { id: "7-neres", name: "Neres", number: 7, role: "sub" },
           ],
           [],
         ]}
@@ -112,9 +112,9 @@ describe("Mobile RosterModal, ScoreAttributionBar, SubstitutionModal & PlayByPla
       />
     );
 
-    fireEvent.click(screen.getAllByText("#10 Rafa")[0]);
-    fireEvent.click(screen.getAllByText("#7 Neres")[1]);
-    fireEvent.click(screen.getByText(/Registar Sub|Log Sub/i));
+    fireEvent.click(screen.getByText("#10 Rafa"));
+    fireEvent.click(screen.getByText("#7 Neres"));
+    fireEvent.click(screen.getByText(/^Registar Sub$|^Log Sub$/i));
 
     expect(onSubmit).toHaveBeenCalledWith("home", "Rafa", "Neres");
     expect(onClose).toHaveBeenCalled();

@@ -12,6 +12,8 @@ interface ScoreProgressBreakdownProps {
   teamBName: string;
   emptyText: string;
   formatFallback: (teamName: string) => string;
+  canEdit?: boolean;
+  onEditGoalEvent?: (event: any) => void;
 }
 
 export function ScoreProgressBreakdown({
@@ -21,6 +23,8 @@ export function ScoreProgressBreakdown({
   teamBName,
   emptyText,
   formatFallback,
+  canEdit = false,
+  onEditGoalEvent,
 }: ScoreProgressBreakdownProps) {
   const { t, locale } = useLanguage();
   const [expandedSets, setExpandedSets] = useState<Record<number, boolean>>({ 0: true });
@@ -326,6 +330,8 @@ export function ScoreProgressBreakdown({
       teamBName={teamBName}
       emptyText={emptyText}
       formatFallback={formatFallback}
+      canEdit={canEdit}
+      onEditGoalEvent={onEditGoalEvent}
     />
   );
 }

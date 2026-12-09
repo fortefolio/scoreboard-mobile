@@ -23,7 +23,8 @@ import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
 import { ShareQrModal } from "@/components/ShareQrModal";
 import { ReportModal } from "@/components/ReportModal";
 import { RosterModal } from "@/components/RosterModal";
-import { isTeamRosterSport, type RosterPlayer } from "@/lib/rosters/roster";
+import { EventAttributionModal, type EditableGoalEvent } from "@/components/scoreboard/ScoreAttributionBar";
+import { isTeamRosterSport, splitRosterByRole, type RosterPlayer } from "@/lib/rosters/roster";
 import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
@@ -47,7 +48,7 @@ export default function MatchDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Tabs: progress, rules, official
-  const [activeTab, setActiveTab] = useState<"progress" | "rules" | "official">("progress");
+  const [activeTab, setActiveTab] = useState<"progress" | "lineups" | "rules" | "official">("progress");
 
   // Modals & Tools
   const [ruleModalVisible, setRuleModalVisible] = useState(false);
@@ -62,6 +63,7 @@ export default function MatchDetailScreen() {
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [reportModalVisible, setReportModalVisible] = useState(false);
   const [rosterModalVisible, setRosterModalVisible] = useState(false);
+  const [editingGoalEvent, setEditingGoalEvent] = useState<EditableGoalEvent | null>(null);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deletingMatch, setDeletingMatch] = useState(false);
 
@@ -686,16 +688,27 @@ export default function MatchDetailScreen() {
             style={[styles.tabBtn, activeTab === "progress" && styles.tabBtnActive]}
             onPress={() => setActiveTab("progress")}
           >
-            <Text style={[styles.tabText, activeTab === "progress" && styles.tabTextActive]}>
+            <Text numberOfLines={1} style={[styles.tabText, activeTab === "progress" && styles.tabTextActive]}>
               {t("match.scoreProgress") || "Evolução"}
             </Text>
           </TouchableOpacity>
+
+          {isTeamRosterSport(match?.sport_type) && (
+            <TouchableOpacity
+              style={[styles.tabBtn, activeTab === "lineups" && styles.tabBtnActive]}
+              onPress={() => setActiveTab("lineups")}
+            >
+              <Text numberOfLines={1} style={[styles.tabText, activeTab === "lineups" && styles.tabTextActive]}>
+                {locale === "pt" ? "Plantéis" : "Lineups"}
+              </Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             style={[styles.tabBtn, activeTab === "rules" && styles.tabBtnActive]}
             onPress={() => setActiveTab("rules")}
           >
-            <Text style={[styles.tabText, activeTab === "rules" && styles.tabTextActive]}>
+            <Text numberOfLines={1} style={[styles.tabText, activeTab === "rules" && styles.tabTextActive]}>
               {t("match.matchRules") || "Regras"}
             </Text>
           </TouchableOpacity>
@@ -704,7 +717,7 @@ export default function MatchDetailScreen() {
             style={[styles.tabBtn, activeTab === "official" && styles.tabBtnActive]}
             onPress={() => setActiveTab("official")}
           >
-            <Text style={[styles.tabText, activeTab === "official" && styles.tabTextActive]}>
+            <Text numberOfLines={1} style={[styles.tabText, activeTab === "official" && styles.tabTextActive]}>
               {t("match.matchOfficial") || "Árbitro"}
             </Text>
           </TouchableOpacity>
@@ -746,9 +759,154 @@ export default function MatchDetailScreen() {
               formatFallback={(team) =>
                 t("match.pointRecordedFor", { team })
               }
+              canEdit={canStart}
+              onEditGoalEvent={(ev) =>
+                setEditingGoalEvent({
+                  id: ev.id,
+                  side: ev.event_data?.side === "away" ? "away" : "home",
+                  minute: ev.event_data?.minute,
+                  scorer_name: ev.event_data?.scorer_name,
+                  assist_name: ev.event_data?.assist_name,
+                })
+              }
             />
+
           </View>
         )}
+
+        {/* TAB 2: TEAM LINEUPS */}
+        {activeTab === "lineups" && isTeamRosterSport(match?.sport_type) && (() => {
+          const homeRoster: RosterPlayer[] = Array.isArray(match?.participants?.[0]?.players)
+            ? match.participants[0].players
+            : [];
+          const awayRoster: RosterPlayer[] = Array.isArray(match?.participants?.[1]?.players)
+            ? match.participants[1].players
+            : [];
+          const isPt = locale === "pt";
+          const teams = [
+            { name: teamAName, players: homeRoster },
+            { name: teamBName, players: awayRoster },
+          ];
+          return (
+            <View style={styles.tabContent}>
+              <View style={[styles.infoCard, { gap: 12 }]}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Ionicons name="people-outline" size={16} color={ScoreBoardTheme.textMuted} />
+                    <Text style={styles.sectionTitle}>
+                      {isPt ? "Plantéis" : "Team Lineups"}
+                    </Text>
+                  </View>
+                  {canStart && (
+                    <TouchableOpacity onPress={() => setRosterModalVisible(true)}>
+                      <Text style={{ fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurfaceVariant }}>
+                        {homeRoster.length === 0 && awayRoster.length === 0
+                          ? isPt ? "Adicionar plantel" : "Add roster"
+                          : isPt ? "Editar" : "Edit"}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {teams.map((team, idx) => {
+                  const { starters, subs, hasRoles } = splitRosterByRole(team.players);
+                  const renderRows = (list: RosterPlayer[]) => (
+                    <View
+                      style={{
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: ScoreBoardTheme.borderSubtle,
+                        overflow: "hidden",
+                      }}
+                    >
+                      {list.map((p, pIdx) => (
+                        <View
+                          key={p.id || `${p.name}-${pIdx}`}
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 10,
+                            paddingHorizontal: 10,
+                            paddingVertical: 8,
+                            backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+                            borderTopWidth: pIdx > 0 ? 1 : 0,
+                            borderTopColor: ScoreBoardTheme.borderSubtle,
+                          }}
+                        >
+                          <Text style={{ width: 28, fontSize: 11, color: ScoreBoardTheme.textMuted }}>
+                            {p.number !== undefined ? String(p.number) : "–"}
+                          </Text>
+                          <Text style={{ fontSize: 12, color: ScoreBoardTheme.onSurface, flex: 1 }} numberOfLines={1}>
+                            {p.name}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  );
+
+                  return (
+                    <View
+                      key={idx}
+                      style={{
+                        backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
+                        borderRadius: 10,
+                        padding: 10,
+                        borderWidth: 1,
+                        borderColor: ScoreBoardTheme.borderSubtle,
+                        gap: 10,
+                      }}
+                    >
+                      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                        <Text style={{ fontSize: 13, fontWeight: "600", color: ScoreBoardTheme.onSurface }} numberOfLines={1}>
+                          {team.name}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
+                          {team.players.length}
+                        </Text>
+                      </View>
+                      {team.players.length === 0 ? (
+                        <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
+                          {isPt ? "Sem jogadores adicionados" : "No players added"}
+                        </Text>
+                      ) : hasRoles ? (
+                        <View style={{ gap: 10 }}>
+                          {starters.length > 0 && (
+                            <View style={{ gap: 6 }}>
+                              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                                <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
+                                  {isPt ? "Titulares" : "Starters"}
+                                </Text>
+                                <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
+                                  {starters.length}
+                                </Text>
+                              </View>
+                              {renderRows(starters)}
+                            </View>
+                          )}
+                          {subs.length > 0 && (
+                            <View style={{ gap: 6 }}>
+                              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                                <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
+                                  {isPt ? "Suplentes" : "Substitutes"}
+                                </Text>
+                                <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
+                                  {subs.length}
+                                </Text>
+                              </View>
+                              {renderRows(subs)}
+                            </View>
+                          )}
+                        </View>
+                      ) : (
+                        renderRows(team.players)
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          );
+        })()}
 
         {/* TAB 2: MATCH RULES */}
         {activeTab === "rules" && (
@@ -794,6 +952,37 @@ export default function MatchDetailScreen() {
                     {match.settings?.no_ad ? "Golden Point (No-Ad)" : t("match.standardAdvantage")}
                   </Text>
                 </View>
+              )}
+
+              {(isGoalBasedSport(match?.sport_type) ||
+                match?.sport_type === "Basketball" ||
+                match?.sport_type === "Volleyball") && (
+                <>
+                  <View style={styles.infoDivider} />
+                  <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>
+                      {match?.sport_type === "Volleyball"
+                        ? locale === "pt"
+                          ? "Substituições por equipa (por set)"
+                          : "Substitutions per team (per set)"
+                        : locale === "pt"
+                        ? "Substituições por equipa"
+                        : "Substitutions per team"}
+                    </Text>
+                    <Text style={styles.infoVal}>
+                      {typeof match.settings?.max_substitutions === "number" &&
+                      match.settings.max_substitutions > 0
+                        ? String(match.settings.max_substitutions)
+                        : match?.sport_type === "Football"
+                        ? "5"
+                        : match?.sport_type === "Volleyball"
+                        ? "6"
+                        : locale === "pt"
+                        ? "Ilimitadas"
+                        : "Unlimited"}
+                    </Text>
+                  </View>
+                </>
               )}
             </View>
           </View>
@@ -1124,6 +1313,35 @@ export default function MatchDetailScreen() {
             );
             return { ...prev, participants: nextParticipants };
           });
+        }}
+      />
+
+      <EventAttributionModal
+        visible={Boolean(editingGoalEvent)}
+        onClose={() => setEditingGoalEvent(null)}
+        matchId={matchIdStr}
+        sportType={match?.sport_type}
+        event={editingGoalEvent}
+        teamName={
+          editingGoalEvent
+            ? editingGoalEvent.side === "home"
+              ? teamAName
+              : teamBName
+            : ""
+        }
+        players={
+          editingGoalEvent
+            ? ((match?.participants?.[editingGoalEvent.side === "home" ? 0 : 1]?.players as RosterPlayer[]) || [])
+            : []
+        }
+        onSaved={(eventId, attribution) => {
+          setEvents((prev) =>
+            prev.map((ev) =>
+              ev.id === eventId
+                ? { ...ev, event_data: { ...(ev.event_data || {}), ...attribution } }
+                : ev
+            )
+          );
         }}
       />
     </SafeAreaView>

@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useLanguage } from "@/lib/i18n";
+import { getDefaultMaxSubstitutions } from "@/lib/rosters/roster";
 import { Colors, ScoreBoardTheme, Spacing } from "@/constants/theme";
 
 interface RuleModalProps {
@@ -32,10 +33,12 @@ export function RuleModal({
   initialRules = {},
   initialCourt,
 }: RuleModalProps) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
 
   const isBasketball = sportType === "Basketball";
   const isFootball = sportType === "Football";
+  const isStrictFootball = sportType === "Football";
+  const isVolleyball = sportType === "Volleyball";
   const isTennis = sportType === "Tennis";
   const isPadel = sportType === "Padel";
   const isRacketSport = isTennis || isPadel;
@@ -59,6 +62,11 @@ export function RuleModal({
 
   // Football
   const [halfMinutes, setHalfMinutes] = useState<number>(initialRules?.half_minutes || 45);
+  const [maxSubstitutions, setMaxSubstitutions] = useState<number | null>(
+    initialRules && "max_substitutions" in initialRules
+      ? (initialRules.max_substitutions ?? null)
+      : getDefaultMaxSubstitutions(sportType)
+  );
 
   const [saving, setSaving] = useState(false);
 
@@ -74,11 +82,13 @@ export function RuleModal({
           quarter_minutes: quarterMinutes,
           shot_clock_seconds: shotClockSeconds,
           quarters_count: 4,
+          max_substitutions: null,
         };
       } else if (isFootball) {
         payload = {
           ...payload,
           half_minutes: halfMinutes,
+          max_substitutions: isStrictFootball ? maxSubstitutions : null,
         };
       } else if (isPadel) {
         payload = {
@@ -92,6 +102,7 @@ export function RuleModal({
           ...payload,
           max_sets: sets,
           points_per_set: points,
+          ...(isVolleyball ? { max_substitutions: maxSubstitutions } : {}),
         };
       }
 
@@ -209,6 +220,36 @@ export function RuleModal({
                 </View>
               )}
 
+              {isStrictFootball && (
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>
+                    {locale === "pt" ? "Substituições por equipa" : "Substitutions per team"}
+                  </Text>
+                  <View style={styles.pillRow}>
+                    {(
+                      [
+                        { value: null, label: locale === "pt" ? "Ilimitadas" : "Unlimited" },
+                        { value: 3, label: "3" },
+                        { value: 5, label: "5" },
+                        { value: 6, label: "6" },
+                      ] as const
+                    ).map((opt) => (
+                      <TouchableOpacity
+                        key={String(opt.value)}
+                        style={[styles.pill, maxSubstitutions === opt.value && styles.pillActive]}
+                        onPress={() => setMaxSubstitutions(opt.value)}
+                      >
+                        <Text
+                          style={[styles.pillText, maxSubstitutions === opt.value && styles.pillTextActive]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )}
+
               {/* Racket & Sets Options */}
               {!isBasketball && !isFootball && (
                 <>
@@ -249,6 +290,37 @@ export function RuleModal({
                             Vantagens (Ad)
                           </Text>
                         </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
+
+                  {isVolleyball && (
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.label}>
+                        {locale === "pt"
+                          ? "Substituições por equipa (por set)"
+                          : "Substitutions per team (per set)"}
+                      </Text>
+                      <View style={styles.pillRow}>
+                        {(
+                          [
+                            { value: null, label: locale === "pt" ? "Ilimitadas" : "Unlimited" },
+                            { value: 6, label: "6" },
+                            { value: 12, label: "12" },
+                          ] as const
+                        ).map((opt) => (
+                          <TouchableOpacity
+                            key={String(opt.value)}
+                            style={[styles.pill, maxSubstitutions === opt.value && styles.pillActive]}
+                            onPress={() => setMaxSubstitutions(opt.value)}
+                          >
+                            <Text
+                              style={[styles.pillText, maxSubstitutions === opt.value && styles.pillTextActive]}
+                            >
+                              {opt.label}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
                       </View>
                     </View>
                   )}
