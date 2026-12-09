@@ -14,12 +14,13 @@ Navigation is managed declaratively via file-based routing under `src/app/`:
 | **`src/app/(tabs)/`** | Bottom Tab Navigator | Main bottom navigation bar. |
 | ├── `index.tsx` | Tab 1: Live Feed | Infinite-scroll list of live and recently completed matches. |
 | ├── `tournaments.tsx`| Tab 2: Tournaments | Active tournament list and bracket exploration. |
-| ├── `favorites.tsx` | Tab 3: Favorites | Saved teams, players, and bookmarked matches. |
-| └── `profile.tsx` | Tab 4: Profile | User stats, referee match log, and settings entrypoint. |
+| ├── `following.tsx` | Tab 3: Following | User-followed matches and tournaments (`useFollow`). |
+| ├── `notifications.tsx` | Tab 4: Notifications | Realtime notifications and inline umpire invitation actions. |
+| └── `profile.tsx` | Tab 5: Profile | User profile, preferences, voucher redemption, GDPR export/deletion. |
 | **`src/app/match/[id].tsx`** | Stack Screen | Match detail overview, spectator scores, and referee access button. |
-| **`src/app/match/score/[id].tsx`**| Stack Screen | Full-screen interactive referee scorekeeper interface. |
-| **`src/app/tournament/[id].tsx`**| Stack Screen | Tournament bracket, fixture tree, and participant roster. |
-| **`src/app/settings.tsx`** | Modal / Stack | Unified settings screen (GDPR data deletion, theme, notification preferences). |
+| **`src/app/match/[id]/scoreboard.tsx`**| Stack Screen | Landscape-locked interactive referee scorekeeper interface. |
+| **`src/app/tournament/[id]/index.tsx`**| Stack Screen | Tournament bracket, standings, group matches, and participant roster. |
+| **`src/app/settings.tsx`** | Redirect | Redirects to `/(tabs)/profile`. |
 
 ---
 

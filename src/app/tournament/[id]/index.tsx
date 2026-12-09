@@ -75,7 +75,7 @@ export default function TournamentDetailScreen() {
     if (!tournamentId) return;
 
     try {
-      const [tourRes, matchesRes, bracketRes, partsCountRes] = await Promise.all([
+      const [tourRes, matchesRes, partsCountRes] = await Promise.all([
         supabase
           .from("tournaments")
           .select("id, name, sport_type, status, visibility, start_date, end_date, organizer_id, settings, signup_schema, created_at, updated_at, organizer:users!organizer_id(username)")
@@ -87,11 +87,6 @@ export default function TournamentDetailScreen() {
           .eq("tournament_id", tournamentId)
           .order("round_number", { ascending: true })
           .order("match_order", { ascending: true }),
-        supabase
-          .from("bracket_matches")
-          .select("id, tournament_id, round_number, match_order, match_id, match:matches(id, tournament_id, organizer_id, umpire_id, sport_type, status, participants, scores, round_number, match_order, bracket_type)")
-          .eq("tournament_id", tournamentId)
-          .order("round_number", { ascending: true }),
         supabase
           .from("tournament_participants")
           .select("id, name, seed")
@@ -121,9 +116,7 @@ export default function TournamentDetailScreen() {
           setGroups(grouped);
         }
       }
-      if (bracketRes.data && bracketRes.data.length > 0) {
-        setBracketMatches(bracketRes.data);
-      } else if (matchesRes.data) {
+      if (matchesRes.data) {
         const knockoutNodes = matchesRes.data
           .filter((m) => !m.group_label && m.round_number != null)
           .map((m) => ({

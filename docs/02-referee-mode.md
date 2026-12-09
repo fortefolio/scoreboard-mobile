@@ -24,7 +24,7 @@ flowchart TD
 
 ## 2. Touch Scorekeeping Controls
 
-The scoring interface (`src/app/match/score/[id].tsx`) is optimized for single-hand court use:
+The scoring interface (`src/app/match/[id]/scoreboard.tsx`, landscape-locked) is optimized for single-hand court use:
 - **Big Touch Targets**: Point buttons take up 50% of the screen height per team/player.
 - **Undo / Redo Buffer**: Allows rolling back erroneous clicks (e.g. accidentally awarded point).
 - **Service & Side Tracking**: Visual indicators indicate which player is serving and automatically prompt for court change (*Troca de Campo*) during odd games or tiebreak intervals.

@@ -6,15 +6,13 @@ This document details mobile authentication, Supabase client initialization, and
 
 ## 1. Supabase Mobile Client
 
-Configured in `src/lib/supabase.ts` with AsyncStorage adapter for persistent session storage:
+Configured in `src/lib/supabase/client.ts` with a chunked `ExpoSecureStoreAdapter` (`expo-secure-store` on native, `localStorage` on web, `AsyncStorage` when `EXPO_PUBLIC_E2E_LOCAL=true`) and PKCE flow:
 
 ```typescript
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient } from '@supabase/supabase-js';
-
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
-    storage: AsyncStorage,
+    storage: ExpoSecureStoreAdapter,
+    flowType: 'pkce',
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
@@ -28,7 +26,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
 ScoreBoard sends real-time alerts for followed matches and tournament start times:
 1. **Permission Request**: Triggered when the user taps "Follow Match" or during onboarding.
-2. **Token Registration**: Expo Push Token / FCM Device Token is retrieved via `Notifications.getExpoPushTokenAsync()` and stored in the user's backend profile.
+2. **Token Registration**: Native APNs / FCM device push token is retrieved via `Notifications.getDevicePushTokenAsync()` in `src/lib/notifications/push.ts` and upserted to `user_tokens`.
 3. **Receipt Handling**: Background and foreground notification handlers display native banners and deep-link users directly into `match/[id]`.
 
 ---

@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as AppleAuthentication from "expo-apple-authentication";
 import { useRouter } from "expo-router";
 import { TopBar } from "@/components/TopBar";
 import { AuthModal } from "@/components/AuthModal";
@@ -430,7 +431,24 @@ export default function ProfileScreen() {
     triggerHaptic();
 
     try {
-      const { error } = await supabase.functions.invoke("delete-account");
+      let appleAuthorizationCode: string | undefined;
+      const hasAppleIdentity = Boolean(user.identities?.some((i) => i.provider === "apple"));
+      if (Platform.OS === "ios" && hasAppleIdentity) {
+        try {
+          const credential = await AppleAuthentication.signInAsync({
+            requestedScopes: [],
+          });
+          if (credential.authorizationCode) {
+            appleAuthorizationCode = credential.authorizationCode;
+          }
+        } catch {
+          // Proceed with deletion even if user cancels Apple re-prompt
+        }
+      }
+
+      const { error } = await supabase.functions.invoke("delete-account", {
+        body: appleAuthorizationCode ? { appleAuthorizationCode } : undefined,
+      });
       if (error) {
         let parsedError: any = error;
         try {
