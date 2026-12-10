@@ -13,9 +13,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TopBar } from "@/components/TopBar";
+import { TurnstileModal } from "@/components/TurnstileModal";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
+
+const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY || "";
 
 export default function TournamentSignupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,6 +33,8 @@ export default function TournamentSignupScreen() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [requiresConfirmation, setRequiresConfirmation] = useState(false);
+  const [turnstileModalVisible, setTurnstileModalVisible] = useState(false);
 
   const tournamentId = (Array.isArray(id) ? id[0] : id) || "";
 
@@ -73,6 +78,30 @@ export default function TournamentSignupScreen() {
   const maxTeams = tournament?.settings?.max_teams ?? 16;
   const isFull = participantCount >= maxTeams;
 
+  const submitSignup = async (turnstileToken?: string) => {
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("tournament-signup", {
+        body: {
+          tournamentId,
+          name: teamName.trim(),
+          contactEmail: contactEmail.trim().toLowerCase(),
+          formResponses,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setRequiresConfirmation(Boolean(data?.requiresConfirmation));
+      setSuccess(true);
+    } catch (e: any) {
+      Alert.alert("Erro na Inscrição", e.message || "Ocorreu um erro ao submeter a inscrição.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!teamName.trim() || !contactEmail.trim()) {
       Alert.alert("Campos Obrigatórios", "Por favor preencha o nome da equipa e o email de contacto.");
@@ -89,25 +118,12 @@ export default function TournamentSignupScreen() {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("tournament-signup", {
-        body: {
-          tournamentId,
-          name: teamName.trim(),
-          contactEmail: contactEmail.trim().toLowerCase(),
-          formResponses,
-        },
-      });
-
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      setSuccess(true);
-    } catch (e: any) {
-      Alert.alert("Erro na Inscrição", e.message || "Ocorreu um erro ao submeter a inscrição.");
-    } finally {
-      setSubmitting(false);
+    if (TURNSTILE_SITE_KEY) {
+      setTurnstileModalVisible(true);
+      return;
     }
+
+    await submitSignup();
   };
 
   if (loading) {
@@ -139,10 +155,22 @@ export default function TournamentSignupScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         {success ? (
           <View style={styles.successCard}>
-            <Ionicons name="checkmark-circle" size={56} color="#4edea3" />
-            <Text style={styles.successTitle}>Inscrição Confirmada!</Text>
+            <Ionicons
+              name={requiresConfirmation ? "mail-outline" : "checkmark-circle"}
+              size={56}
+              color="#4edea3"
+            />
+            <Text style={styles.successTitle}>
+              {requiresConfirmation ? "Verifique o seu Email!" : "Inscrição Confirmada!"}
+            </Text>
             <Text style={styles.successSubtitle}>
-              A equipa <Text style={{ color: "#f8fafc", fontWeight: "700" }}>{teamName}</Text> foi inscrita com sucesso no {tournament?.name}.
+              {requiresConfirmation
+                ? `Enviámos um link de confirmação para ${contactEmail.trim().toLowerCase()} para concluir a inscrição da equipa `
+                : "A equipa "}
+              <Text style={{ color: "#f8fafc", fontWeight: "700" }}>{teamName}</Text>
+              {requiresConfirmation
+                ? ` no ${tournament?.name}.`
+                : ` foi inscrita com sucesso no ${tournament?.name}.`}
             </Text>
             <TouchableOpacity style={styles.backHomeBtn} onPress={() => router.replace(`/tournament/${tournamentId}` as any)}>
               <Text style={styles.backHomeBtnText}>Ver Torneio</Text>
@@ -245,6 +273,18 @@ export default function TournamentSignupScreen() {
           </>
         )}
       </ScrollView>
+
+      {TURNSTILE_SITE_KEY ? (
+        <TurnstileModal
+          visible={turnstileModalVisible}
+          siteKey={TURNSTILE_SITE_KEY}
+          onCancel={() => setTurnstileModalVisible(false)}
+          onToken={(token) => {
+            setTurnstileModalVisible(false);
+            submitSignup(token);
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
