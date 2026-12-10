@@ -34,11 +34,12 @@ import { SUPPORTED_SPORT_VALUES } from "@/lib/sports";
 const SPORTS = SUPPORTED_SPORT_VALUES;
 
 const STAGE_TYPES: Array<{
-  key: "bracket" | "groups" | "double_elimination" | "league";
+  key: "bracket" | "groups" | "double_elimination" | "league" | "americano" | "mexicano";
   labelPt: string;
   labelEn: string;
   descPt: string;
   descEn: string;
+  padelOnly?: boolean;
 }> = [
   {
     key: "bracket",
@@ -68,6 +69,22 @@ const STAGE_TYPES: Array<{
     descPt: "Quadro com repescagem de derrotados",
     descEn: "Winners & losers brackets",
   },
+  {
+    key: "americano",
+    labelPt: "Padel Americano",
+    labelEn: "Padel Americano",
+    descPt: "Parceiros rotativos, pontuação individual",
+    descEn: "Rotating partners, individual points",
+    padelOnly: true,
+  },
+  {
+    key: "mexicano",
+    labelPt: "Padel Mexicano",
+    labelEn: "Padel Mexicano",
+    descPt: "Emparelhamento dinâmico por classificação",
+    descEn: "Dynamic pairing by live standings",
+    padelOnly: true,
+  },
 ];
 
 const VISIBILITY_OPTIONS: Array<{
@@ -94,7 +111,8 @@ export function CreateTournamentModal({
 
   const [name, setName] = useState("");
   const [sport, setSport] = useState<string>(SUPPORTED_SPORTS[0].value);
-  const [stage1Type, setStage1Type] = useState<"bracket" | "groups" | "double_elimination" | "league">("bracket");
+  const [stage1Type, setStage1Type] = useState<"bracket" | "groups" | "double_elimination" | "league" | "americano" | "mexicano">("bracket");
+  const [pointsPerMatch, setPointsPerMatch] = useState<number>(24);
   const [maxTeams, setMaxTeams] = useState<number | "">(16);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -107,6 +125,7 @@ export function CreateTournamentModal({
     setName("");
     setSport(SUPPORTED_SPORTS[0].value);
     setStage1Type("bracket");
+    setPointsPerMatch(24);
     setMaxTeams(16);
     setStartDate("");
     setEndDate("");
@@ -189,13 +208,19 @@ export function CreateTournamentModal({
     }
 
     const rawMax = typeof maxTeams === "number" ? maxTeams : 16;
-    const resolvedMax = stage1Type === "league" ? Math.min(rawMax, 32) : rawMax;
+    const resolvedMax =
+      stage1Type === "league" || stage1Type === "americano" || stage1Type === "mexicano"
+        ? Math.min(rawMax, 32)
+        : rawMax;
 
     const settings = {
       max_teams: resolvedMax,
       default: defaultSettings,
       stage_1: {
         type: stage1Type,
+        ...((stage1Type === "americano" || stage1Type === "mexicano") && {
+          points_per_match: pointsPerMatch,
+        }),
         ...(stage1Type === "groups" && {
           advance_per_group: 2,
           advance_best_thirds: 0,
@@ -324,7 +349,7 @@ export function CreateTournamentModal({
               <DropdownSelect
                 label={isPt ? "Formato da 1ª Fase" : "1st Stage Format"}
                 value={stage1Type}
-                options={STAGE_TYPES.map((st) => ({
+                options={STAGE_TYPES.filter((st) => !st.padelOnly || sport === "Padel").map((st) => ({
                   value: st.key,
                   label: isPt ? st.labelPt : st.labelEn,
                   desc: isPt ? st.descPt : st.descEn,
@@ -335,6 +360,8 @@ export function CreateTournamentModal({
                           ? "git-network-outline"
                           : st.key === "groups"
                           ? "grid-outline"
+                          : st.key === "americano" || st.key === "mexicano"
+                          ? "shuffle-outline"
                           : "repeat-outline"
                       }
                       size={18}
@@ -347,6 +374,36 @@ export function CreateTournamentModal({
                 testID="tournament-format-dropdown"
                 disabled={submitting}
               />
+
+            {(stage1Type === "americano" || stage1Type === "mexicano") && (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.label}>
+                  {isPt ? "Pontos por Jogo" : "Points per Match"}
+                </Text>
+                <View style={styles.presetRow}>
+                  {[16, 21, 24, 32].map((pts) => {
+                    const isSelected = pointsPerMatch === pts;
+                    return (
+                      <TouchableOpacity
+                        key={pts}
+                        style={[styles.presetPill, isSelected && styles.presetPillActive]}
+                        onPress={() => setPointsPerMatch(pts)}
+                        disabled={submitting}
+                      >
+                        <Text
+                          style={[
+                            styles.presetPillText,
+                            isSelected && styles.presetPillTextActive,
+                          ]}
+                        >
+                          {pts}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
 
             {/* Max Teams */}
             <View style={styles.fieldGroup}>

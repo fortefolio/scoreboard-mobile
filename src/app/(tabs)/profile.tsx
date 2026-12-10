@@ -29,6 +29,13 @@ import { mapErrorToUserMessage } from "@/lib/errors/mapError";
 import { en, pt } from "@/lib/i18n";
 import { SUPPORTED_SPORTS } from "@/lib/sports";
 import { redeemPromoVoucher } from "@/lib/subscriptions";
+import {
+  isIapConfigured,
+  fetchProOfferings,
+  purchaseProPackage,
+  restoreProPurchases,
+  type ProOfferingsSummary,
+} from "@/lib/iap/revenuecat";
 
 const SPORTS_LIST = [
   { id: "all", labelEn: en.sports.all, labelPt: pt.sports.all },
@@ -56,6 +63,8 @@ export default function ProfileScreen() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [redeemingVoucher, setRedeemingVoucher] = useState(false);
+  const [iapOfferings, setIapOfferings] = useState<ProOfferingsSummary>({ monthly: null, annual: null });
+  const [purchasingIap, setPurchasingIap] = useState(false);
 
   // Preferences fields
   const [defaultSport, setDefaultSport] = useState("all");
@@ -118,6 +127,9 @@ export default function ProfileScreen() {
           setDisplayName(userDisplay);
           setInitialDisplayName(userDisplay);
           setSubscriptionTier(data.subscription_tier || "free");
+          if (isIapConfigured()) {
+            fetchProOfferings().then(setIapOfferings).catch(() => {});
+          }
 
           const prefs = data.preferences || {};
           if (prefs.language && (prefs.language === "en" || prefs.language === "pt")) {
@@ -582,6 +594,90 @@ export default function ProfileScreen() {
               <>
                 <Text style={styles.sectionHeader}>{t("settings.tabs.profile")}</Text>
                 <View style={styles.sectionCard}>
+                  {/* Native In-App Purchase (App Store / Google Play via RevenueCat) */}
+                  {isIapConfigured() && (
+                    <View style={[styles.fieldGroup, { paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }]}>
+                      <Text style={styles.fieldLabel}>
+                        {subscriptionTier === "pro"
+                          ? locale === "pt"
+                            ? "Subscrição ScoreBoard PRO Ativa"
+                            : "ScoreBoard PRO Subscription Active"
+                          : "ScoreBoard PRO"}
+                      </Text>
+
+                      {subscriptionTier !== "pro" && (
+                        <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
+                          {iapOfferings.monthly && (
+                            <TouchableOpacity
+                              style={[styles.primaryButton, { flex: 1, marginTop: 0, opacity: purchasingIap ? 0.6 : 1 }]}
+                              disabled={purchasingIap}
+                              onPress={async () => {
+                                setPurchasingIap(true);
+                                const res = await purchaseProPackage(iapOfferings.monthly);
+                                setPurchasingIap(false);
+                                if (res.active) {
+                                  setSubscriptionTier("pro");
+                                  Alert.alert("ScoreBoard PRO", locale === "pt" ? "Subscrição PRO ativada!" : "PRO subscription activated!");
+                                } else if (!res.cancelled && res.error) {
+                                  Alert.alert(locale === "pt" ? "Erro na Compra" : "Purchase Failed", res.error);
+                                }
+                              }}
+                            >
+                              <Text style={styles.primaryButtonText}>
+                                {`${locale === "pt" ? "Mensal" : "Monthly"} · ${iapOfferings.monthly.product?.priceString || "€3.99"}`}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+
+                          {iapOfferings.annual && (
+                            <TouchableOpacity
+                              style={[styles.primaryButton, { flex: 1, marginTop: 0, opacity: purchasingIap ? 0.6 : 1 }]}
+                              disabled={purchasingIap}
+                              onPress={async () => {
+                                setPurchasingIap(true);
+                                const res = await purchaseProPackage(iapOfferings.annual);
+                                setPurchasingIap(false);
+                                if (res.active) {
+                                  setSubscriptionTier("pro");
+                                  Alert.alert("ScoreBoard PRO", locale === "pt" ? "Subscrição PRO ativada!" : "PRO subscription activated!");
+                                } else if (!res.cancelled && res.error) {
+                                  Alert.alert(locale === "pt" ? "Erro na Compra" : "Purchase Failed", res.error);
+                                }
+                              }}
+                            >
+                              <Text style={styles.primaryButtonText}>
+                                {`${locale === "pt" ? "Anual" : "Annual"} · ${iapOfferings.annual.product?.priceString || "€34.99"}`}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      )}
+
+                      <TouchableOpacity
+                        style={{ marginTop: 10, alignSelf: "flex-start" }}
+                        disabled={purchasingIap}
+                        onPress={async () => {
+                          setPurchasingIap(true);
+                          const res = await restoreProPurchases();
+                          setPurchasingIap(false);
+                          if (res.active) {
+                            setSubscriptionTier("pro");
+                            Alert.alert("ScoreBoard PRO", locale === "pt" ? "Compras restauradas!" : "Purchases restored!");
+                          } else {
+                            Alert.alert(
+                              locale === "pt" ? "Restaurar Compras" : "Restore Purchases",
+                              res.error || (locale === "pt" ? "Nenhuma subscrição ativa encontrada." : "No active subscription found.")
+                            );
+                          }
+                        }}
+                      >
+                        <Text style={[styles.fieldHint, { textDecorationLine: "underline" }]}>
+                          {locale === "pt" ? "Restaurar Compras" : "Restore Purchases"}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+
                   {/* Redeem Promo / Club Voucher */}
                   <View style={styles.fieldGroup}>
                     <Text style={styles.fieldLabel}>

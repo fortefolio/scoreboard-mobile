@@ -35,6 +35,8 @@ interface TennisScoreboardProps {
 export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboardProps) {
   const { t, locale } = useLanguage();
   const isPadel = matchData.sport_type === "Padel";
+  const isAmericano = rules?.scoring_mode === "americano";
+  const pointsPerMatch = Math.max(8, Number(rules?.points_per_match) || 24);
   const defaultMaxSets = rules?.max_sets || 3;
   const noAd = rules?.no_ad ?? (isPadel ? true : false);
   const effectiveRules: TennisRules = { ...rules, no_ad: noAd };
@@ -60,6 +62,10 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
     };
   };
 
+  const [americanoPoints, setAmericanoPoints] = useState<[number, number]>([
+    Number(matchData.scores?.current?.home ?? 0),
+    Number(matchData.scores?.current?.away ?? 0),
+  ]);
   const [points, setPoints] = useState<[number, number]>(
     matchData.scores?.tennis?.points || [0, 0]
   );
@@ -166,6 +172,37 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
 
   const handlePoint = async (winnerIdx: number) => {
     if (!canEdit) return;
+    if (isAmericano) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      const next: [number, number] = [americanoPoints[0], americanoPoints[1]];
+      next[winnerIdx] += 1;
+      setAmericanoPoints(next);
+      const totalPts = next[0] + next[1];
+      const matchWon = totalPts >= pointsPerMatch;
+      const updated = {
+        ...scoresRef.current,
+        current: { home: next[0], away: next[1] },
+        match_won: matchWon,
+      };
+      scoresRef.current = updated as any;
+      try {
+        const { error } = await recordMatchEventAtomic(supabase, {
+          matchId: matchData.id,
+          newScores: updated,
+          newStatus: matchWon ? "completed" : "ongoing",
+          eventData: {
+            type: "point_won",
+            side: winnerIdx === 0 ? "home" : "away",
+            winner_index: winnerIdx,
+          },
+        });
+        if (error) throw error;
+      } catch (e: any) {
+        Alert.alert("Erro", "Falha ao registar ponto: " + e.message);
+      }
+      return;
+    }
+
     if (serverIdxRef.current === null && serverIdx === null) {
       Alert.alert("Serviço", "Selecione primeiro quem está a servir!");
       return;
@@ -208,6 +245,28 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
   };
 
   const handleCorrectPoint = async (idx: number) => {
+    if (isAmericano) {
+      if (!canEdit || americanoPoints[idx] <= 0) return;
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const next: [number, number] = [americanoPoints[0], americanoPoints[1]];
+      next[idx] = Math.max(0, next[idx] - 1);
+      setAmericanoPoints(next);
+      const updated = {
+        ...scoresRef.current,
+        current: { home: next[0], away: next[1] },
+      };
+      scoresRef.current = updated as any;
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: updated,
+        eventData: {
+          type: "correct_point",
+          side: idx === 0 ? "home" : "away",
+        },
+      });
+      return;
+    }
+
     const currentPoints = scoresRef.current.tennis.points;
     if (!canEdit || currentPoints[idx] <= 0) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -334,7 +393,7 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
   return (
     <View style={styles.shell}>
       {/* Coin Toss / Server Selection Modal */}
-      {serverIdx === null && (
+      {!isAmericano && serverIdx === null && (
         <View style={styles.tossBackdrop}>
           <View style={styles.tossCard}>
             <View style={styles.tossIconBox}>
@@ -407,52 +466,71 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
                 label={t("scoreboard.undo") || "-1"}
                 onPress={() => handleCorrectPoint(0)}
               />
-              <ScoreboardActionButton
-                testID="btn-ace-home"
-                variant="secondary"
-                icon="flash"
-                label={"Ace"}
-                onPress={() => handleAce(0)}
-                disabled={serverIdx !== 0}
-                style={serverIdx !== 0 ? styles.btnDisabled : undefined}
-              />
-              <ScoreboardActionButton
-                testID="btn-df-home"
-                variant="secondary"
-                icon="close"
-                label={(locale === "pt" ? "FD" : "DF")}
-                onPress={() => handleDoubleFault(0)}
-                disabled={serverIdx !== 0}
-                style={serverIdx !== 0 ? styles.btnDisabled : undefined}
-              />
+              {!isAmericano && (
+                <>
+                  <ScoreboardActionButton
+                    testID="btn-ace-home"
+                    variant="secondary"
+                    icon="flash"
+                    label={"Ace"}
+                    onPress={() => handleAce(0)}
+                    disabled={serverIdx !== 0}
+                    style={serverIdx !== 0 ? styles.btnDisabled : undefined}
+                  />
+                  <ScoreboardActionButton
+                    testID="btn-df-home"
+                    variant="secondary"
+                    icon="close"
+                    label={(locale === "pt" ? "FD" : "DF")}
+                    onPress={() => handleDoubleFault(0)}
+                    disabled={serverIdx !== 0}
+                    style={serverIdx !== 0 ? styles.btnDisabled : undefined}
+                  />
+                </>
+              )}
             </>
           ) : undefined
         }
         left={
           <ScoreboardTeamColumn
             teamName={teamA}
-            subLabel={renderServerSubLabel(serverIdx === 0)}
-            score={formatPoints(points[0], points[1])}
+            subLabel={isAmericano ? undefined : renderServerSubLabel(serverIdx === 0)}
+            score={isAmericano ? String(americanoPoints[0]) : formatPoints(points[0], points[1])}
             pills={
-              <>
-                <View style={styles.badgePill}>
-                  <Text style={styles.badgeText}>
-                    {t("scoreboard.setsShort") || "Sets:"}{" "}
-                    <Text style={styles.digitalBadgeNum}>{setsWonA}</Text>
-                  </Text>
-                </View>
-                <View style={styles.badgePill}>
-                  <Text style={styles.badgeText}>
-                    {t("scoreboard.gamesShort") || "Jogos:"}{" "}
-                    <Text style={styles.digitalBadgeNum}>{games[0]}</Text>
-                  </Text>
-                </View>
-              </>
+              isAmericano ? undefined : (
+                <>
+                  <View style={styles.badgePill}>
+                    <Text style={styles.badgeText}>
+                      {t("scoreboard.setsShort") || "Sets:"}{" "}
+                      <Text style={styles.digitalBadgeNum}>{setsWonA}</Text>
+                    </Text>
+                  </View>
+                  <View style={styles.badgePill}>
+                    <Text style={styles.badgeText}>
+                      {t("scoreboard.gamesShort") || "Jogos:"}{" "}
+                      <Text style={styles.digitalBadgeNum}>{games[0]}</Text>
+                    </Text>
+                  </View>
+                </>
+              )
             }
           />
         }
         center={
-          <View style={styles.centerColumn}>
+          isAmericano ? (
+            <View style={styles.centerColumn}>
+              <Text style={styles.centerSetGameText}>
+                {locale === "pt" ? "Pontos Totais" : "Total Points"}
+              </Text>
+              <View style={styles.gamesBox}>
+                <Text style={styles.gamesLabel}>AMERICANO</Text>
+                <Text style={styles.gamesDigital}>
+                  {americanoPoints[0] + americanoPoints[1]} / {pointsPerMatch}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.centerColumn}>
             <Text style={styles.centerSetGameText}>
               {isTiebreak
                 ? "TIE-BREAK"
@@ -527,27 +605,30 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
               </TouchableOpacity>
             )}
           </View>
+          )
         }
         right={
           <ScoreboardTeamColumn
             teamName={teamB}
-            subLabel={renderServerSubLabel(serverIdx === 1)}
-            score={formatPoints(points[1], points[0])}
+            subLabel={isAmericano ? undefined : renderServerSubLabel(serverIdx === 1)}
+            score={isAmericano ? String(americanoPoints[1]) : formatPoints(points[1], points[0])}
             pills={
-              <>
-                <View style={styles.badgePill}>
-                  <Text style={styles.badgeText}>
-                    {t("scoreboard.setsShort") || "Sets:"}{" "}
-                    <Text style={styles.digitalBadgeNum}>{setsWonB}</Text>
-                  </Text>
-                </View>
-                <View style={styles.badgePill}>
-                  <Text style={styles.badgeText}>
-                    {t("scoreboard.gamesShort") || "Jogos:"}{" "}
-                    <Text style={styles.digitalBadgeNum}>{games[1]}</Text>
-                  </Text>
-                </View>
-              </>
+              isAmericano ? undefined : (
+                <>
+                  <View style={styles.badgePill}>
+                    <Text style={styles.badgeText}>
+                      {t("scoreboard.setsShort") || "Sets:"}{" "}
+                      <Text style={styles.digitalBadgeNum}>{setsWonB}</Text>
+                    </Text>
+                  </View>
+                  <View style={styles.badgePill}>
+                    <Text style={styles.badgeText}>
+                      {t("scoreboard.gamesShort") || "Jogos:"}{" "}
+                      <Text style={styles.digitalBadgeNum}>{games[1]}</Text>
+                    </Text>
+                  </View>
+                </>
+              )
             }
           />
         }
@@ -568,24 +649,28 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
                 label={t("scoreboard.undo") || "-1"}
                 onPress={() => handleCorrectPoint(1)}
               />
-              <ScoreboardActionButton
-                testID="btn-ace-away"
-                variant="secondary"
-                icon="flash"
-                label={"Ace"}
-                onPress={() => handleAce(1)}
-                disabled={serverIdx !== 1}
-                style={serverIdx !== 1 ? styles.btnDisabled : undefined}
-              />
-              <ScoreboardActionButton
-                testID="btn-df-away"
-                variant="secondary"
-                icon="close"
-                label={(locale === "pt" ? "FD" : "DF")}
-                onPress={() => handleDoubleFault(1)}
-                disabled={serverIdx !== 1}
-                style={serverIdx !== 1 ? styles.btnDisabled : undefined}
-              />
+              {!isAmericano && (
+                <>
+                  <ScoreboardActionButton
+                    testID="btn-ace-away"
+                    variant="secondary"
+                    icon="flash"
+                    label={"Ace"}
+                    onPress={() => handleAce(1)}
+                    disabled={serverIdx !== 1}
+                    style={serverIdx !== 1 ? styles.btnDisabled : undefined}
+                  />
+                  <ScoreboardActionButton
+                    testID="btn-df-away"
+                    variant="secondary"
+                    icon="close"
+                    label={(locale === "pt" ? "FD" : "DF")}
+                    onPress={() => handleDoubleFault(1)}
+                    disabled={serverIdx !== 1}
+                    style={serverIdx !== 1 ? styles.btnDisabled : undefined}
+                  />
+                </>
+              )}
             </>
           ) : undefined
         }

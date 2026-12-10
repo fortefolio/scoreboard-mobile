@@ -19,6 +19,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { useLanguage } from "@/lib/i18n";
 import { mapErrorToUserMessage } from "@/lib/errors/mapError";
+import { parseMobileTeamsCsv } from "@/lib/csvTeams";
 import { supabase } from "@/lib/supabase/client";
 
 interface TournamentRosterSectionProps {
@@ -51,6 +52,9 @@ export function TournamentRosterSection({
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [menuVisible, setMenuVisible] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<any | null>(null);
+  const [csvModalVisible, setCsvModalVisible] = useState(false);
+  const [csvText, setCsvText] = useState("");
+  const [importingCsv, setImportingCsv] = useState(false);
 
   useEffect(() => {
     if (initialTournament) {
@@ -277,6 +281,28 @@ export function TournamentRosterSection({
     );
   };
 
+  const moveParticipantSeed = async (index: number, direction: -1 | 1) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= participants.length) return;
+    const next = [...participants];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIdx, 0, moved);
+    const reindexed = next.map((p, i) => ({ ...p, seed: i + 1 }));
+    setParticipants(reindexed);
+
+    try {
+      const a = reindexed[index];
+      const b = reindexed[targetIdx];
+      await Promise.all([
+        supabase.from("tournament_participants").update({ seed: a.seed }).eq("id", a.id),
+        supabase.from("tournament_participants").update({ seed: b.seed }).eq("id", b.id),
+      ]);
+      onTeamsChanged?.();
+    } catch {
+      await fetchTeams();
+    }
+  };
+
   const renderTeamRow = (item: any, index: number) => (
     <View
       key={item.id}
@@ -304,6 +330,28 @@ export function TournamentRosterSection({
 
       {isOrganizer && (
         <View style={styles.rowRightActions}>
+          {tournament?.status === "pending" && (
+            <>
+              <TouchableOpacity
+                onPress={() => moveParticipantSeed(index, -1)}
+                disabled={index === 0}
+                style={[styles.eyeBtn, index === 0 && { opacity: 0.3 }]}
+                testID={`seed-up-btn-${item.id}`}
+                activeOpacity={0.75}
+              >
+                <Ionicons name="arrow-up" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => moveParticipantSeed(index, 1)}
+                disabled={index === participants.length - 1}
+                style={[styles.eyeBtn, index === participants.length - 1 && { opacity: 0.3 }]}
+                testID={`seed-down-btn-${item.id}`}
+                activeOpacity={0.75}
+              >
+                <Ionicons name="arrow-down" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
+              </TouchableOpacity>
+            </>
+          )}
           <TouchableOpacity
             onPress={() => setSelectedTeam({ ...item, displayNum: item.seed ?? index + 1 })}
             style={styles.eyeBtn}
@@ -489,6 +537,26 @@ export function TournamentRosterSection({
 
             <View style={styles.menuDivider} />
 
+            {!isLimitReached && (
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => {
+                  setMenuVisible(false);
+                  setCsvModalVisible(true);
+                }}
+                testID="roster-import-csv-btn"
+              >
+                <Ionicons
+                  name="cloud-upload-outline"
+                  size={16}
+                  color={ScoreBoardTheme.textMuted}
+                />
+                <Text style={styles.menuItemText}>
+                  {isPt ? "Importar CSV" : "Import CSV"}
+                </Text>
+              </TouchableOpacity>
+            )}
+
             <TouchableOpacity
               style={styles.menuItem}
               onPress={handleExportCsv}
@@ -608,6 +676,101 @@ export function TournamentRosterSection({
             </View>
           </View>
         </KeyboardAvoidingView>
+        </Modal>
+      )}
+
+      {/* CSV Bulk Import Modal (Organizer only) */}
+      {isOrganizer && (
+        <Modal
+          visible={csvModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setCsvModalVisible(false)}
+        >
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={styles.modalOverlay}
+          >
+            <View style={styles.addModalContent}>
+              <Text style={styles.addModalTitle}>
+                {isPt ? "Importar Equipas (CSV)" : "Import Teams (CSV)"}
+              </Text>
+              <Text style={styles.addModalSubtitle}>
+                {isPt
+                  ? "Cole linhas CSV (nome,email) ou um nome de equipa/jogador por linha."
+                  : "Paste CSV rows (name,email) or one team/player name per line."}
+              </Text>
+
+              <TextInput
+                style={[styles.modalInput, { minHeight: 120, textAlignVertical: "top" }]}
+                placeholder={"SL Benfica, benfica@example.com\nFC Porto, porto@example.com"}
+                placeholderTextColor="#64748b"
+                value={csvText}
+                onChangeText={setCsvText}
+                multiline
+                testID="csv-teams-input"
+              />
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setCsvModalVisible(false)}
+                  disabled={importingCsv}
+                >
+                  <Text style={styles.modalCancelText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.modalSubmitBtn}
+                  disabled={importingCsv}
+                  onPress={async () => {
+                    const { validRows, errors } = parseMobileTeamsCsv(csvText);
+                    if (validRows.length === 0) {
+                      Alert.alert(
+                        isPt ? "CSV Inválido" : "Invalid CSV",
+                        errors[0] || (isPt ? "Nenhuma equipa válida encontrada." : "No valid teams found.")
+                      );
+                      return;
+                    }
+                    const remainingSlots = Math.max(0, maxTeams - participants.length);
+                    const rowsToInsert = validRows.slice(0, remainingSlots).map((r, i) => ({
+                      tournament_id: tournamentId,
+                      name: r.name,
+                      contact_email: r.contact_email,
+                      seed: participants.length + i + 1,
+                    }));
+                    if (rowsToInsert.length === 0) {
+                      Alert.alert(isPt ? "Limite Atingido" : "Limit Reached", isPt ? "Não há vagas disponíveis." : "No open slots.");
+                      return;
+                    }
+                    setImportingCsv(true);
+                    try {
+                      const { error } = await supabase
+                        .from("tournament_participants")
+                        .insert(rowsToInsert);
+                      if (error) throw error;
+                      setCsvText("");
+                      setCsvModalVisible(false);
+                      await fetchTeams();
+                      onTeamsChanged?.();
+                    } catch (err: any) {
+                      Alert.alert(
+                        isPt ? "Erro ao Importar" : "Import Error",
+                        mapErrorToUserMessage(err, isPt ? "pt" : "en", isPt ? "Falha ao importar CSV." : "Failed to import CSV.")
+                      );
+                    } finally {
+                      setImportingCsv(false);
+                    }
+                  }}
+                >
+                  {importingCsv ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.modalSubmitText}>{isPt ? "Importar" : "Import"}</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </KeyboardAvoidingView>
         </Modal>
       )}
 

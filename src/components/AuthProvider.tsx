@@ -8,6 +8,7 @@ import * as Crypto from "expo-crypto";
 import { supabase } from "@/lib/supabase/client";
 import { clearOfflineQueue } from "@/lib/offline/offlineQueue";
 import { registerForPushNotificationsAsync } from "@/lib/notifications/push";
+import { initRevenueCat, logOutRevenueCat } from "@/lib/iap/revenuecat";
 import { useLanguage } from "@/lib/i18n";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -113,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       lastUserIdRef.current = session?.user?.id ?? null;
       if (session?.user) {
         registerForPushNotificationsAsync(session.user.id).catch(() => {});
+        initRevenueCat(session.user.id).catch(() => {});
       }
       setLoading(false);
     });
@@ -134,10 +136,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           clearOfflineQueue().catch(() => {});
         }
         registerForPushNotificationsAsync(session.user.id).catch(() => {});
+        initRevenueCat(session.user.id).catch(() => {});
       }
       if (event === "SIGNED_OUT") {
         lastUserIdRef.current = null;
         clearOfflineQueue().catch(() => {});
+        logOutRevenueCat().catch(() => {});
       }
       setLoading(false);
     });

@@ -1,256 +1,88 @@
-export interface SignupSchemaField {
-  id: string;
-  label?: string;
-  type?: string;
-  required?: boolean;
-  min?: number | null;
-  max?: number | null;
-  options?: string[];
-}
-
 export interface ParsedTeamRow {
   rowNumber: number;
   name: string;
   contact_email: string | null;
-  form_responses: Record<string, string | boolean>;
 }
 
-export interface CsvParseError {
-  rowNumber: number;
-  message: string;
-}
-
-export interface CsvParseResult {
+export interface CsvTeamParseResult {
   validRows: ParsedTeamRow[];
-  errors: CsvParseError[];
+  errors: string[];
 }
 
-/** Parses raw CSV text into a matrix of trimmed cells, handling quoted values and escaped quotes. */
-export function parseCsvMatrix(text: string): string[][] {
-  const rows: string[][] = [];
-  let currentRow: string[] = [];
-  let currentCell = "";
-  let inQuotes = false;
+/**
+ * Parses CSV or plain-text team lines for bulk tournament import on Mobile.
+ * Supports:
+ * - Headered CSV: `name,email` / `team,contact_email`
+ * - Headerless lines: `SL Benfica` or `SL Benfica, benfica@example.com`
+ */
+export function parseMobileTeamsCsv(rawText: string): CsvTeamParseResult {
+  const lines = rawText
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
 
-  const normalized = text.replace(/^\uFEFF/, "");
+  if (lines.length === 0) {
+    return { validRows: [], errors: ["Input is empty."] };
+  }
 
-  for (let i = 0; i < normalized.length; i++) {
-    const ch = normalized[i];
-    const next = normalized[i + 1];
-
-    if (inQuotes) {
-      if (ch === '"' && next === '"') {
-        currentCell += '"';
-        i++;
+  const splitLine = (line: string): string[] => {
+    const cells: string[] = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQuotes) {
+        if (ch === '"' && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          cur += ch;
+        }
       } else if (ch === '"') {
-        inQuotes = false;
+        inQuotes = true;
+      } else if (ch === "," || ch === ";") {
+        cells.push(cur.trim());
+        cur = "";
       } else {
-        currentCell += ch;
+        cur += ch;
       }
-      continue;
     }
+    cells.push(cur.trim());
+    return cells;
+  };
 
-    if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      currentRow.push(currentCell.trim());
-      currentCell = "";
-    } else if (ch === "\r" && next === "\n") {
-      currentRow.push(currentCell.trim());
-      if (currentRow.some((cell) => cell !== "")) {
-        rows.push(currentRow);
-      }
-      currentRow = [];
-      currentCell = "";
-      i++;
-    } else if (ch === "\n" || ch === "\r") {
-      currentRow.push(currentCell.trim());
-      if (currentRow.some((cell) => cell !== "")) {
-        rows.push(currentRow);
-      }
-      currentRow = [];
-      currentCell = "";
-    } else {
-      currentCell += ch;
-    }
-  }
-
-  currentRow.push(currentCell.trim());
-  if (currentRow.some((cell) => cell !== "")) {
-    rows.push(currentRow);
-  }
-
-  return rows;
-}
-
-function escapeCsvCell(value: string): string {
-  if (/[",\n\r]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
-
-export interface ExportParticipant {
-  name: string;
-  contact_email?: string | null;
-  form_responses?: Record<string, any> | null;
-}
-
-/** Exports participants and their signup form details to a CSV string. */
-export function buildParticipantsCsv(
-  participants: ExportParticipant[],
-  signupSchema: SignupSchemaField[] = []
-): string {
-  const headers = ["#", "name", "email", ...signupSchema.map((f) => f.label || f.id)];
-  const lines = [headers.map(escapeCsvCell).join(",")];
-
-  participants.forEach((p, idx) => {
-    const row = [
-      String(idx + 1),
-      p.name || "",
-      p.contact_email || "",
-      ...signupSchema.map((field) => {
-        const val = p.form_responses?.[field.id];
-        if (val === undefined || val === null) return "";
-        return String(val);
-      }),
-    ];
-    lines.push(row.map(escapeCsvCell).join(","));
-  });
-
-  return `${lines.join("\n")}\n`;
-}
-
-/** Builds a downloadable CSV template with headers matching the tournament signup schema. */
-export function buildCsvTemplate(signupSchema: SignupSchemaField[] = []): string {
-  const headers = ["name", "email", ...signupSchema.map((f) => f.label || f.id)];
-  const sampleValues = [
-    "Example Team",
-    "captain@example.com",
-    ...signupSchema.map((f) => {
-      if (f.type === "checkbox") return "true";
-      if (f.type === "select" && f.options && f.options.length > 0) return f.options[0];
-      if (f.type === "number") return String(f.min ?? 1);
-      return "";
-    }),
-  ];
-
-  return `${headers.map(escapeCsvCell).join(",")}\n${sampleValues.map(escapeCsvCell).join(",")}\n`;
-}
-
-function normalizeHeader(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-/** Parses and validates team rows from CSV text against the tournament's signup schema. */
-export function parseTeamCsv(
-  csvText: string,
-  signupSchema: SignupSchemaField[] = []
-): CsvParseResult {
-  const matrix = parseCsvMatrix(csvText);
-  if (matrix.length < 2) {
-    return {
-      validRows: [],
-      errors: [{ rowNumber: 1, message: "CSV must include a header row and at least one team row." }],
-    };
-  }
-
-  const headers = matrix[0].map(normalizeHeader);
-  const nameColIdx = headers.findIndex((h) =>
-    ["name", "team", "team name", "team_name", "player"].includes(h)
+  const firstCells = splitLine(lines[0]).map((c) => c.toLowerCase());
+  const nameIdx = firstCells.findIndex((h) =>
+    ["name", "team", "team name", "team_name", "player", "nome", "equipa", "jogador"].includes(h)
   );
-  if (nameColIdx === -1) {
-    return {
-      validRows: [],
-      errors: [{ rowNumber: 1, message: 'Missing required "name" column in CSV header.' }],
-    };
-  }
+  const hasHeader = nameIdx !== -1;
+  const emailIdx = hasHeader
+    ? firstCells.findIndex((h) => ["email", "contact_email", "contact email"].includes(h))
+    : -1;
 
-  const emailColIdx = headers.findIndex((h) =>
-    ["email", "contact_email", "contact email"].includes(h)
-  );
-
-  const schemaColumnMap = signupSchema.map((field) => {
-    const labelKey = normalizeHeader(field.label || "");
-    const idKey = normalizeHeader(field.id);
-    const colIdx = headers.findIndex((h) => (labelKey && h === labelKey) || h === idKey);
-    return { field, colIdx };
-  });
+  const startIdx = hasHeader ? 1 : 0;
+  const resolvedNameIdx = hasHeader ? nameIdx : 0;
+  const resolvedEmailIdx = hasHeader ? emailIdx : 1;
 
   const validRows: ParsedTeamRow[] = [];
-  const errors: CsvParseError[] = [];
+  const errors: string[] = [];
 
-  for (let r = 1; r < matrix.length; r++) {
-    const row = matrix[r];
-    const rowNumber = r + 1;
-    const teamName = (row[nameColIdx] || "").trim();
-
-    if (!teamName) {
-      errors.push({ rowNumber, message: "Missing team name." });
+  for (let i = startIdx; i < lines.length; i++) {
+    const cells = splitLine(lines[i]);
+    const name = (cells[resolvedNameIdx] || "").trim().slice(0, 120);
+    if (!name) {
+      errors.push(`Row ${i + 1}: missing team/player name.`);
       continue;
     }
-
-    const contactEmail = emailColIdx >= 0 ? (row[emailColIdx] || "").trim() || null : null;
-    const formResponses: Record<string, string | boolean> = {};
-    let rowError: string | null = null;
-
-    for (const { field, colIdx } of schemaColumnMap) {
-      const label = field.label || field.id;
-      const rawVal = colIdx >= 0 ? (row[colIdx] || "").trim() : "";
-
-      if (field.type === "checkbox") {
-        const isChecked = ["true", "1", "yes", "y", "sim"].includes(rawVal.toLowerCase());
-        if (field.required && !isChecked) {
-          rowError = `Missing required agreement: ${label}`;
-          break;
-        }
-        formResponses[field.id] = isChecked;
-        continue;
-      }
-
-      if (field.required && !rawVal) {
-        rowError = `Missing required field: ${label}`;
-        break;
-      }
-
-      if (rawVal) {
-        if (field.type === "number") {
-          const num = Number(rawVal);
-          if (Number.isNaN(num)) {
-            rowError = `Field "${label}" must be a valid number.`;
-            break;
-          }
-          if (field.min != null && num < field.min) {
-            rowError = `Field "${label}" must be at least ${field.min}.`;
-            break;
-          }
-          if (field.max != null && num > field.max) {
-            rowError = `Field "${label}" must be at most ${field.max}.`;
-            break;
-          }
-        } else if (
-          field.type === "select" &&
-          Array.isArray(field.options) &&
-          field.options.length > 0 &&
-          !field.options.includes(rawVal)
-        ) {
-          rowError = `Invalid option "${rawVal}" for field "${label}".`;
-          break;
-        }
-        formResponses[field.id] = rawVal;
-      }
-    }
-
-    if (rowError) {
-      errors.push({ rowNumber, message: rowError });
-      continue;
-    }
-
+    const rawEmail = resolvedEmailIdx >= 0 ? (cells[resolvedEmailIdx] || "").trim() : "";
+    const email = rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail.toLowerCase() : null;
     validRows.push({
-      rowNumber,
-      name: teamName,
-      contact_email: contactEmail,
-      form_responses: formResponses,
+      rowNumber: i + 1,
+      name,
+      contact_email: email,
     });
   }
 

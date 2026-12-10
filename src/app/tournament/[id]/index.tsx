@@ -22,6 +22,7 @@ import { ShareQrModal } from "@/components/ShareQrModal";
 import { ReportModal } from "@/components/ReportModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { GroupStandingsView } from "@/components/tournament/GroupStandingsView";
+import { AmericanoStandingsView } from "@/components/tournament/AmericanoStandingsView";
 import { TournamentBracketView } from "@/components/tournament/TournamentBracketView";
 import { TournamentRosterSection } from "@/components/tournament/TournamentRosterSection";
 import { TournamentSettingsModal } from "@/components/tournament/TournamentSettingsModal";
@@ -567,7 +568,9 @@ export default function TournamentDetailScreen() {
               </>
             )}
 
-            {tournament.settings?.stage_1?.type !== "league" && (
+            {tournament.settings?.stage_1?.type !== "league" &&
+              tournament.settings?.stage_1?.type !== "americano" &&
+              tournament.settings?.stage_1?.type !== "mexicano" && (
               <TouchableOpacity
                 style={[styles.tabBtn, safeActiveTab === "bracket" && styles.tabBtnActive]}
                 onPress={() => setActiveTab("bracket")}
@@ -646,11 +649,23 @@ export default function TournamentDetailScreen() {
         {/* TAB 2: STANDINGS */}
         {safeActiveTab === "standings" && (
           <View style={styles.tabContent}>
-            <GroupStandingsView
-              groups={groups}
-              isLeague={tournament.settings?.stage_1?.type === "league"}
-              sportType={tournament.sport_type}
-            />
+            {tournament.settings?.stage_1?.type === "americano" ||
+            tournament.settings?.stage_1?.type === "mexicano" ? (
+              <AmericanoStandingsView
+                tournamentId={tournamentId}
+                formatType={tournament.settings.stage_1.type}
+                participants={participants}
+                matches={matches}
+                isOrganizer={isOrganizer}
+                onRoundGenerated={fetchTournamentData}
+              />
+            ) : (
+              <GroupStandingsView
+                groups={groups}
+                isLeague={tournament.settings?.stage_1?.type === "league"}
+                sportType={tournament.sport_type}
+              />
+            )}
           </View>
         )}
 

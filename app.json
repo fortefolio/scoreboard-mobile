@@ -13,7 +13,7 @@
       "supportsTablet": true,
       "requireFullScreen": true,
       "usesAppleSignIn": true,
-      "bundleIdentifier": "dev.goncaloforte.scoreboard",
+      "bundleIdentifier": "com.skorbrd.scoreboard",
       "associatedDomains": [
         "applinks:skorbrd.com",
         "applinks:www.skorbrd.com"
@@ -32,7 +32,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "dev.goncaloforte.scoreboard",
+      "package": "com.skorbrd.scoreboard",
       "versionCode": 6,
       "googleServicesFile": "./google-services.json",
       "intentFilters": [
