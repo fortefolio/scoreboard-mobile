@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -14,6 +14,15 @@ import { useRouter } from "expo-router";
 import { SportFilterBar } from "@/components/SportFilterBar";
 import { SportIcon } from "@/components/SportIcon";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
+import { SUPPORTED_SPORTS } from "@/lib/sports";
+import {
+  buildDateStripDays,
+  formatStripDayMonth,
+  formatStripWeekday,
+  getLocalDayKey,
+  parseDayKey,
+  shiftDayKey,
+} from "@/lib/matchDayFilter";
 import { ScoreBoardTheme } from "@/constants/theme";
 
 export interface FeedHeaderProps {
@@ -33,6 +42,10 @@ export interface FeedHeaderProps {
   primaryActionTestID?: string;
   sortOrder?: "desc" | "asc";
   onSortOrderChange?: (order: "desc" | "asc") => void;
+  selectedDay?: string;
+  todayKey?: string;
+  onDayChange?: (dayKey: string) => void;
+  activeDays?: Set<string>;
   matches?: any[];
   tournaments?: any[];
   currentTab?: "matches" | "tournaments" | "following";
@@ -60,6 +73,10 @@ export const FeedHeader = React.memo(function FeedHeader({
   primaryActionTestID,
   sortOrder = "desc",
   onSortOrderChange,
+  selectedDay,
+  todayKey,
+  onDayChange,
+  activeDays,
   matches = [],
   tournaments = [],
   currentTab,
@@ -67,8 +84,88 @@ export const FeedHeader = React.memo(function FeedHeader({
   const { t, locale } = useTranslation();
   const router = useRouter();
   const [statusModalVisible, setStatusModalVisible] = useState(false);
+  const [sportModalVisible, setSportModalVisible] = useState(false);
+  const [calendarModalVisible, setCalendarModalVisible] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resolvedTodayKey = todayKey || getLocalDayKey();
+  const [stripAnchorDay, setStripAnchorDay] = useState<string>(
+    selectedDay || resolvedTodayKey
+  );
+  const selectedDateObj = useMemo(
+    () => parseDayKey(selectedDay || resolvedTodayKey),
+    [selectedDay, resolvedTodayKey]
+  );
+  const [calYear, setCalYear] = useState(() => selectedDateObj.getFullYear());
+  const [calMonth, setCalMonth] = useState(() => selectedDateObj.getMonth());
+
+  useEffect(() => {
+    if (selectedDay) {
+      setStripAnchorDay(selectedDay);
+    }
+  }, [selectedDay]);
+
+  useEffect(() => {
+    if (calendarModalVisible) {
+      setCalYear(selectedDateObj.getFullYear());
+      setCalMonth(selectedDateObj.getMonth());
+    }
+  }, [calendarModalVisible, selectedDateObj]);
+
+  const calendarMonthLabel = useMemo(() => {
+    return new Intl.DateTimeFormat(locale === "pt" ? "pt-PT" : "en-GB", {
+      month: "long",
+      year: "numeric",
+    }).format(new Date(calYear, calMonth, 1));
+  }, [calYear, calMonth, locale]);
+
+  const calendarWeekdays = useMemo(() => {
+    const baseMonday = new Date(2026, 10, 30);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(baseMonday);
+      d.setDate(baseMonday.getDate() + i);
+      return new Intl.DateTimeFormat(locale === "pt" ? "pt-PT" : "en-US", {
+        weekday: "short",
+      })
+        .format(d)
+        .replace(".", "")
+        .slice(0, 2);
+    });
+  }, [locale]);
+
+  const calendarCells = useMemo(() => {
+    const firstOfMonth = new Date(calYear, calMonth, 1);
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const startOffset = (firstOfMonth.getDay() + 6) % 7;
+    const cells: Array<{ dayKey: string; dayNum: number } | null> = [];
+    for (let i = 0; i < startOffset; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) {
+      cells.push({
+        dayKey: getLocalDayKey(new Date(calYear, calMonth, d, 12, 0, 0)),
+        dayNum: d,
+      });
+    }
+    while (cells.length % 7 !== 0) cells.push(null);
+    return cells;
+  }, [calYear, calMonth]);
+
+  const shiftCalMonth = (delta: number) => {
+    const next = new Date(calYear, calMonth + delta, 1);
+    setCalYear(next.getFullYear());
+    setCalMonth(next.getMonth());
+  };
+
+  const isDayStripMode = Boolean(selectedDay && onDayChange);
+  const stripDays = useMemo(
+    () => buildDateStripDays(stripAnchorDay, 5, resolvedTodayKey),
+    [stripAnchorDay, resolvedTodayKey]
+  );
+
+  const sportLabel = t("common.sport") || (locale === "pt" ? "Desporto" : "Sport");
+  const activeSportLabel =
+    selectedSport === "all"
+      ? t("sports.all") || (locale === "pt" ? "Todos" : "All")
+      : getSportTranslation(selectedSport, t);
 
   const activeStatusOption =
     STATUS_OPTIONS.find((opt) => opt.key === statusFilter) || STATUS_OPTIONS[0];
@@ -173,56 +270,127 @@ export const FeedHeader = React.memo(function FeedHeader({
     <View style={styles.headerContainer}>
       {/* Compact Control Card (matches web small-screen layout) */}
       <View style={styles.controlCard}>
-        {/* Row 1: Full-width Search Input + Quick Jump Popover */}
+        {/* Row 1: Search Input (+ inline action & toggle in compact Day Strip mode) + Quick Jump Popover */}
         <View style={styles.searchBoxAnchor}>
-          <View style={styles.searchWrapper}>
-            <Ionicons
-              name="search"
-              size={16}
-              color={ScoreBoardTheme.textMuted}
-              style={styles.searchIcon}
-            />
-            <TextInput
-              style={styles.searchInput}
-              placeholder={
-                isPt
-                  ? "Pesquisar jogos, torneios ou @utilizadores..."
-                  : "Search matches, tournaments, or @users..."
-              }
-              placeholderTextColor={ScoreBoardTheme.textMuted}
-              value={searchQuery}
-              onFocus={() => {
-                if (blurTimerRef.current) {
-                  clearTimeout(blurTimerRef.current);
-                  blurTimerRef.current = null;
+          <View style={isDayStripMode ? styles.compactSearchRow : undefined}>
+            <View
+              style={[
+                styles.searchWrapper,
+                isDayStripMode && styles.searchWrapperCompact,
+              ]}
+            >
+              <Ionicons
+                name="search"
+                size={16}
+                color={ScoreBoardTheme.textMuted}
+                style={styles.searchIcon}
+              />
+              <TextInput
+                style={styles.searchInput}
+                placeholder={
+                  isDayStripMode
+                    ? isPt
+                      ? "Pesquisar jogos, @users"
+                      : "Search matches, @users"
+                    : isPt
+                    ? "Pesquisar jogos, torneios ou @utilizadores..."
+                    : "Search matches, tournaments, or @users..."
                 }
-                setSearchFocused(true);
-              }}
-              onBlur={() => {
-                blurTimerRef.current = setTimeout(() => {
-                  setSearchFocused(false);
-                }, 150);
-              }}
-              onChangeText={onSearchChange}
-              returnKeyType="search"
-              clearButtonMode="never"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => {
-                  onSearchChange("");
+                placeholderTextColor={ScoreBoardTheme.textMuted}
+                value={searchQuery}
+                onFocus={() => {
+                  if (blurTimerRef.current) {
+                    clearTimeout(blurTimerRef.current);
+                    blurTimerRef.current = null;
+                  }
+                  setSearchFocused(true);
                 }}
-                style={styles.clearBtn}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onBlur={() => {
+                  blurTimerRef.current = setTimeout(() => {
+                    setSearchFocused(false);
+                  }, 150);
+                }}
+                onChangeText={onSearchChange}
+                returnKeyType="search"
+                clearButtonMode="never"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => {
+                    onSearchChange("");
+                  }}
+                  style={styles.clearBtn}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons
+                    name="close-circle"
+                    size={16}
+                    color={ScoreBoardTheme.onSurfaceVariant}
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {isDayStripMode && onPrimaryAction && (
+              <TouchableOpacity
+                style={styles.addBtnCompact}
+                onPress={onPrimaryAction}
+                activeOpacity={0.8}
+                testID={primaryActionTestID}
+                accessibilityLabel={primaryActionLabel || "New"}
               >
                 <Ionicons
-                  name="close-circle"
-                  size={16}
-                  color={ScoreBoardTheme.onSurfaceVariant}
+                  name="add"
+                  size={19}
+                  color={ScoreBoardTheme.surfaceContainerLowest}
                 />
               </TouchableOpacity>
+            )}
+
+            {isDayStripMode && showViewToggle && onViewModeChange && (
+              <View style={styles.viewModeToggleCompact}>
+                <TouchableOpacity
+                  style={[
+                    styles.toggleBtnCompact,
+                    viewMode === "list" && styles.toggleBtnActive,
+                  ]}
+                  onPress={() => onViewModeChange("list")}
+                  activeOpacity={0.7}
+                  accessibilityLabel={t("common.viewList") || "List"}
+                >
+                  <Ionicons
+                    name="list"
+                    size={16}
+                    color={
+                      viewMode === "list"
+                        ? ScoreBoardTheme.onSurface
+                        : ScoreBoardTheme.textMuted
+                    }
+                  />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.toggleBtnCompact,
+                    viewMode === "cards" && styles.toggleBtnActive,
+                  ]}
+                  onPress={() => onViewModeChange("cards")}
+                  activeOpacity={0.7}
+                  accessibilityLabel={t("common.viewCards") || "Cards"}
+                >
+                  <Ionicons
+                    name="grid-outline"
+                    size={14}
+                    color={
+                      viewMode === "cards"
+                        ? ScoreBoardTheme.onSurface
+                        : ScoreBoardTheme.textMuted
+                    }
+                  />
+                </TouchableOpacity>
+              </View>
             )}
           </View>
 
@@ -384,7 +552,151 @@ export const FeedHeader = React.memo(function FeedHeader({
           )}
         </View>
 
-        {/* Row 2: Status & Date dropdowns on left, + & View Toggle on right */}
+        {/* Row 2 & 3: Compact Sport+Status + 5-Day Strip (Matches) OR legacy toolbarRow */}
+        {isDayStripMode ? (
+          <>
+            <View style={styles.compactDropdownRow}>
+              <TouchableOpacity
+                style={styles.compactPillSelect}
+                onPress={() => setSportModalVisible(true)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.compactPillText} numberOfLines={1}>
+                  <Text style={styles.compactPillLabel}>{sportLabel}: </Text>
+                  {activeSportLabel}
+                </Text>
+                <Ionicons
+                  name="chevron-down"
+                  size={13}
+                  color={ScoreBoardTheme.onSurfaceVariant}
+                />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.compactPillSelect}
+                onPress={() => setStatusModalVisible(true)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.dropdownValueRow}>
+                  {statusFilter === "ongoing" && <View style={styles.liveDot} />}
+                  <Text style={styles.compactPillText} numberOfLines={1}>
+                    <Text style={styles.compactPillLabel}>{statusLabel}: </Text>
+                    {t(activeStatusOption.labelKey)}
+                  </Text>
+                </View>
+                <Ionicons
+                  name="chevron-down"
+                  size={13}
+                  color={ScoreBoardTheme.onSurfaceVariant}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {searchQuery.trim().length === 0 && (
+              <>
+                <View style={styles.stripDivider} />
+                <View style={styles.dayStripRow}>
+                  <TouchableOpacity
+                    style={styles.stripNavBtn}
+                    onPress={() => setStripAnchorDay((d) => shiftDayKey(d, -3))}
+                    activeOpacity={0.7}
+                    accessibilityLabel={isPt ? "Dias anteriores" : "Previous days"}
+                  >
+                    <Ionicons
+                      name="chevron-back"
+                      size={14}
+                      color={ScoreBoardTheme.onSurfaceVariant}
+                    />
+                  </TouchableOpacity>
+
+                  <View style={styles.stripDaysWrap}>
+                    {stripDays.map((dayKey) => {
+                      const isSelected = dayKey === selectedDay;
+                      const isToday = dayKey === resolvedTodayKey;
+                      const hasMatches = activeDays?.has(dayKey) ?? false;
+                      return (
+                        <TouchableOpacity
+                          key={dayKey}
+                          style={[
+                            styles.stripDayCell,
+                            isSelected && styles.stripDayCellActive,
+                          ]}
+                          onPress={() => onDayChange?.(dayKey)}
+                          activeOpacity={0.7}
+                        >
+                          <Text
+                            style={[
+                              styles.stripWeekday,
+                              isToday && !isSelected && styles.stripWeekdayToday,
+                              isSelected && styles.stripTextActive,
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {formatStripWeekday(dayKey, resolvedTodayKey, locale)}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.stripDateNum,
+                              isSelected && styles.stripTextActive,
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {formatStripDayMonth(dayKey)}
+                          </Text>
+                          <View
+                            style={[
+                              styles.stripActiveDot,
+                              !hasMatches && styles.dotHidden,
+                              hasMatches && isSelected && styles.stripActiveDotSelected,
+                            ]}
+                          />
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <TouchableOpacity
+                    style={styles.stripNavBtn}
+                    onPress={() => setStripAnchorDay((d) => shiftDayKey(d, 3))}
+                    activeOpacity={0.7}
+                    accessibilityLabel={isPt ? "Próximos dias" : "Next days"}
+                  >
+                    <Ionicons
+                      name="chevron-forward"
+                      size={14}
+                      color={ScoreBoardTheme.onSurfaceVariant}
+                    />
+                  </TouchableOpacity>
+
+                  {!stripDays.includes(resolvedTodayKey) && (
+                    <TouchableOpacity
+                      style={styles.stripTodayBtn}
+                      onPress={() => onDayChange?.(resolvedTodayKey)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.stripTodayText}>
+                        {isPt ? "Hoje" : "Today"}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+
+                  <TouchableOpacity
+                    style={styles.stripCalendarBtn}
+                    onPress={() => setCalendarModalVisible(true)}
+                    activeOpacity={0.7}
+                    accessibilityLabel={isPt ? "Escolher data" : "Pick a date"}
+                  >
+                    <Ionicons
+                      name="calendar-outline"
+                      size={15}
+                      color={ScoreBoardTheme.onSurfaceVariant}
+                    />
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+          </>
+        ) : (
         <View style={styles.toolbarRow}>
           <View style={styles.dropdownsLeft}>
             {/* Status Dropdown Trigger */}
@@ -494,12 +806,199 @@ export const FeedHeader = React.memo(function FeedHeader({
             )}
           </View>
         </View>
+        )}
       </View>
 
-      {/* Sport Filter Bar (below control card, lower zIndex so quick-jump popover overlays it) */}
-      <View style={styles.sportBarWrap}>
-        <SportFilterBar selectedSport={selectedSport} onSelectSport={onSportChange} />
-      </View>
+      {/* Sport Filter Bar (only when not using the integrated Sport dropdown + Date Strip) */}
+      {!isDayStripMode && (
+        <View style={styles.sportBarWrap}>
+          <SportFilterBar selectedSport={selectedSport} onSelectSport={onSportChange} />
+        </View>
+      )}
+
+      {/* Sport Picker Modal */}
+      <Modal
+        visible={sportModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSportModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setSportModalVisible(false)}
+        >
+          <View style={[styles.modalCard, { maxHeight: "70%" }]}>
+            <Text style={styles.modalTitle}>{sportLabel}</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {[
+                { key: "all", label: t("sports.all") || "All Sports", sportType: undefined },
+                ...SUPPORTED_SPORTS.map((s) => ({
+                  key: s.value,
+                  label: t(`sports.${s.i18nKey}`) || s.value,
+                  sportType: s.value,
+                })),
+              ].map((opt) => {
+                const isSelected =
+                  selectedSport.toLowerCase() === opt.key.toLowerCase();
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[
+                      styles.modalOption,
+                      isSelected && styles.modalOptionActive,
+                    ]}
+                    onPress={() => {
+                      onSportChange(opt.key);
+                      setSportModalVisible(false);
+                    }}
+                  >
+                    <View style={styles.modalOptionLeft}>
+                      {opt.sportType && (
+                        <SportIcon
+                          sport={opt.sportType}
+                          size={14}
+                          color={
+                            isSelected
+                              ? ScoreBoardTheme.onSurface
+                              : ScoreBoardTheme.textMuted
+                          }
+                        />
+                      )}
+                      <Text
+                        style={[
+                          styles.modalOptionText,
+                          isSelected && styles.modalOptionTextActive,
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </View>
+                    {isSelected && (
+                      <Ionicons
+                        name="checkmark"
+                        size={16}
+                        color={ScoreBoardTheme.onSurface}
+                      />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Calendar Month Picker Modal */}
+      <Modal
+        visible={calendarModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCalendarModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setCalendarModalVisible(false)}
+        >
+          <View
+            style={styles.calendarModalCard}
+            onStartShouldSetResponder={() => true}
+          >
+            <View style={styles.calHeader}>
+              <TouchableOpacity
+                style={styles.calMonthBtn}
+                onPress={() => shiftCalMonth(-1)}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="chevron-back"
+                  size={16}
+                  color={ScoreBoardTheme.onSurfaceVariant}
+                />
+              </TouchableOpacity>
+              <Text style={styles.calMonthTitle}>{calendarMonthLabel}</Text>
+              <TouchableOpacity
+                style={styles.calMonthBtn}
+                onPress={() => shiftCalMonth(1)}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color={ScoreBoardTheme.onSurfaceVariant}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.calWeekRow}>
+              {calendarWeekdays.map((wd) => (
+                <Text key={wd} style={styles.calWeekText}>
+                  {wd}
+                </Text>
+              ))}
+            </View>
+
+            <View style={styles.calGrid}>
+              {calendarCells.map((cell, idx) => {
+                if (!cell) {
+                  return <View key={`empty-${idx}`} style={styles.calCell} />;
+                }
+                const isSelected = cell.dayKey === selectedDay;
+                const isToday = cell.dayKey === resolvedTodayKey;
+                const hasMatches = activeDays?.has(cell.dayKey) ?? false;
+                return (
+                  <TouchableOpacity
+                    key={cell.dayKey}
+                    style={[
+                      styles.calCell,
+                      isToday && !isSelected && styles.calCellToday,
+                      isSelected && styles.calCellSelected,
+                    ]}
+                    onPress={() => {
+                      onDayChange?.(cell.dayKey);
+                      setCalendarModalVisible(false);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.calCellText,
+                        isToday && !isSelected && styles.calCellTextToday,
+                        isSelected && styles.calCellTextSelected,
+                      ]}
+                    >
+                      {cell.dayNum}
+                    </Text>
+                    <View
+                      style={[
+                        styles.calDot,
+                        !hasMatches && styles.dotHidden,
+                        hasMatches && isSelected && styles.calDotSelected,
+                      ]}
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {selectedDay !== resolvedTodayKey && (
+              <TouchableOpacity
+                style={styles.calTodayFooter}
+                onPress={() => {
+                  onDayChange?.(resolvedTodayKey);
+                  setCalendarModalVisible(false);
+                }}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.calTodayFooterText}>
+                  {isPt ? "Ir para Hoje" : "Jump to Today"}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Status Picker Modal */}
       <Modal
@@ -722,6 +1221,296 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: ScoreBoardTheme.liveCrimson,
+  },
+  dayStepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: "#07080d",
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    overflow: "hidden",
+  },
+  dayStepBtn: {
+    width: 26,
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dayCenterBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+    height: "100%",
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  dayCenterText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+    fontVariant: ["tabular-nums"],
+  },
+  todayDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: ScoreBoardTheme.onSurface,
+  },
+  compactSearchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+  searchWrapperCompact: {
+    flex: 1,
+    height: 36,
+    paddingHorizontal: 10,
+  },
+  addBtnCompact: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    backgroundColor: ScoreBoardTheme.onSurface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  viewModeToggleCompact: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 34,
+    backgroundColor: "#07080d",
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    padding: 3,
+    gap: 2,
+  },
+  toggleBtnCompact: {
+    width: 26,
+    height: 26,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  compactDropdownRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  compactPillSelect: {
+    flex: 1,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: "#07080d",
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 4,
+  },
+  compactPillLabel: {
+    fontSize: 11.5,
+    fontWeight: "400",
+    color: ScoreBoardTheme.textMuted,
+  },
+  compactPillText: {
+    fontSize: 11.5,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+    flexShrink: 1,
+  },
+  stripDivider: {
+    height: 1,
+    backgroundColor: ScoreBoardTheme.borderSubtle,
+  },
+  dayStripRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  stripNavBtn: {
+    width: 22,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 7,
+  },
+  stripDaysWrap: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  stripDayCell: {
+    flex: 1,
+    height: 38,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 1,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  stripDayCellActive: {
+    backgroundColor: ScoreBoardTheme.surfaceContainerHighest,
+    borderColor: "rgba(238, 240, 245, 0.14)",
+  },
+  stripWeekday: {
+    fontSize: 9.5,
+    fontWeight: "500",
+    color: ScoreBoardTheme.textMuted,
+    lineHeight: 11,
+  },
+  stripWeekdayToday: {
+    color: ScoreBoardTheme.onSurface,
+  },
+  stripDateNum: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+    fontVariant: ["tabular-nums"],
+    lineHeight: 13,
+  },
+  stripTextActive: {
+    color: ScoreBoardTheme.onSurface,
+  },
+  stripActiveDot: {
+    width: 3.5,
+    height: 3.5,
+    borderRadius: 2,
+    backgroundColor: ScoreBoardTheme.textMuted,
+  },
+  stripActiveDotSelected: {
+    backgroundColor: ScoreBoardTheme.onSurface,
+  },
+  dotHidden: {
+    opacity: 0,
+  },
+  stripTodayBtn: {
+    height: 34,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 2,
+  },
+  stripTodayText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+  },
+  stripCalendarBtn: {
+    width: 32,
+    height: 36,
+    borderRadius: 8,
+    backgroundColor: "#07080d",
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 2,
+  },
+  calendarModalCard: {
+    width: "100%",
+    maxWidth: 320,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    padding: 16,
+  },
+  calHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  calMonthBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+  },
+  calMonthTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+    textTransform: "capitalize",
+  },
+  calWeekRow: {
+    flexDirection: "row",
+    marginBottom: 6,
+  },
+  calWeekText: {
+    width: "14.285%",
+    textAlign: "center",
+    fontSize: 10,
+    fontWeight: "500",
+    color: ScoreBoardTheme.textMuted,
+  },
+  calGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  calCell: {
+    width: "14.285%",
+    height: 36,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  },
+  calCellToday: {
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  calCellSelected: {
+    backgroundColor: ScoreBoardTheme.onSurface,
+  },
+  calCellText: {
+    fontSize: 12,
+    color: ScoreBoardTheme.onSurfaceVariant,
+    fontVariant: ["tabular-nums"],
+  },
+  calCellTextToday: {
+    color: ScoreBoardTheme.onSurface,
+    fontWeight: "600",
+  },
+  calCellTextSelected: {
+    color: ScoreBoardTheme.surfaceContainerLowest,
+    fontWeight: "700",
+  },
+  calDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: ScoreBoardTheme.onSurface,
+  },
+  calDotSelected: {
+    backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
+  },
+  calTodayFooter: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: ScoreBoardTheme.borderSubtle,
+    alignItems: "flex-end",
+  },
+  calTodayFooterText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
   },
   actionsRight: {
     flexDirection: "row",

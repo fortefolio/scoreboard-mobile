@@ -124,6 +124,10 @@ export function MatchCard({
             <Text style={styles.statusMutedText}>
               {match.status === "completed" || isMatchFinished
                 ? t("status.final")
+                : match.status === "cancelled"
+                ? t("status.cancelled")
+                : match.status === "abandoned"
+                ? t("status.abandoned")
                 : match.status === "scheduled"
                 ? t("status.scheduled")
                 : match.status}

@@ -59,6 +59,8 @@ export function MatchListItem({
   const isLive = match.status === "live" || match.status === "ongoing";
   const isScheduled = match.status === "scheduled" || match.status === "upcoming";
   const isFinished = match.status === "completed" || match.status === "finished";
+  const isCancelled = match.status === "cancelled";
+  const isAbandoned = match.status === "abandoned";
 
   const score0 = isScheduled ? "-" : getMainScore(0);
   const score1 = isScheduled ? "-" : getMainScore(1);
@@ -67,6 +69,10 @@ export function MatchListItem({
     ? t("status.live") || (locale === "pt" ? "Direto" : "Live")
     : isFinished
     ? t("status.finished") || (locale === "pt" ? "Terminado" : "Final")
+    : isCancelled
+    ? t("status.cancelled") || (locale === "pt" ? "Cancelado" : "Cancelled")
+    : isAbandoned
+    ? t("status.abandoned") || (locale === "pt" ? "Abandonado" : "Abandoned")
     : t("status.scheduled") || (locale === "pt" ? "Agendado" : "Scheduled");
 
   return (

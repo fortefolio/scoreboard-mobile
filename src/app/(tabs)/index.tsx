@@ -30,6 +30,16 @@ import {
 import { useAuth } from "@/components/AuthProvider";
 import { useSafeRefresh } from "@/lib/hooks/useSafeRefresh";
 import { useTranslation } from "@/lib/i18n";
+import {
+  findAdjacentActiveDays,
+  findNearestActiveDay,
+  formatReadableDay,
+  formatShortDay,
+  getActiveDaySet,
+  getLocalDayKey,
+  matchBelongsToDay,
+  sortDailyMatches,
+} from "@/lib/matchDayFilter";
 import { supabase } from "@/lib/supabase/client";
 import { ScoreBoardTheme } from "@/constants/theme";
 
@@ -48,6 +58,10 @@ export default function MatchesFeedScreen() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const todayKey = useMemo(() => getLocalDayKey(), []);
+  const [selectedDay, setSelectedDay] = useState<string>(() => getLocalDayKey());
+  const [hasManuallyPickedDay, setHasManuallyPickedDay] = useState<boolean>(false);
+  const [autoFallbackDay, setAutoFallbackDay] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"login" | "signup">("login");
@@ -117,10 +131,35 @@ export default function MatchesFeedScreen() {
     fetchMatches();
   };
 
+  useEffect(() => {
+    if (loading || hasManuallyPickedDay || matches.length === 0) return;
+    const hasToday = matches.some((m) => matchBelongsToDay(m, todayKey, todayKey));
+    if (hasToday) {
+      setSelectedDay(todayKey);
+      setAutoFallbackDay(null);
+      return;
+    }
+    const nearest = findNearestActiveDay(matches, todayKey);
+    if (nearest && nearest !== todayKey) {
+      setSelectedDay(nearest);
+      setAutoFallbackDay(nearest);
+    }
+  }, [loading, hasManuallyPickedDay, matches, todayKey]);
+
+  const handleSelectDay = useCallback((dayKey: string) => {
+    setSelectedDay(dayKey);
+    setHasManuallyPickedDay(true);
+    setAutoFallbackDay(null);
+    setCurrentPage(1);
+  }, []);
+
   const clearFilters = () => {
     setSelectedSport("all");
     setStatusFilter("all");
     setSearchQuery("");
+    setSelectedDay(todayKey);
+    setHasManuallyPickedDay(false);
+    setAutoFallbackDay(null);
     setCurrentPage(1);
   };
 
@@ -144,8 +183,8 @@ export default function MatchesFeedScreen() {
     flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
-  // Filter & sort matches
-  const filteredMatches = useMemo(() => {
+  // Filter & sort matches (base without day filter, then Option C-Hybrid day filter)
+  const baseFilteredMatches = useMemo(() => {
     const filtered = matches.filter((m) => {
       if (selectedSport !== "all" && m.sport_type?.toLowerCase() !== selectedSport.toLowerCase()) {
         return false;
@@ -171,6 +210,26 @@ export default function MatchesFeedScreen() {
       return sortOrder === "desc" ? tB - tA : tA - tB;
     });
   }, [matches, selectedSport, statusFilter, searchQuery, sortOrder]);
+
+  const isSearchingMatches = searchQuery.trim().length > 0;
+
+  const filteredMatches = useMemo(() => {
+    if (isSearchingMatches) return baseFilteredMatches;
+    const dayMatches = baseFilteredMatches.filter((m) =>
+      matchBelongsToDay(m, selectedDay, todayKey)
+    );
+    return sortDailyMatches(dayMatches);
+  }, [baseFilteredMatches, isSearchingMatches, selectedDay, todayKey]);
+
+  const adjacentActiveDays = useMemo(
+    () => findAdjacentActiveDays(baseFilteredMatches, selectedDay, todayKey),
+    [baseFilteredMatches, selectedDay, todayKey]
+  );
+
+  const activeDaySet = useMemo(
+    () => getActiveDaySet(baseFilteredMatches, todayKey),
+    [baseFilteredMatches, todayKey]
+  );
 
   const totalPages = Math.max(1, Math.ceil(filteredMatches.length / MATCHES_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -289,18 +348,64 @@ export default function MatchesFeedScreen() {
 
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="search-outline" size={44} color="rgba(220, 225, 251, 0.25)" />
-        <Text style={styles.emptyTitle}>{t("home.noMatchesFound") || "No matches found"}</Text>
-        <Text style={styles.emptySubtitle}>
-          {hasActiveFilters
-            ? t("home.noMatchesFilterDesc") || "Try adjusting your filters or search term."
-            : t("home.noMatchesFound")}
+        <Ionicons
+          name={isSearchingMatches ? "search-outline" : "calendar-outline"}
+          size={40}
+          color="rgba(220, 225, 251, 0.28)"
+        />
+        <Text style={styles.emptyTitle}>
+          {isSearchingMatches
+            ? t("home.noMatchesFound") || "No matches found"
+            : locale === "pt"
+            ? `Sem jogos em ${formatReadableDay(selectedDay, todayKey, locale)}`
+            : `No matches on ${formatReadableDay(selectedDay, todayKey, locale)}`}
         </Text>
-        {hasActiveFilters && (
-          <TouchableOpacity style={styles.clearBtn} onPress={clearFilters}>
-            <Text style={styles.clearBtnText}>{t("common.clearFilters") || "Clear Filters"}</Text>
-          </TouchableOpacity>
-        )}
+        <Text style={styles.emptySubtitle}>
+          {isSearchingMatches
+            ? t("home.noMatchesFilterDesc") || "Try adjusting your filters or search term."
+            : locale === "pt"
+            ? "Navega para um dia com jogos ou ajusta os filtros."
+            : "Jump to an active day or adjust your filters."}
+        </Text>
+        <View style={styles.emptyJumpRow}>
+          {!isSearchingMatches && adjacentActiveDays.prevDay && (
+            <TouchableOpacity
+              style={styles.clearBtn}
+              onPress={() => handleSelectDay(adjacentActiveDays.prevDay!)}
+            >
+              <Text style={styles.clearBtnText}>
+                ← {formatShortDay(adjacentActiveDays.prevDay, todayKey, locale)}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {!isSearchingMatches && selectedDay !== todayKey && (
+            <TouchableOpacity
+              style={styles.clearBtn}
+              onPress={() => handleSelectDay(todayKey)}
+            >
+              <Text style={styles.clearBtnText}>
+                {locale === "pt" ? "Hoje" : "Today"}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {!isSearchingMatches && adjacentActiveDays.nextDay && (
+            <TouchableOpacity
+              style={styles.clearBtn}
+              onPress={() => handleSelectDay(adjacentActiveDays.nextDay!)}
+            >
+              <Text style={styles.clearBtnText}>
+                {formatShortDay(adjacentActiveDays.nextDay, todayKey, locale)} →
+              </Text>
+            </TouchableOpacity>
+          )}
+          {hasActiveFilters && (
+            <TouchableOpacity style={styles.clearBtn} onPress={clearFilters}>
+              <Text style={styles.clearBtnText}>
+                {t("common.clearFilters") || "Clear Filters"}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     );
   };
@@ -330,6 +435,10 @@ export default function MatchesFeedScreen() {
             setSortOrder(order);
             setCurrentPage(1);
           }}
+          selectedDay={selectedDay}
+          todayKey={todayKey}
+          onDayChange={handleSelectDay}
+          activeDays={activeDaySet}
           matches={matches}
           tournaments={tournaments}
           currentTab="matches"
@@ -378,6 +487,25 @@ export default function MatchesFeedScreen() {
                 />
               </View>
             </>
+          ) : autoFallbackDay === selectedDay &&
+            selectedDay !== todayKey &&
+            !isSearchingMatches &&
+            filteredMatches.length > 0 ? (
+            <View style={styles.fallbackBanner}>
+              <Text style={styles.fallbackText} numberOfLines={1}>
+                {locale === "pt"
+                  ? `Sem jogos hoje · A mostrar ${formatReadableDay(selectedDay, todayKey, locale)}`
+                  : `No matches today · Showing ${formatReadableDay(selectedDay, todayKey, locale)}`}
+              </Text>
+              <TouchableOpacity
+                onPress={() => handleSelectDay(todayKey)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.fallbackAction}>
+                  {locale === "pt" ? "Hoje" : "Today"}
+                </Text>
+              </TouchableOpacity>
+            </View>
           ) : undefined
         }
         renderItem={({ item }) =>
@@ -521,5 +649,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     marginTop: 4,
+  },
+  emptyJumpRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 4,
+  },
+  fallbackBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  fallbackText: {
+    flex: 1,
+    fontSize: 12,
+    color: ScoreBoardTheme.onSurfaceVariant,
+  },
+  fallbackAction: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
   },
 });
