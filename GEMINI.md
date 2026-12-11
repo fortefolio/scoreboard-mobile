@@ -23,7 +23,7 @@ This document defines the core architecture, full application scope, database sc
   * Secure Storage: `expo-secure-store` (tokens & sensitive session keys)
   * Push Notifications: `expo-notifications` (FCM / APNs integration with deep linking)
   * Referee Utilities: `expo-keep-awake` (prevent sleep during live refereeing), `expo-haptics` (tactile feedback on score buttons)
-  * App Distribution: EAS Build (`.ipa` / `.aab`) and EAS Update (OTA JS updates)
+  * App Distribution & Builds: **Local builds only** via Xcode & Gradle (`npm run build:ios`, `npm run build:android`) — **do not use EAS Build or EAS Secrets** (environment variables come from local `.env` / `.env.production`).
 
 ---
 

@@ -32,10 +32,13 @@ import { useSafeRefresh } from "@/lib/hooks/useSafeRefresh";
 import { useTranslation } from "@/lib/i18n";
 import {
   findAdjacentActiveDays,
+  findAdjacentDaysInList,
   findNearestActiveDay,
+  findNearestDayInList,
   formatReadableDay,
   formatShortDay,
   getActiveDaySet,
+  getDayUtcBounds,
   getLocalDayKey,
   matchBelongsToDay,
   sortDailyMatches,
@@ -59,9 +62,17 @@ export default function MatchesFeedScreen() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
   const todayKey = useMemo(() => getLocalDayKey(), []);
+  const clientTz = useMemo(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch {
+      return "UTC";
+    }
+  }, []);
   const [selectedDay, setSelectedDay] = useState<string>(() => getLocalDayKey());
   const [hasManuallyPickedDay, setHasManuallyPickedDay] = useState<boolean>(false);
   const [autoFallbackDay, setAutoFallbackDay] = useState<string | null>(null);
+  const [serverActiveDays, setServerActiveDays] = useState<string[] | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"login" | "signup">("login");
@@ -72,31 +83,90 @@ export default function MatchesFeedScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
-  // Fetch matches & tournaments (for quick-jump search)
+  const isSearchingMatches = searchQuery.trim().length > 0;
+
+  const fetchActiveDays = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.rpc("get_active_match_days", {
+        p_tz: clientTz,
+        p_sport: selectedSport,
+        p_status: statusFilter,
+      });
+      if (!error && Array.isArray(data)) {
+        setServerActiveDays(
+          data
+            .map((row: { day_key?: string }) => row.day_key)
+            .filter((k): k is string => Boolean(k))
+            .sort()
+        );
+        return;
+      }
+    } catch {
+      // Fallback to client-derived active days if RPC is unavailable
+    }
+    setServerActiveDays(null);
+  }, [clientTz, selectedSport, statusFilter]);
+
+  const fetchTournaments = useCallback(async () => {
+    try {
+      const tournamentsRes = await supabase
+        .from("tournaments")
+        .select("id, name, sport_type, status, visibility, start_date, end_date, organizer_id, created_at, organizer:users!organizer_id(username)")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (tournamentsRes.data) setTournaments(tournamentsRes.data);
+    } catch (e) {
+      console.warn("Error loading tournaments:", e);
+    }
+  }, []);
+
+  // Fetch matches for selected day (or wider window for guests / search)
   const fetchMatches = useCallback(async () => {
     try {
-      const [matchesRes, tournamentsRes] = await Promise.all([
-        supabase
+      let query = supabase
+        .from("matches")
+        .select("id, tournament_id, organizer_id, umpire_id, sport_type, status, participants, scores, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, tournaments(name), organizer:users!organizer_id(username)");
+
+      if (user && !isSearchingMatches) {
+        const { startIso, endIso } = getDayUtcBounds(selectedDay);
+        if (selectedDay === todayKey) {
+          query = query.or(
+            `and(effective_at.gte.${startIso},effective_at.lt.${endIso}),status.eq.ongoing`
+          );
+        } else {
+          query = query.gte("effective_at", startIso).lt("effective_at", endIso);
+        }
+      }
+
+      const matchesRes = await query
+        .order("effective_at", { ascending: false })
+        .limit(200);
+
+      if (!matchesRes.error && matchesRes.data) {
+        setMatches(matchesRes.data);
+      } else {
+        const fallbackRes = await supabase
           .from("matches")
           .select("id, tournament_id, organizer_id, umpire_id, sport_type, status, participants, scores, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, tournaments(name), organizer:users!organizer_id(username)")
           .order("created_at", { ascending: false })
-          .limit(100),
-        supabase
-          .from("tournaments")
-          .select("id, name, sport_type, status, visibility, start_date, end_date, organizer_id, created_at, organizer:users!organizer_id(username)")
-          .order("created_at", { ascending: false })
-          .limit(50),
-      ]);
-
-      if (matchesRes.data) setMatches(matchesRes.data);
-      if (tournamentsRes.data) setTournaments(tournamentsRes.data);
+          .limit(100);
+        if (fallbackRes.data) setMatches(fallbackRes.data);
+      }
     } catch (e) {
       console.warn("Error loading matches:", e);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [user, selectedDay, todayKey, isSearchingMatches]);
+
+  useEffect(() => {
+    fetchTournaments();
+  }, [fetchTournaments]);
+
+  useEffect(() => {
+    fetchActiveDays();
+  }, [fetchActiveDays]);
 
   useEffect(() => {
     fetchMatches();
@@ -128,11 +198,29 @@ export default function MatchesFeedScreen() {
 
   const onRefresh = () => {
     setRefreshing(true);
+    fetchTournaments();
+    fetchActiveDays();
     fetchMatches();
   };
 
   useEffect(() => {
-    if (loading || hasManuallyPickedDay || matches.length === 0) return;
+    if (hasManuallyPickedDay) return;
+    if (serverActiveDays !== null) {
+      if (serverActiveDays.length === 0) return;
+      if (serverActiveDays.includes(todayKey)) {
+        setSelectedDay(todayKey);
+        setAutoFallbackDay(null);
+        return;
+      }
+      const nearest = findNearestDayInList(serverActiveDays, todayKey);
+      if (nearest && nearest !== todayKey) {
+        setSelectedDay(nearest);
+        setAutoFallbackDay(nearest);
+      }
+      return;
+    }
+
+    if (loading || matches.length === 0) return;
     const hasToday = matches.some((m) => matchBelongsToDay(m, todayKey, todayKey));
     if (hasToday) {
       setSelectedDay(todayKey);
@@ -144,7 +232,7 @@ export default function MatchesFeedScreen() {
       setSelectedDay(nearest);
       setAutoFallbackDay(nearest);
     }
-  }, [loading, hasManuallyPickedDay, matches, todayKey]);
+  }, [loading, hasManuallyPickedDay, matches, serverActiveDays, todayKey]);
 
   const handleSelectDay = useCallback((dayKey: string) => {
     setSelectedDay(dayKey);
@@ -211,8 +299,6 @@ export default function MatchesFeedScreen() {
     });
   }, [matches, selectedSport, statusFilter, searchQuery, sortOrder]);
 
-  const isSearchingMatches = searchQuery.trim().length > 0;
-
   const filteredMatches = useMemo(() => {
     if (isSearchingMatches) return baseFilteredMatches;
     const dayMatches = baseFilteredMatches.filter((m) =>
@@ -221,15 +307,19 @@ export default function MatchesFeedScreen() {
     return sortDailyMatches(dayMatches);
   }, [baseFilteredMatches, isSearchingMatches, selectedDay, todayKey]);
 
-  const adjacentActiveDays = useMemo(
-    () => findAdjacentActiveDays(baseFilteredMatches, selectedDay, todayKey),
-    [baseFilteredMatches, selectedDay, todayKey]
-  );
+  const adjacentActiveDays = useMemo(() => {
+    if (serverActiveDays !== null && !isSearchingMatches) {
+      return findAdjacentDaysInList(serverActiveDays, selectedDay);
+    }
+    return findAdjacentActiveDays(baseFilteredMatches, selectedDay, todayKey);
+  }, [serverActiveDays, isSearchingMatches, selectedDay, baseFilteredMatches, todayKey]);
 
-  const activeDaySet = useMemo(
-    () => getActiveDaySet(baseFilteredMatches, todayKey),
-    [baseFilteredMatches, todayKey]
-  );
+  const activeDaySet = useMemo(() => {
+    if (serverActiveDays !== null && !isSearchingMatches) {
+      return new Set(serverActiveDays);
+    }
+    return getActiveDaySet(baseFilteredMatches, todayKey);
+  }, [serverActiveDays, isSearchingMatches, baseFilteredMatches, todayKey]);
 
   const totalPages = Math.max(1, Math.ceil(filteredMatches.length / MATCHES_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);

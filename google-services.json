@@ -33,35 +33,6 @@
           ]
         }
       }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:50686323426:android:32a5c9ee4ecdad20de8cbb",
-        "android_client_info": {
-          "package_name": "dev.goncaloforte.scoreboard"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "50686323426-1lsp7hrf3routaqp7uoao5auad58se92.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDgfnWGnfwQKxo0WLWFP-Az0y2oGUjWn3A"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "50686323426-1lsp7hrf3routaqp7uoao5auad58se92.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
     }
   ],
   "configuration_version": "1"
