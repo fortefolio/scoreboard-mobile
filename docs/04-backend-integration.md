@@ -34,6 +34,7 @@ ScoreBoard sends real-time alerts for followed matches and tournament start time
 ## 3. Subscription & Entitlement Checks
 
 Mobile users can enjoy Pro features (such as tournament management) unlocked through:
+- Native App Store / Google Play IAP via RevenueCat (`ProUpgradeModal` + `revenuecat-webhook`).
 - Web Stripe Checkout / Customer Portal.
-- Club Beta Promo Vouchers redeemed in settings.
+- Club Beta Promo Vouchers redeemed in settings or `ProUpgradeModal`.
 - Active tier is retrieved via `supabase.rpc('get_my_subscription')`.
