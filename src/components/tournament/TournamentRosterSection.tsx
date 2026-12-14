@@ -463,45 +463,6 @@ export function TournamentRosterSection({
             </TouchableOpacity>
           )}
 
-          <View style={styles.viewToggleGroup}>
-            <TouchableOpacity
-              style={[
-                styles.viewToggleBtn,
-                viewMode === "cards" && styles.viewToggleBtnActive,
-              ]}
-              onPress={() => setViewMode("cards")}
-              activeOpacity={0.75}
-            >
-              <Ionicons
-                name="grid-outline"
-                size={15}
-                color={
-                  viewMode === "cards"
-                    ? ScoreBoardTheme.onSurface
-                    : ScoreBoardTheme.textMuted
-                }
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.viewToggleBtn,
-                viewMode === "list" && styles.viewToggleBtnActive,
-              ]}
-              onPress={() => setViewMode("list")}
-              activeOpacity={0.75}
-            >
-              <Ionicons
-                name="list-outline"
-                size={15}
-                color={
-                  viewMode === "list"
-                    ? ScoreBoardTheme.onSurface
-                    : ScoreBoardTheme.textMuted
-                }
-              />
-            </TouchableOpacity>
-          </View>
-
           {isOrganizer && (
             <TouchableOpacity
               style={styles.menuBtn}

@@ -129,13 +129,7 @@ export default function MatchesFeedScreen() {
 
       if (user && !isSearchingMatches) {
         const { startIso, endIso } = getDayUtcBounds(selectedDay);
-        if (selectedDay === todayKey) {
-          query = query.or(
-            `and(effective_at.gte.${startIso},effective_at.lt.${endIso}),status.eq.ongoing`
-          );
-        } else {
-          query = query.gte("effective_at", startIso).lt("effective_at", endIso);
-        }
+        query = query.gte("effective_at", startIso).lt("effective_at", endIso);
       }
 
       const matchesRes = await query

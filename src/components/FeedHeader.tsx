@@ -348,50 +348,6 @@ export const FeedHeader = React.memo(function FeedHeader({
                 />
               </TouchableOpacity>
             )}
-
-            {isDayStripMode && showViewToggle && onViewModeChange && (
-              <View style={styles.viewModeToggleCompact}>
-                <TouchableOpacity
-                  style={[
-                    styles.toggleBtnCompact,
-                    viewMode === "list" && styles.toggleBtnActive,
-                  ]}
-                  onPress={() => onViewModeChange("list")}
-                  activeOpacity={0.7}
-                  accessibilityLabel={t("common.viewList") || "List"}
-                >
-                  <Ionicons
-                    name="list"
-                    size={16}
-                    color={
-                      viewMode === "list"
-                        ? ScoreBoardTheme.onSurface
-                        : ScoreBoardTheme.textMuted
-                    }
-                  />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.toggleBtnCompact,
-                    viewMode === "cards" && styles.toggleBtnActive,
-                  ]}
-                  onPress={() => onViewModeChange("cards")}
-                  activeOpacity={0.7}
-                  accessibilityLabel={t("common.viewCards") || "Cards"}
-                >
-                  <Ionicons
-                    name="grid-outline"
-                    size={14}
-                    color={
-                      viewMode === "cards"
-                        ? ScoreBoardTheme.onSurface
-                        : ScoreBoardTheme.textMuted
-                    }
-                  />
-                </TouchableOpacity>
-              </View>
-            )}
           </View>
 
           {searchFocused && hasQuickJumpResults && (
@@ -759,50 +715,6 @@ export const FeedHeader = React.memo(function FeedHeader({
                   color={ScoreBoardTheme.surfaceContainerLowest}
                 />
               </TouchableOpacity>
-            )}
-
-            {showViewToggle && onViewModeChange && (
-              <View style={styles.viewModeToggle}>
-                <TouchableOpacity
-                  style={[
-                    styles.toggleBtn,
-                    viewMode === "list" && styles.toggleBtnActive,
-                  ]}
-                  onPress={() => onViewModeChange("list")}
-                  activeOpacity={0.7}
-                  accessibilityLabel={t("common.viewList") || "List"}
-                >
-                  <Ionicons
-                    name="list"
-                    size={17}
-                    color={
-                      viewMode === "list"
-                        ? ScoreBoardTheme.onSurface
-                        : ScoreBoardTheme.textMuted
-                    }
-                  />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.toggleBtn,
-                    viewMode === "cards" && styles.toggleBtnActive,
-                  ]}
-                  onPress={() => onViewModeChange("cards")}
-                  activeOpacity={0.7}
-                  accessibilityLabel={t("common.viewCards") || "Cards"}
-                >
-                  <Ionicons
-                    name="grid-outline"
-                    size={15}
-                    color={
-                      viewMode === "cards"
-                        ? ScoreBoardTheme.onSurface
-                        : ScoreBoardTheme.textMuted
-                    }
-                  />
-                </TouchableOpacity>
-              </View>
             )}
           </View>
         </View>
