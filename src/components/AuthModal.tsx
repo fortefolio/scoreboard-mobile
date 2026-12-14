@@ -16,6 +16,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useAuth } from "./AuthProvider";
+import { supabase } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n";
 import { validatePassword } from "@/lib/auth/passwordValidation";
 import { mapErrorToUserMessage } from "@/lib/errors/mapError";
@@ -38,6 +39,8 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
   const [loading, setLoading] = useState(false);
   const [signupSuccess, setSignupSuccess] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
 
   // Reset success state when modal visibility or initialMode changes
   React.useEffect(() => {
@@ -46,6 +49,8 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
       setErrorMsg(null);
       setSignupSuccess(false);
       setResetEmailSent(false);
+      setMfaFactorId(null);
+      setMfaCode("");
     }
   }, [visible, initialMode]);
 
@@ -90,6 +95,30 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
       return;
     }
 
+    if (mfaFactorId) {
+      if (mfaCode.trim().length < 6) {
+        setErrorMsg(locale === "pt" ? "Introduz o código de 6 dígitos." : "Enter the 6-digit code.");
+        return;
+      }
+      setLoading(true);
+      try {
+        const { error } = await supabase.auth.mfa.challengeAndVerify({
+          factorId: mfaFactorId,
+          code: mfaCode.trim(),
+        });
+        if (error) {
+          setErrorMsg(mapErrorToUserMessage(error, locale));
+        } else {
+          onClose();
+        }
+      } catch (e: any) {
+        setErrorMsg(mapErrorToUserMessage(e, locale, t("common.error")));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     if (!email.trim() || !password.trim()) {
       setErrorMsg(t("auth.fillAllFields"));
       return;
@@ -110,6 +139,19 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
         if (error) {
           setErrorMsg(mapErrorToUserMessage(error, locale));
         } else {
+          const aalRes = await supabase.auth.mfa?.getAuthenticatorAssuranceLevel?.();
+          if (
+            aalRes?.data?.nextLevel === "aal2" &&
+            aalRes.data.currentLevel !== "aal2"
+          ) {
+            const { data: factorsData } = await supabase.auth.mfa.listFactors();
+            const totpFactor = factorsData?.totp?.find((f) => f.status === "verified");
+            if (totpFactor) {
+              setMfaFactorId(totpFactor.id);
+              setMfaCode("");
+              return;
+            }
+          }
           onClose();
         }
       } else {
@@ -192,7 +234,11 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
             ) : (
               <>
                 <Text style={styles.title}>
-                  {mode === "login"
+                  {mfaFactorId
+                    ? locale === "pt"
+                      ? "Verificação 2FA"
+                      : "2FA Verification"
+                    : mode === "login"
                     ? t("auth.welcomeBack")
                     : mode === "forgot"
                     ? t("auth.forgotPasswordTitle")
@@ -207,6 +253,51 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
                   </View>
                 ) : null}
 
+                {mfaFactorId ? (
+                  <View style={{ gap: 14 }}>
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.label}>
+                        {locale === "pt"
+                          ? "CÓDIGO DE AUTENTICAÇÃO (6 DÍGITOS)"
+                          : "AUTHENTICATOR CODE (6 DIGITS)"}
+                      </Text>
+                      <TextInput
+                        style={[styles.input, { letterSpacing: 6, fontSize: 18, textAlign: "center" }]}
+                        value={mfaCode}
+                        onChangeText={(val) => setMfaCode(val.replace(/\D/g, ""))}
+                        placeholder="123456"
+                        placeholderTextColor="#64748b"
+                        keyboardType="number-pad"
+                        maxLength={6}
+                        autoFocus
+                      />
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.submitBtn, loading && { opacity: 0.7 }]}
+                      onPress={handleSubmit}
+                      disabled={loading || mfaCode.length < 6}
+                    >
+                      {loading ? (
+                        <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
+                      ) : (
+                        <Text style={styles.submitBtnText}>
+                          {locale === "pt" ? "Verificar Código" : "Verify Code"}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.switchModeBtn}
+                      onPress={() => {
+                        setMfaFactorId(null);
+                        setMfaCode("");
+                        setErrorMsg(null);
+                      }}
+                    >
+                      <Text style={styles.switchModeAccent}>{t("auth.backToSignIn")}</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <>
                 {/* Social OAuth */}
                 {mode !== "forgot" && (
                   <View style={styles.oauthContainer}>
@@ -359,6 +450,8 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
                       </Text>
                     </Text>
                   </TouchableOpacity>
+                )}
+                  </>
                 )}
               </>
             )}

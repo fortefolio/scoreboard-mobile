@@ -20,6 +20,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { useRouter } from "expo-router";
 import { TopBar } from "@/components/TopBar";
 import { AuthModal } from "@/components/AuthModal";
+import { TwoFactorModal } from "@/components/TwoFactorModal";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation, Locale } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
@@ -93,6 +94,7 @@ export default function ProfileScreen() {
 
   // Security & Password fields
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
+  const [twoFactorModalVisible, setTwoFactorModalVisible] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -1197,6 +1199,22 @@ export default function ProfileScreen() {
 
                   <View style={styles.rowDivider} />
 
+                  {/* Two-Factor Authentication (2FA) Trigger */}
+                  <TouchableOpacity
+                    style={styles.rowItem}
+                    onPress={() => setTwoFactorModalVisible(true)}
+                  >
+                    <View style={styles.rowLeft}>
+                      <Ionicons name="shield-checkmark-outline" size={20} color="#94a3b8" />
+                      <Text style={styles.rowLabel}>
+                        {locale === "pt" ? "Autenticação 2FA" : "Two-Factor Auth (2FA)"}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color="#64748b" />
+                  </TouchableOpacity>
+
+                  <View style={styles.rowDivider} />
+
                   {/* GDPR Article 20 Data Export */}
                   <TouchableOpacity
                     style={styles.rowItem}
@@ -1342,6 +1360,13 @@ export default function ProfileScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      {/* Two-Factor Auth (2FA) Modal */}
+      <TwoFactorModal
+        visible={twoFactorModalVisible}
+        onClose={() => setTwoFactorModalVisible(false)}
+        locale={locale}
+      />
 
       {/* Change Password Modal */}
       <Modal
