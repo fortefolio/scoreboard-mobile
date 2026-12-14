@@ -21,11 +21,11 @@ import { Pagination } from "@/components/Pagination";
 import { CreateTournamentModal } from "@/components/tournament/CreateTournamentModal";
 import { TournamentListSkeleton } from "@/components/common/Skeleton";
 import { AuthModal } from "@/components/AuthModal";
+import { ProUpgradeModal } from "@/components/ProUpgradeModal";
 import { useAuth } from "@/components/AuthProvider";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
-import { showProRequiredAlert } from "@/lib/subscriptions";
 
 const TOURNAMENTS_PER_PAGE = 9;
 
@@ -38,6 +38,7 @@ export default function MyTournamentsScreen() {
 
   const [tournaments, setTournaments] = useState<any[]>([]);
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
+  const [proModalVisible, setProModalVisible] = useState(false);
   const [selectedSport, setSelectedSport] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -101,7 +102,7 @@ export default function MyTournamentsScreen() {
     }
 
     if (subscriptionTier !== "pro") {
-      showProRequiredAlert(isPt);
+      setProModalVisible(true);
       return;
     }
     setCreateModalVisible(true);
@@ -288,6 +289,12 @@ export default function MyTournamentsScreen() {
       <AuthModal
         visible={authModalVisible}
         onClose={() => setAuthModalVisible(false)}
+      />
+
+      <ProUpgradeModal
+        visible={proModalVisible}
+        onClose={() => setProModalVisible(false)}
+        onUpgraded={() => setSubscriptionTier("pro")}
       />
     </SafeAreaView>
   );

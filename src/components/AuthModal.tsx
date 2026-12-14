@@ -315,7 +315,7 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
                   activeOpacity={0.8}
                 >
                   {loading ? (
-                    <ActivityIndicator color="#ffffff" />
+                    <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
                   ) : (
                     <Text style={styles.submitBtnText}>
                       {mode === "login"

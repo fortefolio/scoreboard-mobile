@@ -16,13 +16,14 @@ import { FeedHeader } from "@/components/FeedHeader";
 import { TournamentCard } from "@/components/TournamentCard";
 import { Pagination } from "@/components/Pagination";
 import { AuthModal } from "@/components/AuthModal";
+import { ProUpgradeModal } from "@/components/ProUpgradeModal";
 import { CreateTournamentModal } from "@/components/tournament/CreateTournamentModal";
 import { TournamentListSkeleton } from "@/components/common/Skeleton";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
-import { fetchUserSubscriptionTier, showProRequiredAlert } from "@/lib/subscriptions";
+import { fetchUserSubscriptionTier } from "@/lib/subscriptions";
 import { ScoreBoardTheme } from "@/constants/theme";
 
 const TOURNAMENTS_PER_PAGE = 8;
@@ -40,6 +41,7 @@ export default function TournamentsFeedScreen() {
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [authModalVisible, setAuthModalVisible] = useState(false);
+  const [proModalVisible, setProModalVisible] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
 
@@ -242,7 +244,7 @@ export default function TournamentsFeedScreen() {
           if (!user) {
             setAuthModalVisible(true);
           } else if (subscriptionTier !== "pro") {
-            showProRequiredAlert(locale === "pt");
+            setProModalVisible(true);
           } else {
             setCreateModalVisible(true);
           }
@@ -284,6 +286,11 @@ export default function TournamentsFeedScreen() {
       />
 
       <AuthModal visible={authModalVisible} onClose={() => setAuthModalVisible(false)} />
+      <ProUpgradeModal
+        visible={proModalVisible}
+        onClose={() => setProModalVisible(false)}
+        onUpgraded={() => setSubscriptionTier("pro")}
+      />
       {user && (
         <CreateTournamentModal
           visible={createModalVisible}
