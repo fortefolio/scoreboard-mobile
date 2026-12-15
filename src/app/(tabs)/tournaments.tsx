@@ -163,7 +163,9 @@ export default function TournamentsFeedScreen() {
         const q = searchQuery.toLowerCase();
         const name = tItem.name?.toLowerCase() || "";
         const sport = tItem.sport_type?.toLowerCase() || "";
-        if (!name.includes(q) && !sport.includes(q)) {
+        const city = tItem.location_city?.toLowerCase() || "";
+        const country = tItem.location_country?.toLowerCase() || "";
+        if (!name.includes(q) && !sport.includes(q) && !city.includes(q) && !country.includes(q)) {
           return false;
         }
       }

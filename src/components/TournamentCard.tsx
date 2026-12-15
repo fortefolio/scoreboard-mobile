@@ -16,6 +16,8 @@ export interface TournamentCardProps {
     format?: string | null;
     start_date?: string | null;
     end_date?: string | null;
+    location_city?: string | null;
+    location_country?: string | null;
     created_at?: string;
   };
   compact?: boolean;
@@ -41,6 +43,9 @@ export function TournamentCard({ tournament, compact = false, onAuthRequired }: 
   const startDate = formatDate(tournament.start_date);
   const endDate = formatDate(tournament.end_date);
   const dateDisplay = startDate && endDate ? `${startDate} - ${endDate}` : startDate || t("status.scheduled");
+  const locationLabel = [tournament.location_city, tournament.location_country]
+    .filter(Boolean)
+    .join(", ");
 
   if (compact) {
     return (
@@ -63,6 +68,7 @@ export function TournamentCard({ tournament, compact = false, onAuthRequired }: 
           </Text>
           <Text style={styles.compactMeta} numberOfLines={1}>
             {getSportTranslation(tournament.sport_type, t)} • {dateDisplay}
+            {locationLabel ? ` • ${locationLabel}` : ""}
           </Text>
         </View>
 

@@ -116,6 +116,8 @@ export function CreateTournamentModal({
   const [maxTeams, setMaxTeams] = useState<number | "">(16);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [locationCity, setLocationCity] = useState("");
+  const [locationCountry, setLocationCountry] = useState("");
   const [visibility, setVisibility] = useState<"public" | "unlisted" | "private">("public");
   const [submitting, setSubmitting] = useState(false);
   const [feedbackModalVisible, setFeedbackModalVisible] = useState(false);
@@ -129,6 +131,8 @@ export function CreateTournamentModal({
     setMaxTeams(16);
     setStartDate("");
     setEndDate("");
+    setLocationCity("");
+    setLocationCountry("");
     setVisibility("public");
     setSubmitting(false);
     setFeedbackModalVisible(false);
@@ -240,6 +244,8 @@ export function CreateTournamentModal({
           settings: settings,
           start_date: trimmedStart || null,
           end_date: trimmedEnd || null,
+          location_city: locationCity.trim() || null,
+          location_country: locationCountry.trim() || null,
           visibility: visibility,
         })
         .select("id")
@@ -467,6 +473,37 @@ export function CreateTournamentModal({
             </View>
 
             {/* Visibility */}
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={[styles.fieldGroup, { flex: 1 }]}>
+                <Text style={styles.label}>
+                  {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  value={locationCity}
+                  onChangeText={setLocationCity}
+                  placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                  placeholderTextColor="#64748b"
+                  editable={!submitting}
+                  maxLength={80}
+                />
+              </View>
+              <View style={[styles.fieldGroup, { flex: 1 }]}>
+                <Text style={styles.label}>
+                  {isPt ? "País (Opcional)" : "Country (Optional)"}
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  value={locationCountry}
+                  onChangeText={setLocationCountry}
+                  placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                  placeholderTextColor="#64748b"
+                  editable={!submitting}
+                  maxLength={80}
+                />
+              </View>
+            </View>
+
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>
                 {isPt ? "Visibilidade" : "Visibility"}
