@@ -28,6 +28,7 @@ import { isTeamRosterSport, splitRosterByRole, type RosterPlayer } from "@/lib/r
 import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
+import { findMatchScheduleConflicts } from "@/lib/tournaments/scheduleConflicts";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { formatVersusTitle } from "@/lib/utils/formatName";
 import { isGoalBasedSport, isRacketGameSport } from "@/lib/sports";
@@ -267,6 +268,37 @@ export default function MatchDetailScreen() {
     }
   };
 
+  const warnScheduleConflicts = async (updated: {
+    id: string;
+    status?: string | null;
+    court?: string | null;
+    scheduled_at?: string | null;
+    umpire_id?: string | null;
+    tournament_id?: string | null;
+  }) => {
+    if (!updated.tournament_id || !updated.scheduled_at) return;
+    const { data: siblings } = await supabase
+      .from("matches")
+      .select("id, status, court, scheduled_at, umpire_id, participants")
+      .eq("tournament_id", updated.tournament_id);
+
+    if (!siblings) return;
+    const conflicts = findMatchScheduleConflicts(updated, siblings);
+    if (conflicts.length === 0) return;
+
+    const first = conflicts[0];
+    Alert.alert(
+      locale === "pt" ? "Aviso de Horário" : "Schedule Overlap",
+      first.type === "court"
+        ? locale === "pt"
+          ? `${first.court || "Este campo"} também tem "${first.otherMatchLabel}" por volta desta hora.`
+          : `${first.court || "This court"} also has "${first.otherMatchLabel}" around this time.`
+        : locale === "pt"
+        ? `Este árbitro já está atribuído a "${first.otherMatchLabel}" por volta desta hora.`
+        : `This referee is also assigned to "${first.otherMatchLabel}" around this time.`
+    );
+  };
+
   // Assign Umpire
   const assignUmpire = async (umpireId: string | null) => {
     if (!isOrganizer) return;
@@ -285,6 +317,16 @@ export default function MatchDetailScreen() {
           ? (locale === "pt" ? "Árbitro designado com sucesso!" : "Referee appointed successfully!")
           : t("match.umpireUnassigned")
       );
+      if (umpireId) {
+        void warnScheduleConflicts({
+          id: matchIdStr,
+          status: match?.status,
+          court: match?.court,
+          scheduled_at: match?.scheduled_at,
+          umpire_id: umpireId,
+          tournament_id: match?.tournament_id,
+        });
+      }
     } catch (e: any) {
       Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(e, locale));
     }
@@ -302,6 +344,14 @@ export default function MatchDetailScreen() {
       .eq("id", matchIdStr);
     if (error) throw error;
     fetchMatch();
+    void warnScheduleConflicts({
+      id: matchIdStr,
+      status: match?.status,
+      court,
+      scheduled_at: match?.scheduled_at,
+      umpire_id: match?.umpire_id,
+      tournament_id: match?.tournament_id,
+    });
   };
 
   // Delete Match
@@ -476,50 +526,27 @@ export default function MatchDetailScreen() {
       {/* Main Global TopBar */}
       <TopBar />
 
-      {/* Top Row: 32x32 Icon-only Back, Centered Tournament Pill, 32px Spacer */}
-      <View style={styles.topNav}>
-        <TouchableOpacity
-          style={styles.navIconBtn}
-          onPress={() => router.back()}
-          testID="match-detail-back-btn"
-          accessibilityLabel="Back"
-        >
-          <Ionicons name="arrow-back" size={18} color={ScoreBoardTheme.onSurface} />
-        </TouchableOpacity>
-
-        <View style={styles.navCenter}>
-          {getMatchEventName(match) ? (
-            <TouchableOpacity
-              style={styles.tournamentPill}
-              onPress={() => {
-                if (match.tournament_id) {
-                  router.push(`/tournament/${match.tournament_id}` as any);
-                }
-              }}
-              disabled={!match.tournament_id}
-              activeOpacity={0.75}
-            >
-              <Ionicons name="trophy-outline" size={13} color={ScoreBoardTheme.textMuted} />
-              <Text style={styles.tournamentPillText} numberOfLines={1}>
-                {getMatchEventName(match)}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <Text style={styles.navTitle} numberOfLines={1}>
-              {match.sport_type}
-            </Text>
-          )}
-        </View>
-
-        <View style={styles.navSpacer} />
-      </View>
-
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Match Header Hero Card */}
         <View style={styles.heroCard}>
-          {/* Hero Top Bar: @organizer on left, SportFavoriteButton + 3-dots menu on right */}
+          {/* Hero Top Bar: Back + @organizer on left, SportFavoriteButton + 3-dots menu on right */}
           <View style={styles.heroTopBar}>
-            <View style={styles.heroTopLeft}>
+            <View style={[styles.heroTopLeft, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
+              <TouchableOpacity
+                style={styles.navIconBtn}
+                onPress={() => {
+                  if (router.canGoBack()) {
+                    router.back();
+                  } else {
+                    router.replace("/(tabs)" as any);
+                  }
+                }}
+                activeOpacity={0.75}
+                testID="match-detail-back-btn"
+                accessibilityLabel="Back"
+              >
+                <Ionicons name="arrow-back" size={16} color={ScoreBoardTheme.onSurface} />
+              </TouchableOpacity>
               {(match.organizer?.username || match.organizer?.email) ? (
                 <TouchableOpacity
                   style={styles.organizerPill}
@@ -911,56 +938,56 @@ export default function MatchDetailScreen() {
         {/* TAB 2: MATCH RULES */}
         {activeTab === "rules" && (
           <View style={styles.tabContent}>
-            <View style={styles.rulesHeader}>
-              <Text style={styles.sectionTitle}>{t("match.matchRules") || "Regras do Jogo"}</Text>
-              {isOrganizer && (
-                <TouchableOpacity
-                  style={styles.editRulesBtn}
-                  onPress={() => setRuleModalVisible(true)}
-                >
-                  <Ionicons name="settings-outline" size={14} color="#a5b4fc" />
-                  <Text style={styles.editRulesBtnText}>
-                    {t("match.editRules") || "Configurar"}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-
             <View style={styles.infoCard}>
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>{t("match.venueCourt")}</Text>
-                <Text style={styles.infoVal}>{match.court || t("match.notDefined")}</Text>
+              <View style={styles.rulesHeader}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Ionicons name="options-outline" size={17} color={ScoreBoardTheme.textMuted} />
+                  <Text style={styles.sectionTitle}>{t("match.matchRules") || "Match Rules"}</Text>
+                </View>
+                {isOrganizer && (
+                  <TouchableOpacity
+                    style={styles.editRulesBtn}
+                    onPress={() => setRuleModalVisible(true)}
+                  >
+                    <Ionicons name="create-outline" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
+                    <Text style={styles.editRulesBtnText}>
+                      {t("match.editRules") || "Edit Rules"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
-              <View style={styles.infoDivider} />
 
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>{t("common.format")}</Text>
-                <Text style={styles.infoVal}>
-                  {match.settings?.max_sets
-                    ? `${match.settings.max_sets} Sets`
-                    : match.settings?.quarter_minutes
-                    ? `4x ${match.settings.quarter_minutes} min`
-                    : t("match.officialDefault")}
-                </Text>
-              </View>
-              <View style={styles.infoDivider} />
-
-              {match.sport_type === "Padel" && (
-                <View style={styles.infoRow}>
-                  <Text style={styles.infoLabel}>{t("match.advantageRule")}</Text>
-                  <Text style={styles.infoVal}>
-                    {match.settings?.no_ad ? "Golden Point (No-Ad)" : t("match.standardAdvantage")}
+              <View style={styles.rulesGrid}>
+                <View style={styles.ruleBox}>
+                  <Text style={styles.ruleBoxLabel}>{t("common.format")}</Text>
+                  <Text style={styles.ruleBoxVal}>
+                    {match.settings?.max_sets
+                      ? `${match.settings.max_sets} Sets`
+                      : match.settings?.quarter_minutes
+                      ? `4x ${match.settings.quarter_minutes} min`
+                      : t("match.officialDefault")}
                   </Text>
                 </View>
-              )}
 
-              {(isGoalBasedSport(match?.sport_type) ||
-                match?.sport_type === "Basketball" ||
-                match?.sport_type === "Volleyball") && (
-                <>
-                  <View style={styles.infoDivider} />
-                  <View style={styles.infoRow}>
-                    <Text style={styles.infoLabel}>
+                <View style={styles.ruleBox}>
+                  <Text style={styles.ruleBoxLabel}>{t("match.venueCourt")}</Text>
+                  <Text style={styles.ruleBoxVal}>{match.court || t("match.notDefined")}</Text>
+                </View>
+
+                {match.sport_type === "Padel" && (
+                  <View style={[styles.ruleBox, styles.ruleBoxFull]}>
+                    <Text style={styles.ruleBoxLabel}>{t("match.advantageRule")}</Text>
+                    <Text style={styles.ruleBoxVal}>
+                      {match.settings?.no_ad ? "Golden Point (No-Ad)" : t("match.standardAdvantage")}
+                    </Text>
+                  </View>
+                )}
+
+                {(isGoalBasedSport(match?.sport_type) ||
+                  match?.sport_type === "Basketball" ||
+                  match?.sport_type === "Volleyball") && (
+                  <View style={[styles.ruleBox, styles.ruleBoxFull]}>
+                    <Text style={styles.ruleBoxLabel}>
                       {match?.sport_type === "Volleyball"
                         ? locale === "pt"
                           ? "Substituições por equipa (por set)"
@@ -969,7 +996,7 @@ export default function MatchDetailScreen() {
                         ? "Substituições por equipa"
                         : "Substitutions per team"}
                     </Text>
-                    <Text style={styles.infoVal}>
+                    <Text style={styles.ruleBoxVal}>
                       {typeof match.settings?.max_substitutions === "number" &&
                       match.settings.max_substitutions > 0
                         ? String(match.settings.max_substitutions)
@@ -982,8 +1009,8 @@ export default function MatchDetailScreen() {
                         : "Unlimited"}
                     </Text>
                   </View>
-                </>
-              )}
+                )}
+              </View>
             </View>
           </View>
         )}
@@ -1849,11 +1876,40 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   infoCard: {
-    backgroundColor: "#151b2d",
-    borderRadius: 14,
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#232d4b",
-    padding: 16,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    padding: 18,
+  },
+  rulesGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 8,
+  },
+  ruleBox: {
+    flexBasis: "48%",
+    flexGrow: 1,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    padding: 14,
+  },
+  ruleBoxFull: {
+    flexBasis: "100%",
+  },
+  ruleBoxLabel: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: ScoreBoardTheme.textMuted,
+    marginBottom: 4,
+  },
+  ruleBoxVal: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
   },
   infoRow: {
     flexDirection: "row",

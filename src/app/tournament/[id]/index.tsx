@@ -28,6 +28,7 @@ import { TournamentRosterSection } from "@/components/tournament/TournamentRoste
 import { TournamentSettingsModal } from "@/components/tournament/TournamentSettingsModal";
 import { MatchDetailSkeleton } from "@/components/common/Skeleton";
 import { calculateStandings, Standing } from "@/lib/standings/groups";
+import { detectTournamentConflicts } from "@/lib/tournaments/scheduleConflicts";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { supabase } from "@/lib/supabase/client";
 
@@ -570,7 +571,8 @@ export default function TournamentDetailScreen() {
 
             {tournament.settings?.stage_1?.type !== "league" &&
               tournament.settings?.stage_1?.type !== "americano" &&
-              tournament.settings?.stage_1?.type !== "mexicano" && (
+              tournament.settings?.stage_1?.type !== "mexicano" &&
+              (bracketMatches.length > 0 || isOrganizer) && (
               <TouchableOpacity
                 style={[styles.tabBtn, safeActiveTab === "bracket" && styles.tabBtnActive]}
                 onPress={() => setActiveTab("bracket")}
@@ -608,6 +610,42 @@ export default function TournamentDetailScreen() {
             )}
           </View>
         </ScrollView>
+
+        {/* SCHEDULE CONFLICT WARNING (Non-blocking, organizer only) */}
+        {isOrganizer &&
+          (safeActiveTab === "group_matches" || safeActiveTab === "bracket") &&
+          (() => {
+            const conflicts = detectTournamentConflicts(matches);
+            if (conflicts.length === 0) return null;
+            return (
+              <View
+                style={{
+                  marginHorizontal: 16,
+                  marginBottom: 12,
+                  padding: 12,
+                  borderRadius: 12,
+                  backgroundColor: "rgba(245, 158, 11, 0.12)",
+                  borderWidth: 1,
+                  borderColor: "rgba(245, 158, 11, 0.35)",
+                  gap: 4,
+                }}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Ionicons name="warning-outline" size={16} color="#fbbf24" />
+                  <Text style={{ color: "#fbbf24", fontSize: 12, fontWeight: "700" }}>
+                    {isPt ? "Aviso de Sobreposição de Horário" : "Schedule Overlap Warning"}
+                  </Text>
+                </View>
+                {conflicts.slice(0, 3).map((c, idx) => (
+                  <Text key={`${c.type}-${idx}`} style={{ color: "#fde68a", fontSize: 11, lineHeight: 16 }}>
+                    {c.type === "court"
+                      ? `• ${c.court || "Court"}: ${c.labelA} & ${c.labelB}`
+                      : `• ${isPt ? "Árbitro repetido" : "Same referee"}: ${c.labelA} & ${c.labelB}`}
+                  </Text>
+                ))}
+              </View>
+            );
+          })()}
 
         {/* TAB 1: TEAMS */}
         {safeActiveTab === "teams" && (
@@ -685,7 +723,7 @@ export default function TournamentDetailScreen() {
                   <>
                     <Ionicons name="sparkles" size={15} color={ScoreBoardTheme.surfaceContainerLowest} style={{ marginRight: 4 }} />
                     <Text style={styles.organizerGenerateBtnText}>
-                      {isPending
+                      {isPending || bracketMatches.length === 0
                         ? isPt ? "Gerar Chave" : "Generate Bracket"
                         : isPt ? "Regenerar Chave" : "Regenerate Bracket"}
                     </Text>
