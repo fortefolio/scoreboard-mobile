@@ -78,7 +78,7 @@
     "test:e2e:cleanup": "node scripts/cleanup-e2e.js",
     "sync:i18n": "node scripts/sync-i18n.js",
     "check:i18n": "node scripts/sync-i18n.js --check",
-    "build:android": "cd android && ./gradlew assembleRelease",
+    "build:android": "cd android && ./gradlew bundleRelease",
     "build:ios": "cd ios && xcodebuild -workspace ScoreBoard.xcworkspace -scheme ScoreBoard -configuration Release -destination 'generic/platform=iOS' -quiet build",
     "postinstall": "node scripts/patch-expo-modules-jsi.js"
   },

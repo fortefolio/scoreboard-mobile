@@ -2,7 +2,9 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Modal,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -64,9 +66,10 @@ export function ProUpgradeModal({
   }, [visible, iapAvailable]);
 
   const selectedPkg = billingCycle === "annual" ? offerings.annual : offerings.monthly;
-  const displayPrice =
-    selectedPkg?.product?.priceString ||
-    (billingCycle === "annual" ? "€34.99" : "€3.99");
+  const displayPrice = loadingOfferings
+    ? "..."
+    : selectedPkg?.product?.priceString ||
+      (isPt ? "Indisponível" : "Unavailable");
 
   const handlePurchase = async () => {
     if (!selectedPkg) {
@@ -204,8 +207,8 @@ export function ProUpgradeModal({
 
           {iapAvailable && (
             <TouchableOpacity
-              style={[styles.ctaBtn, (purchasing || loadingOfferings) && { opacity: 0.7 }]}
-              disabled={purchasing || loadingOfferings}
+              style={[styles.ctaBtn, (purchasing || loadingOfferings || !selectedPkg) && { opacity: 0.7 }]}
+              disabled={purchasing || loadingOfferings || !selectedPkg}
               onPress={handlePurchase}
               activeOpacity={0.85}
             >
@@ -229,6 +232,29 @@ export function ProUpgradeModal({
                 {isPt ? "Restaurar Compras" : "Restore Purchases"}
               </Text>
             </TouchableOpacity>
+          )}
+
+          {iapAvailable && (
+            <View style={styles.legalBox}>
+              <Text style={styles.legalText}>
+                {isPt
+                  ? `Subscrição ScoreBoard PRO (${billingCycle === "annual" ? "Anual" : "Mensal"}). O pagamento será cobrado na tua conta ${Platform.OS === "ios" ? "Apple ID" : "Google Play"} na confirmação da compra. A subscrição renova-se automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período atual. Podes gerir ou cancelar nas definições da tua conta.`
+                  : `ScoreBoard PRO (${billingCycle === "annual" ? "Annual" : "Monthly"}) auto-renewable subscription. Payment will be charged to your ${Platform.OS === "ios" ? "Apple ID" : "Google Play"} account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in account settings.`}
+              </Text>
+              <View style={styles.legalLinksRow}>
+                <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
+                  <Text style={styles.legalLinkText}>
+                    {isPt ? "Termos de Utilização" : "Terms of Use"}
+                  </Text>
+                </TouchableOpacity>
+                <Text style={styles.legalDot}>·</Text>
+                <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
+                  <Text style={styles.legalLinkText}>
+                    {isPt ? "Política de Privacidade" : "Privacy Policy"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           )}
 
           {!showVoucher ? (
@@ -407,6 +433,31 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: ScoreBoardTheme.textMuted,
     textDecorationLine: "underline",
+  },
+  legalBox: {
+    marginTop: 10,
+    gap: 6,
+  },
+  legalText: {
+    fontSize: 10,
+    lineHeight: 14,
+    color: ScoreBoardTheme.textMuted,
+    textAlign: "center",
+  },
+  legalLinksRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+  },
+  legalLinkText: {
+    fontSize: 10.5,
+    color: ScoreBoardTheme.onSurfaceVariant,
+    textDecorationLine: "underline",
+  },
+  legalDot: {
+    fontSize: 10.5,
+    color: ScoreBoardTheme.textMuted,
   },
   voucherRow: {
     flexDirection: "row",

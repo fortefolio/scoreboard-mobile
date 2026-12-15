@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   Share,
   Platform,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -53,7 +54,14 @@ export default function ProfileScreen() {
   const router = useRouter();
 
   const [authModalVisible, setAuthModalVisible] = useState(false);
-  const [profileLoading, setProfileLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<
+    "profile" | "preferences" | "notifications" | "security" | "danger"
+  >(user ? "profile" : "preferences");
+  const [profileLoading, setProfileLoading] = useState(Boolean(user));
+
+  useEffect(() => {
+    setActiveTab(user ? "profile" : "preferences");
+  }, [user]);
 
   // Profile fields
   const [username, setUsername] = useState("");
@@ -546,44 +554,71 @@ export default function ProfileScreen() {
       <TopBar />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* User Card Header */}
-        <View style={styles.userCard}>
-          <View style={styles.avatarLarge}>
-            <Text style={styles.avatarText}>
-              {(user?.email?.[0] || "U").toUpperCase()}
-            </Text>
-          </View>
+        {/* Settings Header matching Web */}
+        <View style={styles.settingsHeader}>
+          <Text style={styles.settingsTitle}>{t("settings.title")}</Text>
+          <Text style={styles.settingsSubtitle}>
+            {t("settings.subtitle") ||
+              (locale === "pt"
+                ? "Gerir perfil, preferências e segurança da conta"
+                : "Manage your profile, preferences, and account security")}
+          </Text>
+        </View>
 
-          <View style={styles.userInfo}>
-            <Text style={styles.userEmail} numberOfLines={1}>
-              {user ? displayName || user.email : locale === "pt" ? "Utilizador Convidado" : "Guest User"}
-            </Text>
-            <View style={styles.tierBadgeRow}>
-              <View
-                style={[
-                  styles.tierDot,
-                  { backgroundColor: subscriptionTier === "pro" ? "#34d399" : ScoreBoardTheme.textMuted },
-                ]}
-              />
+        {!user && (
+          <View style={styles.userCard}>
+            <View style={styles.avatarLarge}>
+              <Text style={styles.avatarText}>U</Text>
+            </View>
+            <View style={styles.userInfo}>
+              <Text style={styles.userEmail} numberOfLines={1}>
+                {locale === "pt" ? "Utilizador Convidado" : "Guest User"}
+              </Text>
               <Text style={styles.userRole}>
-                {user
-                  ? `${subscriptionTier.toUpperCase()} PLAN • @${username || "user"}`
-                  : locale === "pt"
-                  ? "Modo Visitante"
-                  : "Guest Mode"}
+                {locale === "pt" ? "Modo Visitante" : "Guest Mode"}
               </Text>
             </View>
-          </View>
-
-          {!user && (
             <TouchableOpacity
               style={styles.loginCardBtn}
               onPress={() => setAuthModalVisible(true)}
             >
               <Text style={styles.loginCardBtnText}>{t("nav.signIn")}</Text>
             </TouchableOpacity>
-          )}
-        </View>
+          </View>
+        )}
+
+        {user && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.tabsBar}
+            contentContainerStyle={styles.tabsBarContent}
+          >
+            {(
+              [
+                { key: "profile", label: t("settings.tabs.profile") },
+                { key: "preferences", label: t("settings.tabs.preferences") },
+                { key: "notifications", label: locale === "pt" ? "Notificações" : "Notifications" },
+                { key: "security", label: t("settings.tabs.security") },
+                { key: "danger", label: t("settings.tabs.danger") },
+              ] as const
+            ).map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <TouchableOpacity
+                  key={tab.key}
+                  style={[styles.tabPill, isActive && styles.tabPillActive]}
+                  onPress={() => setActiveTab(tab.key)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.tabPillText, isActive && styles.tabPillTextActive]}>
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
 
         {profileLoading ? (
           <View style={styles.loadingContainer}>
@@ -592,128 +627,10 @@ export default function ProfileScreen() {
         ) : (
           <>
             {/* Section 1: Profile & Identity (Authenticated Only) */}
-            {user && (
+            {user && activeTab === "profile" && (
               <>
                 <Text style={styles.sectionHeader}>{t("settings.tabs.profile")}</Text>
                 <View style={styles.sectionCard}>
-                  {/* Native In-App Purchase (App Store / Google Play via RevenueCat) */}
-                  {isIapConfigured() && (
-                    <View style={[styles.fieldGroup, { paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }]}>
-                      <Text style={styles.fieldLabel}>
-                        {subscriptionTier === "pro"
-                          ? locale === "pt"
-                            ? "Subscrição ScoreBoard PRO Ativa"
-                            : "ScoreBoard PRO Subscription Active"
-                          : "ScoreBoard PRO"}
-                      </Text>
-
-                      {subscriptionTier !== "pro" && (
-                        <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
-                          {iapOfferings.monthly && (
-                            <TouchableOpacity
-                              style={[styles.primaryButton, { flex: 1, marginTop: 0, opacity: purchasingIap ? 0.6 : 1 }]}
-                              disabled={purchasingIap}
-                              onPress={async () => {
-                                setPurchasingIap(true);
-                                const res = await purchaseProPackage(iapOfferings.monthly);
-                                setPurchasingIap(false);
-                                if (res.active) {
-                                  setSubscriptionTier("pro");
-                                  Alert.alert("ScoreBoard PRO", locale === "pt" ? "Subscrição PRO ativada!" : "PRO subscription activated!");
-                                } else if (!res.cancelled && res.error) {
-                                  Alert.alert(locale === "pt" ? "Erro na Compra" : "Purchase Failed", res.error);
-                                }
-                              }}
-                            >
-                              <Text style={styles.primaryButtonText}>
-                                {`${locale === "pt" ? "Mensal" : "Monthly"} · ${iapOfferings.monthly.product?.priceString || "€3.99"}`}
-                              </Text>
-                            </TouchableOpacity>
-                          )}
-
-                          {iapOfferings.annual && (
-                            <TouchableOpacity
-                              style={[styles.primaryButton, { flex: 1, marginTop: 0, opacity: purchasingIap ? 0.6 : 1 }]}
-                              disabled={purchasingIap}
-                              onPress={async () => {
-                                setPurchasingIap(true);
-                                const res = await purchaseProPackage(iapOfferings.annual);
-                                setPurchasingIap(false);
-                                if (res.active) {
-                                  setSubscriptionTier("pro");
-                                  Alert.alert("ScoreBoard PRO", locale === "pt" ? "Subscrição PRO ativada!" : "PRO subscription activated!");
-                                } else if (!res.cancelled && res.error) {
-                                  Alert.alert(locale === "pt" ? "Erro na Compra" : "Purchase Failed", res.error);
-                                }
-                              }}
-                            >
-                              <Text style={styles.primaryButtonText}>
-                                {`${locale === "pt" ? "Anual" : "Annual"} · ${iapOfferings.annual.product?.priceString || "€34.99"}`}
-                              </Text>
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                      )}
-
-                      <TouchableOpacity
-                        style={{ marginTop: 10, alignSelf: "flex-start" }}
-                        disabled={purchasingIap}
-                        onPress={async () => {
-                          setPurchasingIap(true);
-                          const res = await restoreProPurchases();
-                          setPurchasingIap(false);
-                          if (res.active) {
-                            setSubscriptionTier("pro");
-                            Alert.alert("ScoreBoard PRO", locale === "pt" ? "Compras restauradas!" : "Purchases restored!");
-                          } else {
-                            Alert.alert(
-                              locale === "pt" ? "Restaurar Compras" : "Restore Purchases",
-                              res.error || (locale === "pt" ? "Nenhuma subscrição ativa encontrada." : "No active subscription found.")
-                            );
-                          }
-                        }}
-                      >
-                        <Text style={[styles.fieldHint, { textDecorationLine: "underline" }]}>
-                          {locale === "pt" ? "Restaurar Compras" : "Restore Purchases"}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-
-                  {/* Redeem Promo / Club Voucher */}
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>
-                      {locale === "pt" ? "Código Promocional / Clube" : "Promo / Club Voucher"}
-                    </Text>
-                    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-                      <TextInput
-                        style={[styles.input, { flex: 1 }]}
-                        value={voucherCode}
-                        onChangeText={setVoucherCode}
-                        placeholder="BETA-CLUB-60D"
-                        placeholderTextColor={ScoreBoardTheme.textMuted}
-                        autoCapitalize="characters"
-                        autoCorrect={false}
-                      />
-                      <TouchableOpacity
-                        style={[
-                          styles.primaryButton,
-                          { marginTop: 0, paddingHorizontal: 16, opacity: redeemingVoucher ? 0.6 : 1 },
-                        ]}
-                        onPress={handleRedeemVoucher}
-                        disabled={redeemingVoucher}
-                      >
-                        <Text style={styles.primaryButtonText}>
-                          {redeemingVoucher
-                            ? "..."
-                            : locale === "pt"
-                            ? "Resgatar"
-                            : "Redeem"}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
                   {/* Email Read-only */}
                   <View style={styles.fieldGroup}>
                     <Text style={styles.fieldLabel}>{t("settings.profile.email")}</Text>
@@ -755,6 +672,165 @@ export default function ProfileScreen() {
                     />
                   </View>
 
+                  <View style={styles.rowDivider} />
+
+                  {/* Subscription Tier Badge matching Web */}
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.fieldLabel}>
+                      {locale === "pt" ? "Plano de Subscrição" : "Subscription Tier"}
+                    </Text>
+                    <View style={styles.tierBadge}>
+                      <View
+                        style={[
+                          styles.tierDot,
+                          { backgroundColor: subscriptionTier === "pro" ? "#34d399" : ScoreBoardTheme.textMuted },
+                        ]}
+                      />
+                      <Text style={styles.tierBadgeText}>
+                        {subscriptionTier === "pro" ? "PRO PLAN" : "FREE PLAN"}
+                      </Text>
+                    </View>
+                  </View>
+                  {/* Native In-App Purchase (App Store / Google Play via RevenueCat) */}
+                  {isIapConfigured() && (
+                    <View style={[styles.fieldGroup, { paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }]}>
+                      <Text style={styles.fieldLabel}>
+                        {subscriptionTier === "pro"
+                          ? locale === "pt"
+                            ? "Subscrição ScoreBoard PRO Ativa"
+                            : "ScoreBoard PRO Subscription Active"
+                          : "ScoreBoard PRO"}
+                      </Text>
+
+                      {subscriptionTier !== "pro" && (
+                        <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
+                          {iapOfferings.monthly && (
+                            <TouchableOpacity
+                              style={[styles.primaryButton, { flex: 1, marginTop: 0, opacity: purchasingIap ? 0.6 : 1 }]}
+                              disabled={purchasingIap}
+                              onPress={async () => {
+                                setPurchasingIap(true);
+                                const res = await purchaseProPackage(iapOfferings.monthly);
+                                setPurchasingIap(false);
+                                if (res.active) {
+                                  setSubscriptionTier("pro");
+                                  Alert.alert("ScoreBoard PRO", locale === "pt" ? "Subscrição PRO ativada!" : "PRO subscription activated!");
+                                } else if (!res.cancelled && res.error) {
+                                  Alert.alert(locale === "pt" ? "Erro na Compra" : "Purchase Failed", res.error);
+                                }
+                              }}
+                            >
+                              <Text style={styles.primaryButtonText}>
+                                {iapOfferings.monthly.product?.priceString
+                                  ? `${locale === "pt" ? "Mensal" : "Monthly"} · ${iapOfferings.monthly.product.priceString}`
+                                  : locale === "pt" ? "Mensal" : "Monthly"}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+
+                          {iapOfferings.annual && (
+                            <TouchableOpacity
+                              style={[styles.primaryButton, { flex: 1, marginTop: 0, opacity: purchasingIap ? 0.6 : 1 }]}
+                              disabled={purchasingIap}
+                              onPress={async () => {
+                                setPurchasingIap(true);
+                                const res = await purchaseProPackage(iapOfferings.annual);
+                                setPurchasingIap(false);
+                                if (res.active) {
+                                  setSubscriptionTier("pro");
+                                  Alert.alert("ScoreBoard PRO", locale === "pt" ? "Subscrição PRO ativada!" : "PRO subscription activated!");
+                                } else if (!res.cancelled && res.error) {
+                                  Alert.alert(locale === "pt" ? "Erro na Compra" : "Purchase Failed", res.error);
+                                }
+                              }}
+                            >
+                              <Text style={styles.primaryButtonText}>
+                                {iapOfferings.annual.product?.priceString
+                                  ? `${locale === "pt" ? "Anual" : "Annual"} · ${iapOfferings.annual.product.priceString}`
+                                  : locale === "pt" ? "Anual" : "Annual"}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      )}
+
+                      <TouchableOpacity
+                        style={{ marginTop: 10, alignSelf: "flex-start" }}
+                        disabled={purchasingIap}
+                        onPress={async () => {
+                          setPurchasingIap(true);
+                          const res = await restoreProPurchases();
+                          setPurchasingIap(false);
+                          if (res.active) {
+                            setSubscriptionTier("pro");
+                            Alert.alert("ScoreBoard PRO", locale === "pt" ? "Compras restauradas!" : "Purchases restored!");
+                          } else {
+                            Alert.alert(
+                              locale === "pt" ? "Restaurar Compras" : "Restore Purchases",
+                              res.error || (locale === "pt" ? "Nenhuma subscrição ativa encontrada." : "No active subscription found.")
+                            );
+                          }
+                        }}
+                      >
+                        <Text style={[styles.fieldHint, { textDecorationLine: "underline" }]}>
+                          {locale === "pt" ? "Restaurar Compras" : "Restore Purchases"}
+                        </Text>
+                      </TouchableOpacity>
+
+                      <Text style={[styles.fieldHint, { marginTop: 8, fontSize: 10.5, lineHeight: 14 }]}>
+                        {locale === "pt"
+                          ? "Subscrição ScoreBoard PRO com renovação automática. Cobrança na confirmação da compra; cancela até 24h antes da renovação nas definições da loja."
+                          : "ScoreBoard PRO auto-renewable subscription. Charged at purchase confirmation; cancel at least 24h before renewal in store account settings."}
+                      </Text>
+                      <View style={{ flexDirection: "row", gap: 12, marginTop: 4 }}>
+                        <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
+                          <Text style={[styles.fieldHint, { fontSize: 11, textDecorationLine: "underline" }]}>
+                            {locale === "pt" ? "Termos de Utilização" : "Terms of Use"}
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
+                          <Text style={[styles.fieldHint, { fontSize: 11, textDecorationLine: "underline" }]}>
+                            {locale === "pt" ? "Privacidade" : "Privacy Policy"}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
+
+                  {/* Redeem Promo / Club Voucher */}
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.fieldLabel}>
+                      {locale === "pt" ? "Código Promocional / Clube" : "Promo / Club Voucher"}
+                    </Text>
+                    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                      <TextInput
+                        style={[styles.input, { flex: 1 }]}
+                        value={voucherCode}
+                        onChangeText={setVoucherCode}
+                        placeholder="BETA-CLUB-60D"
+                        placeholderTextColor={ScoreBoardTheme.textMuted}
+                        autoCapitalize="characters"
+                        autoCorrect={false}
+                      />
+                      <TouchableOpacity
+                        style={[
+                          styles.primaryButton,
+                          { marginTop: 0, paddingHorizontal: 16, opacity: redeemingVoucher ? 0.6 : 1 },
+                        ]}
+                        onPress={handleRedeemVoucher}
+                        disabled={redeemingVoucher}
+                      >
+                        <Text style={styles.primaryButtonText}>
+                          {redeemingVoucher
+                            ? "..."
+                            : locale === "pt"
+                            ? "Resgatar"
+                            : "Redeem"}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
                   {/* Save Profile Button */}
                   <TouchableOpacity
                     style={[styles.primaryButton, savingProfile && styles.buttonDisabled]}
@@ -774,6 +850,8 @@ export default function ProfileScreen() {
             )}
 
             {/* Section 2: Preferences */}
+            {(!user || activeTab === "preferences") && (
+            <>
             <Text style={styles.sectionHeader}>{t("settings.tabs.preferences")}</Text>
             <View style={styles.sectionCard}>
               {/* Language Selector */}
@@ -884,9 +962,11 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
               )}
             </View>
+            </>
+            )}
 
             {/* Section 2b: Notification Preferences (Authenticated Only) */}
-            {user && (
+            {user && activeTab === "notifications" && (
               <>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 4 }}>
                   <Text style={styles.sectionHeader}>{t("settings.notifications.title")}</Text>
@@ -1181,7 +1261,7 @@ export default function ProfileScreen() {
             )}
 
             {/* Section 3: Security & GDPR Portability (Authenticated Only) */}
-            {user && (
+            {user && activeTab === "security" && (
               <>
                 <Text style={styles.sectionHeader}>{t("settings.tabs.security")}</Text>
                 <View style={styles.sectionCard}>
@@ -1241,6 +1321,8 @@ export default function ProfileScreen() {
             )}
 
             {/* Section 4: System Information */}
+            {(!user || activeTab === "preferences") && (
+            <>
             <Text style={styles.sectionHeader}>
               {locale === "pt" ? "Aplicação & Sistema" : "Application & System"}
             </Text>
@@ -1263,9 +1345,11 @@ export default function ProfileScreen() {
                 <Text style={styles.rowValue}>1.0.0 (Expo SDK 58)</Text>
               </View>
             </View>
+            </>
+            )}
 
             {/* Section 5: Danger Zone (GDPR Article 17) */}
-            {user && (
+            {user && activeTab === "danger" && (
               <>
                 <Text style={[styles.sectionHeader, { color: "#f87171" }]}>
                   {t("settings.tabs.danger")}
@@ -1519,6 +1603,64 @@ const styles = StyleSheet.create({
   loadingContainer: {
     padding: 40,
     alignItems: "center",
+  },
+  settingsHeader: {
+    marginBottom: 16,
+  },
+  settingsTitle: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: ScoreBoardTheme.onSurface,
+    marginBottom: 4,
+  },
+  settingsSubtitle: {
+    fontSize: 13,
+    color: ScoreBoardTheme.onSurfaceVariant,
+  },
+  tabsBar: {
+    marginBottom: 18,
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    borderRadius: 12,
+  },
+  tabsBarContent: {
+    padding: 4,
+    gap: 4,
+  },
+  tabPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  tabPillActive: {
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+  },
+  tabPillText: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: ScoreBoardTheme.textMuted,
+  },
+  tabPillTextActive: {
+    color: ScoreBoardTheme.onSurface,
+  },
+  tierBadge: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  tierBadgeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+    letterSpacing: 0.4,
   },
   userCard: {
     flexDirection: "row",

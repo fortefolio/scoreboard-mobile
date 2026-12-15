@@ -3,9 +3,9 @@ import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as Notifications from 'expo-notifications';
-import { useColorScheme, Platform, View } from 'react-native';
+import { useColorScheme, Platform, View, Text, TouchableOpacity, LogBox } from 'react-native';
 import { useFonts } from 'expo-font';
-import { useEffect, useRef } from 'react';
+import { Component, ErrorInfo, ReactNode, useEffect, useRef } from 'react';
 
 import { AuthProvider } from '@/components/AuthProvider';
 import { BottomTabBar } from '@/components/BottomTabBar';
@@ -15,6 +15,71 @@ import { supabase } from '@/lib/supabase/client';
 import { ScoreBoardTheme } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+if (Platform.OS !== 'web') {
+  LogBox.ignoreLogs(['[expo-notifications] Error reading persisted']);
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
+
+class RootErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[RootErrorBoundary]', error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: ScoreBoardTheme.background,
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 24,
+          }}
+        >
+          <Text style={{ color: ScoreBoardTheme.onSurface, fontSize: 18, fontWeight: '700', marginBottom: 8 }}>
+            Something went wrong
+          </Text>
+          <Text style={{ color: ScoreBoardTheme.textMuted, fontSize: 13, textAlign: 'center', marginBottom: 20 }}>
+            An unexpected error occurred. Tap below to reload the screen.
+          </Text>
+          <TouchableOpacity
+            onPress={() => this.setState({ hasError: false })}
+            style={{
+              backgroundColor: ScoreBoardTheme.onSurface,
+              paddingHorizontal: 20,
+              paddingVertical: 10,
+              borderRadius: 10,
+            }}
+          >
+            <Text style={{ color: ScoreBoardTheme.surfaceContainerLowest, fontWeight: '700' }}>
+              Try Again
+            </Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -81,26 +146,28 @@ export default function RootLayout() {
     pathname?.includes('/scoreboard') || (segments as string[]).includes('scoreboard');
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <LanguageProvider>
-        <AuthProvider>
-          <View style={{ flex: 1, backgroundColor: ScoreBoardTheme.background }}>
-            <View style={{ flex: 1 }}>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen
-                  name="match/[id]/scoreboard"
-                  options={{
-                    headerShown: false,
-                    orientation: "landscape",
-                  }}
-                />
-              </Stack>
+    <RootErrorBoundary>
+      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <LanguageProvider>
+          <AuthProvider>
+            <View style={{ flex: 1, backgroundColor: ScoreBoardTheme.background }}>
+              <View style={{ flex: 1 }}>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen
+                    name="match/[id]/scoreboard"
+                    options={{
+                      headerShown: false,
+                      orientation: "landscape",
+                    }}
+                  />
+                </Stack>
+              </View>
+              {!isScoreboardRoute && <BottomTabBar />}
             </View>
-            {!isScoreboardRoute && <BottomTabBar />}
-          </View>
-        </AuthProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      </ThemeProvider>
+    </RootErrorBoundary>
   );
 }
