@@ -1,4 +1,4 @@
-appId: dev.goncaloforte.scoreboard
+appId: com.skorbrd.scoreboard
 ---
 - launchApp:
     clearState: false
@@ -46,7 +46,7 @@ appId: dev.goncaloforte.scoreboard
 - tapOn:
     id: "tournament-sport-dropdown-trigger"
 - tapOn:
-    id: "sport-select-padel"
+    id: "sport-select-basketball"
 
 - tapOn:
     id: "tournament-format-dropdown-trigger"
@@ -193,15 +193,15 @@ appId: dev.goncaloforte.scoreboard
       id: "match-detail-back-btn"
     timeout: 10000
 
-# 19. CLEANUP MATCH: Navigate back to My Matches list and delete
+# 19. CLEANUP MATCH: Delete match from Match Detail overflow menu
 - tapOn:
-    id: "match-detail-back-btn"
-
+    id: "match-detail-options-btn"
 - extendedWaitUntil:
-    visible: ".*Benfica E2E.*"
+    visible:
+      id: "match-detail-delete-btn"
     timeout: 10000
 - tapOn:
-    id: ".*match-delete-btn.*"
+    id: "match-detail-delete-btn"
 - assertVisible:
     id: "confirm-delete-match-btn"
 - tapOn:

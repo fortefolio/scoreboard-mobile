@@ -577,6 +577,7 @@ export default function MatchDetailScreen() {
                 size="sm"
               />
               <TouchableOpacity
+                testID="match-detail-options-btn"
                 style={styles.navIconBtn}
                 onPress={() => setMenuOpen(true)}
                 activeOpacity={0.75}

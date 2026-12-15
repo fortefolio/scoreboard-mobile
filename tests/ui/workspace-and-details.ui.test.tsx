@@ -154,7 +154,7 @@ describe("Workspace, Umpiring & Detail Screens", () => {
       });
     });
 
-    it("renders @organizer in group header and navigates to Scoreboard on quick action press", async () => {
+    it("renders @organizer in group header and navigates to Match Details on row press", async () => {
       mockUmpiringRows = [
         {
           id: "um-1",
@@ -180,9 +180,8 @@ describe("Workspace, Umpiring & Detail Screens", () => {
       });
 
       expect(screen.getByText("@porto_org")).toBeInTheDocument();
-      const scoreBtn = screen.getByTestId("umpiring-scoreboard-btn-um-1");
-      fireEvent.click(scoreBtn);
-      expect(mockPush).toHaveBeenCalledWith("/match/um-1/scoreboard");
+      fireEvent.click(screen.getByText("Player A"));
+      expect(mockPush).toHaveBeenCalledWith("/match/um-1");
     });
   });
 

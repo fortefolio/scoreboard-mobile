@@ -67,7 +67,7 @@ export function ScoreProgressBreakdown({
         : []),
     ];
 
-    if (allSets.length > 0 && allSets.some((s) => s.games.length > 0)) {
+    if (allSets.length > 0) {
       const allExpanded = allSets.every((s) => expandedSets[s.index] !== false);
       const toggleAll = () => {
         const next: Record<number, boolean> = {};

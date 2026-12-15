@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { TopBar } from "@/components/TopBar";
 import { NotificationListSkeleton } from "@/components/common/Skeleton";
 import { useAuth } from "@/components/AuthProvider";
@@ -53,6 +53,7 @@ export default function NotificationsScreen() {
       return;
     }
 
+    setLoading(true);
     try {
       const { data, error } = await supabase
         .from("notifications")
@@ -105,6 +106,14 @@ export default function NotificationsScreen() {
       setRefreshing(false);
     }
   }, [user]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user) {
+        fetchNotifications();
+      }
+    }, [fetchNotifications, user])
+  );
 
   useEffect(() => {
     fetchNotifications();

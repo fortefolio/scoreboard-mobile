@@ -249,51 +249,6 @@ export default function MyMatchesScreen() {
               <GroupedMatchList
                 matches={paginatedMatches}
                 showOrganizer={false}
-                renderRowActions={(m) => (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    {m.status !== "completed" && (
-                      <TouchableOpacity
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: 7,
-                          backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
-                          borderWidth: 1,
-                          borderColor: ScoreBoardTheme.borderSubtle,
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                        onPress={() => router.push(`/match/${m.id}/scoreboard` as any)}
-                        activeOpacity={0.75}
-                      >
-                        <Ionicons
-                          name="play-outline"
-                          size={14}
-                          color={ScoreBoardTheme.onSurface}
-                        />
-                      </TouchableOpacity>
-                    )}
-                    {user && m.organizer_id === user.id && (
-                      <TouchableOpacity
-                        testID={`match-delete-btn-${m.id}`}
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: 7,
-                          backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
-                          borderWidth: 1,
-                          borderColor: "rgba(244, 63, 94, 0.25)",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                        onPress={() => handleDeleteMatch(m.id)}
-                        activeOpacity={0.75}
-                      >
-                        <Ionicons name="trash-outline" size={14} color="#f43f5e" />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )}
               />
             ) : (
               <MatchCard

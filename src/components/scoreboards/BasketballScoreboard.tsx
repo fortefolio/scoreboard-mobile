@@ -462,7 +462,7 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
   );
 
   return (
-    <View>
+    <View style={{ flex: 1 }}>
       <ScoreboardMainCard
         compactHeader={{
           sportType: matchData.sport_type,

@@ -218,29 +218,6 @@ export default function UmpiringScreen() {
               <GroupedMatchList
                 matches={paginatedMatches}
                 showOrganizer={true}
-                renderRowActions={(m) =>
-                  m.status !== "completed" ? (
-                    <TouchableOpacity
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: 7,
-                        backgroundColor: ScoreBoardTheme.onSurface,
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                      onPress={() => router.push(`/match/${m.id}/scoreboard` as any)}
-                      activeOpacity={0.8}
-                      testID={`umpiring-scoreboard-btn-${m.id}`}
-                    >
-                      <Ionicons
-                        name="play-outline"
-                        size={14}
-                        color={ScoreBoardTheme.surfaceContainerLowest}
-                      />
-                    </TouchableOpacity>
-                  ) : null
-                }
               />
             ) : (
               <View style={styles.itemWrapper}>

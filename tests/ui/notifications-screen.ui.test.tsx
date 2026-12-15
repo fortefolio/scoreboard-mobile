@@ -9,6 +9,9 @@ vi.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => "/notifications",
   useSegments: () => ["(tabs)", "notifications"],
+  useFocusEffect: (cb: any) => {
+    React.useEffect(() => cb(), [cb]);
+  },
 }));
 
 vi.mock("@/components/AuthProvider", () => ({

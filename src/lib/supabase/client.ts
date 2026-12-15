@@ -2,9 +2,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import Constants from "expo-constants";
+import * as Device from "expo-device";
 
 const isDev = typeof __DEV__ !== "undefined" ? __DEV__ : false;
-const isLocalE2E = isDev && process.env.EXPO_PUBLIC_E2E_LOCAL === "true";
+const isLocalE2E = isDev && (process.env.EXPO_PUBLIC_E2E_LOCAL === "true" || (Platform.OS === "ios" && !Device.isDevice));
 const SECURE_STORE_CHUNK_SIZE = 1800;
 const secureStoreOptions: SecureStore.SecureStoreOptions | undefined =
   Platform.OS === "ios" && SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY !== undefined
@@ -113,8 +115,7 @@ const ExpoSecureStoreAdapter = {
   },
 };
 
-import Constants from "expo-constants";
-import * as Device from "expo-device";
+// Storage adapter that persists Supabase auth session using SecureStore on iOS/Android and localStorage on Web
 
 function getSupabaseUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;

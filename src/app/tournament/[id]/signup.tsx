@@ -23,7 +23,8 @@ const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY || "";
 export default function TournamentSignupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { t } = useLanguage();
+  const { locale } = useLanguage();
+  const isPt = locale === "pt";
 
   const [tournament, setTournament] = useState<any | null>(null);
   const [participantCount, setParticipantCount] = useState<number>(0);
@@ -96,7 +97,10 @@ export default function TournamentSignupScreen() {
       setRequiresConfirmation(Boolean(data?.requiresConfirmation));
       setSuccess(true);
     } catch (e: any) {
-      Alert.alert("Erro na Inscrição", e.message || "Ocorreu um erro ao submeter a inscrição.");
+      Alert.alert(
+        isPt ? "Erro na Inscrição" : "Registration Error",
+        e.message || (isPt ? "Ocorreu um erro ao submeter a inscrição." : "An error occurred while submitting registration.")
+      );
     } finally {
       setSubmitting(false);
     }
@@ -104,17 +108,26 @@ export default function TournamentSignupScreen() {
 
   const handleSubmit = async () => {
     if (!teamName.trim() || !contactEmail.trim()) {
-      Alert.alert("Campos Obrigatórios", "Por favor preencha o nome da equipa e o email de contacto.");
+      Alert.alert(
+        isPt ? "Campos Obrigatórios" : "Required Fields",
+        isPt ? "Por favor preencha o nome da equipa e o email de contacto." : "Please enter a team name and contact email."
+      );
       return;
     }
 
     if (tournament?.status !== "pending") {
-      Alert.alert("Inscrições Encerradas", "As inscrições para este torneio já não se encontram abertas.");
+      Alert.alert(
+        isPt ? "Inscrições Encerradas" : "Registration Closed",
+        isPt ? "As inscrições para este torneio já não se encontram abertas." : "Registration for this tournament is no longer open."
+      );
       return;
     }
 
     if (isFull) {
-      Alert.alert("Torneio Completo", "Este torneio atingiu o número máximo de vagas.");
+      Alert.alert(
+        isPt ? "Torneio Completo" : "Tournament Full",
+        isPt ? "Este torneio atingiu o número máximo de vagas." : "This tournament has reached its maximum number of teams."
+      );
       return;
     }
 
@@ -141,17 +154,6 @@ export default function TournamentSignupScreen() {
       {/* Main Global TopBar */}
       <TopBar />
 
-      {/* Top Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={18} color={ScoreBoardTheme.onSurface} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          Inscrição de Equipa
-        </Text>
-        <View style={{ width: 32 }} />
-      </View>
-
       <ScrollView contentContainerStyle={styles.scroll}>
         {success ? (
           <View style={styles.successCard}>
@@ -161,54 +163,66 @@ export default function TournamentSignupScreen() {
               color="#4edea3"
             />
             <Text style={styles.successTitle}>
-              {requiresConfirmation ? "Verifique o seu Email!" : "Inscrição Confirmada!"}
+              {requiresConfirmation
+                ? isPt ? "Verifique o seu Email!" : "Check Your Email!"
+                : isPt ? "Inscrição Confirmada!" : "Registration Confirmed!"}
             </Text>
             <Text style={styles.successSubtitle}>
               {requiresConfirmation
-                ? `Enviámos um link de confirmação para ${contactEmail.trim().toLowerCase()} para concluir a inscrição da equipa `
-                : "A equipa "}
+                ? isPt
+                  ? `Enviámos um link de confirmação para ${contactEmail.trim().toLowerCase()} para concluir a inscrição da equipa `
+                  : `We sent a confirmation link to ${contactEmail.trim().toLowerCase()} to complete registration for `
+                : isPt ? "A equipa " : "Team "}
               <Text style={{ color: "#f8fafc", fontWeight: "700" }}>{teamName}</Text>
               {requiresConfirmation
-                ? ` no ${tournament?.name}.`
-                : ` foi inscrita com sucesso no ${tournament?.name}.`}
+                ? isPt ? ` no ${tournament?.name}.` : ` in ${tournament?.name}.`
+                : isPt ? ` foi inscrita com sucesso no ${tournament?.name}.` : ` has been successfully registered in ${tournament?.name}.`}
             </Text>
             <TouchableOpacity style={styles.backHomeBtn} onPress={() => router.replace(`/tournament/${tournamentId}` as any)}>
-              <Text style={styles.backHomeBtnText}>Ver Torneio</Text>
+              <Text style={styles.backHomeBtnText}>{isPt ? "Ver Torneio" : "View Tournament"}</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <>
-            {/* Tournament Info Banner */}
+            {/* Centered Tournament Header matching Web */}
             <View style={styles.banner}>
-              <Text style={styles.bannerSport}>{tournament?.sport_type?.toUpperCase()}</Text>
+              <Text style={styles.bannerSport}>
+                {(tournament?.sport_type || "").toUpperCase()} {isPt ? "INSCRIÇÃO" : "REGISTRATION"}
+              </Text>
               <Text style={styles.bannerTitle}>{tournament?.name}</Text>
               <View style={styles.slotsRow}>
-                <Ionicons name="people-outline" size={16} color="#94a3b8" />
+                <Ionicons name="people-outline" size={15} color={ScoreBoardTheme.textMuted} />
                 <Text style={styles.slotsText}>
-                  {participantCount} de {maxTeams} vagas preenchidas
+                  {isPt
+                    ? `${participantCount} / ${maxTeams} equipas inscritas`
+                    : `${participantCount} / ${maxTeams} teams registered`}
                 </Text>
               </View>
             </View>
 
-            {/* Core Fields */}
-            <View style={styles.formSection}>
+            {/* Form Card matching Web */}
+            <View style={styles.formCard}>
               <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Nome da Equipa / Atleta *</Text>
+                <Text style={styles.label}>
+                  {isPt ? "Nome da Equipa ou Jogador" : "Team or Player Name"}
+                </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Ex: SL Benfica, Team Alpha"
-                  placeholderTextColor="#64748b"
+                  placeholder={isPt ? "ex: Lisbon Masters" : "e.g. Lisbon Masters"}
+                  placeholderTextColor={ScoreBoardTheme.textMuted}
                   value={teamName}
                   onChangeText={setTeamName}
                 />
               </View>
 
               <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Email de Contacto *</Text>
+                <Text style={styles.label}>
+                  {isPt ? "Email de Contacto" : "Contact Email"}
+                </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="responsavel@exemplo.com"
-                  placeholderTextColor="#64748b"
+                  placeholder="manager@team.com"
+                  placeholderTextColor={ScoreBoardTheme.textMuted}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={contactEmail}
@@ -238,13 +252,18 @@ export default function TournamentSignupScreen() {
                           size={22}
                           color={formResponses[field.id] ? "#4edea3" : "#64748b"}
                         />
-                        <Text style={styles.checkboxLabel}>Concordo / Confirmado</Text>
+                        <Text style={styles.checkboxLabel}>
+                          {isPt ? "Concordo / Confirmado" : "I agree / Confirmed"}
+                        </Text>
                       </TouchableOpacity>
                     ) : (
                       <TextInput
                         style={styles.input}
-                        placeholder={field.placeholder || `Introduza ${field.label.toLowerCase()}`}
-                        placeholderTextColor="#64748b"
+                        placeholder={
+                          field.placeholder ||
+                          (isPt ? `Introduza ${field.label.toLowerCase()}` : `Enter ${field.label.toLowerCase()}`)
+                        }
+                        placeholderTextColor={ScoreBoardTheme.textMuted}
                         value={formResponses[field.id] || ""}
                         onChangeText={(val) =>
                           setFormResponses((prev) => ({ ...prev, [field.id]: val }))
@@ -262,11 +281,16 @@ export default function TournamentSignupScreen() {
                 activeOpacity={0.85}
               >
                 {submitting ? (
-                  <ActivityIndicator color="#ffffff" />
+                  <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
                 ) : (
-                  <Text style={styles.submitBtnText}>
-                    {isFull ? "VAGAS ESGOTADAS" : "SUBMETER INSCRIÇÃO"}
-                  </Text>
+                  <View style={styles.submitBtnInner}>
+                    <Ionicons name="person-add-outline" size={17} color={ScoreBoardTheme.surfaceContainerLowest} />
+                    <Text style={styles.submitBtnText}>
+                      {isFull
+                        ? isPt ? "Vagas Esgotadas" : "Tournament Full"
+                        : isPt ? "Inscrever no Torneio" : "Register for Tournament"}
+                    </Text>
+                  </View>
                 )}
               </TouchableOpacity>
             </View>
@@ -324,53 +348,61 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scroll: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 28,
     paddingBottom: 40,
   },
   banner: {
-    backgroundColor: ScoreBoardTheme.surfaceContainer,
-    borderWidth: 1,
-    borderColor: ScoreBoardTheme.borderSubtle,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 20,
+    alignItems: "center",
+    marginBottom: 24,
   },
   bannerSport: {
     fontSize: 11,
-    fontWeight: "800",
-    color: ScoreBoardTheme.onSurfaceVariant,
-    letterSpacing: 1,
-    marginBottom: 4,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+    letterSpacing: 1.5,
+    marginBottom: 8,
   },
   bannerTitle: {
-    fontSize: 20,
-    fontWeight: "800",
+    fontSize: 24,
+    fontWeight: "700",
     color: ScoreBoardTheme.onSurface,
-    marginBottom: 8,
+    textAlign: "center",
+    marginBottom: 12,
   },
   slotsRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
   slotsText: {
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: "500",
     color: ScoreBoardTheme.onSurfaceVariant,
   },
-  formSection: {
+  formCard: {
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    borderRadius: 16,
+    padding: 20,
     gap: 16,
   },
   fieldGroup: {},
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "500",
     color: ScoreBoardTheme.onSurfaceVariant,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    backgroundColor: ScoreBoardTheme.surfaceDim,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
     borderRadius: 12,
@@ -394,13 +426,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 4,
+  },
+  submitBtnInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   },
   submitBtnText: {
     color: ScoreBoardTheme.surfaceContainerLowest,
     fontSize: 14,
-    fontWeight: "800",
-    letterSpacing: 1,
+    fontWeight: "600",
   },
   successCard: {
     backgroundColor: ScoreBoardTheme.surfaceContainer,

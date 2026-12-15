@@ -55,6 +55,12 @@ vi.mock("@expo/vector-icons", () => ({
   Feather: (props: any) => React.createElement("span", { "data-testid": `icon-${props.name}` }),
 }));
 
+vi.mock("expo", () => ({
+  requireOptionalNativeModule: vi.fn(() => null),
+  requireNativeModule: vi.fn(() => ({})),
+  registerRootComponent: vi.fn(),
+}));
+
 vi.mock("@/lib/supabase/client", () => ({
   supabase: {
     from: () => ({

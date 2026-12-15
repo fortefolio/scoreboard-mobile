@@ -209,7 +209,7 @@ describe("Tournament Management on Mobile — Feature Parity Tests", () => {
       expect(screen.queryByTestId("view-team-btn-part-1")).toBeNull();
       expect(screen.queryByTestId("remove-team-btn-part-1")).toBeNull();
 
-      fireEvent.click(screen.getByTestId("tab-bracket"));
+      expect(screen.queryByTestId("tab-bracket")).toBeNull();
       expect(screen.queryByTestId("organizer-generate-btn")).toBeNull();
     });
 

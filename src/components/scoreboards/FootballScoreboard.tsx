@@ -430,7 +430,7 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
   );
 
   return (
-    <View>
+    <View style={{ flex: 1 }}>
       <ScoreboardMainCard
         compactHeader={{
           sportType: matchData.sport_type,

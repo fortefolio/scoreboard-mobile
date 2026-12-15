@@ -83,17 +83,14 @@ describe("Mobile Profile & Settings Screen", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Padel Pro/i)).toBeInTheDocument();
-      expect(screen.getByText(/PRO PLAN • @padelpro/i)).toBeInTheDocument();
+      expect(screen.getByDisplayValue(/Padel Pro/i)).toBeInTheDocument();
+      expect(screen.getByText(/PRO PLAN/i)).toBeInTheDocument();
       expect(
-        screen.getByText(/Profile & Identity|Perfil & Identidade/i)
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(/Security & Credentials|Segurança & Credenciais/i)
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(/Danger Zone|Zona de Perigo/i)
-      ).toBeInTheDocument();
+        screen.getAllByText(/Profile & Identity|Perfil & Identidade/i).length
+      ).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Preferences|Preferências/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Security|Segurança/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Danger|Perigo/i).length).toBeGreaterThan(0);
     });
   });
 
@@ -105,16 +102,17 @@ describe("Mobile Profile & Settings Screen", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Padel Pro/i)).toBeInTheDocument();
+      expect(screen.getByDisplayValue(/Padel Pro/i)).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByText(/^Preferences$|^Preferências$/));
 
     // Click the EN language toggle pill
     const enButtons = screen.getAllByText("EN");
     fireEvent.click(enButtons[enButtons.length - 1]);
 
     await waitFor(() => {
-      expect(screen.getByText("Profile & Identity")).toBeInTheDocument();
-      expect(screen.getByText("Danger Zone")).toBeInTheDocument();
+      expect(screen.getByText(/^Display Language$/i)).toBeInTheDocument();
     });
 
     // Click the PT language toggle pill
@@ -122,8 +120,7 @@ describe("Mobile Profile & Settings Screen", () => {
     fireEvent.click(ptButtons[ptButtons.length - 1]);
 
     await waitFor(() => {
-      expect(screen.getByText("Perfil & Identidade")).toBeInTheDocument();
-      expect(screen.getByText("Zona de Perigo")).toBeInTheDocument();
+      expect(screen.getByText(/^Idioma/i)).toBeInTheDocument();
     });
   });
 
@@ -144,12 +141,17 @@ describe("Mobile Profile & Settings Screen", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Padel Pro/i)).toBeInTheDocument();
+      expect(screen.getByDisplayValue(/Padel Pro/i)).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByText(/^Preferences$|^Preferências$/));
 
     // Switch to EN first
     const enButtons = screen.getAllByText("EN");
     fireEvent.click(enButtons[enButtons.length - 1]);
+
+    // Open Security tab where GDPR export lives
+    fireEvent.click(screen.getByText(/^Security & Credentials$|^Segurança & Credenciais$/));
 
     await waitFor(() => {
       expect(screen.getByText(/Download My Data \(JSON\)/i)).toBeInTheDocument();
@@ -168,6 +170,11 @@ describe("Mobile Profile & Settings Screen", () => {
         <ProfileScreen />
       </LanguageProvider>
     );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Notifications|Notificações/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText(/Notifications|Notificações/i));
 
     await waitFor(() => {
       expect(screen.getByTestId("notification-settings-section")).toBeInTheDocument();

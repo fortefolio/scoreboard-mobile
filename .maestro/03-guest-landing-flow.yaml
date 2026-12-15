@@ -1,4 +1,4 @@
-appId: dev.goncaloforte.scoreboard
+appId: com.skorbrd.scoreboard
 ---
 - launchApp:
     clearState: true

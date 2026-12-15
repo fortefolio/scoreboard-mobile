@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Animated, StyleSheet, ViewStyle } from "react-native";
 import { ScoreBoardTheme } from "@/constants/theme";
 
@@ -15,7 +15,7 @@ export function SkeletonBox({
   borderRadius = 8,
   style,
 }: SkeletonBoxProps) {
-  const opacity = useRef(new Animated.Value(0.35)).current;
+  const [opacity] = useState(() => new Animated.Value(0.35));
 
   useEffect(() => {
     const anim = Animated.loop(

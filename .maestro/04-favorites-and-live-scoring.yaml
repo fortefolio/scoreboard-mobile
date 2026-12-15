@@ -1,20 +1,21 @@
-appId: dev.goncaloforte.scoreboard
+appId: com.skorbrd.scoreboard
 ---
-- launchApp
-- assertVisible: "SCORE:BOARD"
-
-# Verify guest feed and sport filter pills (alphabetical)
-- assertVisible: "Matches"
-- assertVisible: "Tournaments"
-- assertVisible: ".*Basketball.*"
-
-# Switch to Following/Favorites tab and verify prompt or empty state
-- tapOn: "Following|Favorites"
-- assertVisible:
-    text: "Favorites|Following|Favoritos|Sign In"
-
-# Switch back to Matches and open first match overview if present
-- tapOn: "Matches"
+- launchApp:
+    clearState: true
 - tapOn:
-    index: 0
+    text: "Cancel"
+    optional: true
+- extendedWaitUntil:
+    visible: "SCORE:BOARD"
+    timeout: 30000
+
+# Verify guest landing hero & live matches preview
+- assertVisible: "Get Started"
+- assertVisible: "Watch Live Feeds"
+- assertVisible: "LIVE & RECENT MATCHES"
+- tapOn: "Watch Live Feeds"
+
+# Open first seeded match overview if present
+- tapOn:
+    text: ".*Carlos Alcaraz.*|.*Lisbon Lions.*"
     optional: true

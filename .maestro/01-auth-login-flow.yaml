@@ -1,4 +1,4 @@
-appId: dev.goncaloforte.scoreboard
+appId: com.skorbrd.scoreboard
 ---
 - launchApp:
     clearState: false
@@ -33,10 +33,14 @@ appId: dev.goncaloforte.scoreboard
     visible:
       id: "topbar-avatar-btn"
     timeout: 10000
+- waitForAnimationToEnd
 - tapOn:
     id: "topbar-avatar-btn"
-- assertVisible:
-    id: "menu-settings-btn"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: "menu-settings-btn"
+    timeout: 10000
 - assertVisible:
     id: "menu-my-matches-btn"
 - assertVisible:

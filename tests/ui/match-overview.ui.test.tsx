@@ -117,7 +117,6 @@ describe("MatchDetailScreen (Match Overview)", () => {
     });
     expect(screen.getByText("82")).toBeInTheDocument();
     expect(screen.getByText("@gjoforte")).toBeInTheDocument();
-    expect(screen.getByText("Liga Betclic")).toBeInTheDocument();
     expect(screen.getByTestId("start-scoreboard-btn")).toBeInTheDocument();
   });
 

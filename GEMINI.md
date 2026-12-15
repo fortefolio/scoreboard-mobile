@@ -266,3 +266,9 @@ Keep this list updated whenever routes or shared UI components are added or remo
 ## Zero-Downtime & Breaking Changes (Expand-and-Contract)
 - Mobile clients update asynchronously (App Store / Play Store review + delayed user updates). Never assume all users are on the latest binary.
 - When shipping breaking backend/API/Realtime changes, follow Expand-and-Contract: keep legacy backend contracts working while rolling out Mobile (`EAS Update` for JS-only changes on the same `runtimeVersion`, or a store build + `min_supported_version` gate for native/contract breaks), and only clean up legacy backend code after old mobile versions are retired (see `../scoreboard-backend/docs/04-zero-downtime-deployments.md`).
+
+## Cross-Platform Parity Verification (Mobile ↔ Web)
+- **Every feature or UI/behavior fix in `scoreboard-mobile` must be checked against `../scoreboard-web`** (`390×844` mobile viewport) so Mobile and Web stay in feature and visual parity.
+- Before finishing a feature or fix:
+  1. Inspect/mirror the corresponding route in `../scoreboard-web/app/` (or log any intentional platform difference in `../docs/WEB_MOBILE_DEVIANCE_MAP.md`).
+  2. Run `../scripts/run-parity.sh` (or the relevant `.maestro/parity/*.yaml` + `../scoreboard-web/tests/e2e/parity-*.spec.ts --project=mobile-chromium` flows) and visually verify the paired screenshots in `../screenshots/parity/`.

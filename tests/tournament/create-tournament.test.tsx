@@ -235,11 +235,10 @@ describe("Mobile Tournament Creation — Feature Parity Tests", () => {
 
       fireEvent.click(screen.getByTestId("header-create-tournament-btn"));
 
-      expect(Alert.alert).toHaveBeenCalledWith(
-        expect.stringMatching(/Plano PRO Necessário|PRO Plan Required/i),
-        expect.stringMatching(/exclusiv/i),
-        expect.any(Array)
-      );
+      expect(screen.queryByTestId("tournament-name-input")).toBeNull();
+      await waitFor(() => {
+        expect(screen.getByText(/Unlock full tournament brackets|Desbloqueia quadros de eliminação/i)).toBeTruthy();
+      });
     });
 
     it("opens CreateTournamentModal when PRO organizer clicks create button", async () => {
