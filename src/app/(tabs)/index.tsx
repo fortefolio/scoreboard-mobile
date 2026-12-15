@@ -125,7 +125,7 @@ export default function MatchesFeedScreen() {
     try {
       let query = supabase
         .from("matches")
-        .select("id, tournament_id, organizer_id, umpire_id, sport_type, status, participants, scores, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, tournaments(name), organizer:users!organizer_id(username)");
+        .select("id, tournament_id, organizer_id, umpire_id, sport_type, status, participants, scores, round_number, match_order, bracket_type, group_label, court, scheduled_at, location_city, location_country, created_at, tournaments(name, location_city, location_country), organizer:users!organizer_id(username)");
 
       if (user && !isSearchingMatches) {
         const { startIso, endIso } = getDayUtcBounds(selectedDay);
@@ -141,7 +141,7 @@ export default function MatchesFeedScreen() {
       } else {
         const fallbackRes = await supabase
           .from("matches")
-          .select("id, tournament_id, organizer_id, umpire_id, sport_type, status, participants, scores, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, tournaments(name), organizer:users!organizer_id(username)")
+          .select("id, tournament_id, organizer_id, umpire_id, sport_type, status, participants, scores, round_number, match_order, bracket_type, group_label, court, scheduled_at, location_city, location_country, created_at, tournaments(name, location_city, location_country), organizer:users!organizer_id(username)")
           .order("created_at", { ascending: false })
           .limit(100);
         if (fallbackRes.data) setMatches(fallbackRes.data);
@@ -280,7 +280,16 @@ export default function MatchesFeedScreen() {
         const p2 = m.participants?.[1]?.name?.toLowerCase() || "";
         const tName = m.tournaments?.name?.toLowerCase() || "";
         const court = m.court?.toLowerCase() || "";
-        if (!p1.includes(q) && !p2.includes(q) && !tName.includes(q) && !court.includes(q)) {
+        const city = (m.location_city || m.tournaments?.location_city || "").toLowerCase();
+        const country = (m.location_country || m.tournaments?.location_country || "").toLowerCase();
+        if (
+          !p1.includes(q) &&
+          !p2.includes(q) &&
+          !tName.includes(q) &&
+          !court.includes(q) &&
+          !city.includes(q) &&
+          !country.includes(q)
+        ) {
           return false;
         }
       }
