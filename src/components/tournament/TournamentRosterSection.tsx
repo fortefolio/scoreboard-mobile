@@ -100,7 +100,7 @@ export function TournamentRosterSection({
       if (!pData) {
         const { data: publicData, error: partError } = await supabase
           .from("tournament_participants")
-          .select("id, tournament_id, name, seed, created_at")
+          .select("id, tournament_id, name, seed, checked_in, checked_in_at, created_at")
           .eq("tournament_id", tournamentId)
           .order("seed", { ascending: true, nullsFirst: false });
 
@@ -303,6 +303,50 @@ export function TournamentRosterSection({
     }
   };
 
+  const shuffleParticipantSeeds = async () => {
+    if (participants.length < 2) return;
+    const shuffled = [...participants];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const reindexed = shuffled.map((p, i) => ({ ...p, seed: i + 1 }));
+    setParticipants(reindexed);
+
+    try {
+      await Promise.all(
+        reindexed.map((p) =>
+          supabase.from("tournament_participants").update({ seed: p.seed }).eq("id", p.id)
+        )
+      );
+      onTeamsChanged?.();
+    } catch {
+      await fetchTeams();
+    }
+  };
+
+  const toggleParticipantCheckIn = async (item: any) => {
+    const nextCheckedIn = !Boolean(item.checked_in);
+    const nextCheckedInAt = nextCheckedIn ? new Date().toISOString() : null;
+    setParticipants((prev) =>
+      prev.map((p) =>
+        p.id === item.id
+          ? { ...p, checked_in: nextCheckedIn, checked_in_at: nextCheckedInAt }
+          : p
+      )
+    );
+
+    const { error } = await supabase
+      .from("tournament_participants")
+      .update({ checked_in: nextCheckedIn, checked_in_at: nextCheckedInAt })
+      .eq("id", item.id);
+
+    if (error) {
+      Alert.alert(isPt ? "Erro" : "Error", error.message);
+      await fetchTeams();
+    }
+  };
+
   const renderTeamRow = (item: any, index: number) => (
     <View
       key={item.id}
@@ -330,6 +374,24 @@ export function TournamentRosterSection({
 
       {isOrganizer && (
         <View style={styles.rowRightActions}>
+          <TouchableOpacity
+            onPress={() => toggleParticipantCheckIn(item)}
+            style={[
+              styles.eyeBtn,
+              item.checked_in && {
+                borderColor: "rgba(16, 185, 129, 0.45)",
+                backgroundColor: "rgba(16, 185, 129, 0.14)",
+              },
+            ]}
+            testID={`checkin-btn-${item.id}`}
+            activeOpacity={0.75}
+          >
+            <Ionicons
+              name={item.checked_in ? "checkmark-circle" : "ellipse-outline"}
+              size={15}
+              color={item.checked_in ? "#34d399" : ScoreBoardTheme.textMuted}
+            />
+          </TouchableOpacity>
           {tournament?.status === "pending" && (
             <>
               <TouchableOpacity
@@ -463,6 +525,25 @@ export function TournamentRosterSection({
             </TouchableOpacity>
           )}
 
+          {isOrganizer && participants.length > 0 && (
+            <View
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+                backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+                borderWidth: 1,
+                borderColor: ScoreBoardTheme.borderSubtle,
+              }}
+            >
+              <Text style={{ color: "#34d399", fontSize: 11, fontWeight: "600" }}>
+                {isPt
+                  ? `Check-in ${participants.filter((p) => p.checked_in).length}/${participants.length}`
+                  : `Checked in ${participants.filter((p) => p.checked_in).length}/${participants.length}`}
+              </Text>
+            </View>
+          )}
+
           {isOrganizer && (
             <TouchableOpacity
               style={styles.menuBtn}
@@ -514,6 +595,26 @@ export function TournamentRosterSection({
                 />
                 <Text style={styles.menuItemText}>
                   {isPt ? "Importar CSV" : "Import CSV"}
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            {tournament?.status === "pending" && participants.length > 1 && (
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => {
+                  setMenuVisible(false);
+                  shuffleParticipantSeeds();
+                }}
+                testID="roster-shuffle-seeds-btn"
+              >
+                <Ionicons
+                  name="shuffle-outline"
+                  size={16}
+                  color={ScoreBoardTheme.textMuted}
+                />
+                <Text style={styles.menuItemText}>
+                  {isPt ? "Baralhar Cabeças de Série" : "Shuffle Seeds"}
                 </Text>
               </TouchableOpacity>
             )}
