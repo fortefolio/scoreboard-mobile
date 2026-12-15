@@ -21,6 +21,8 @@ import { ScoreBoardTheme } from "@/constants/theme";
 import { supabase } from "@/lib/supabase/client";
 import { DropdownSelect } from "@/components/common/DropdownSelect";
 import { FeedbackModal } from "@/components/common/FeedbackModal";
+import { SavedTeamsModal } from "@/components/rosters/SavedTeamsModal";
+import { buildMatchParticipantFromSavedTeam, type SavedTeam } from "@/lib/rosters/savedTeams";
 
 export interface CreateMatchModalProps {
   visible: boolean;
@@ -44,8 +46,13 @@ export function CreateMatchModal({
 
   const [team1, setTeam1] = useState("");
   const [team2, setTeam2] = useState("");
+  const [savedTeam1, setSavedTeam1] = useState<SavedTeam | null>(null);
+  const [savedTeam2, setSavedTeam2] = useState<SavedTeam | null>(null);
+  const [savedPickerTarget, setSavedPickerTarget] = useState<1 | 2 | null>(null);
   const [sport, setSport] = useState<string>(SUPPORTED_SPORTS[0].value);
   const [matchDate, setMatchDate] = useState("");
+  const [locationCity, setLocationCity] = useState("");
+  const [locationCountry, setLocationCountry] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedbackModalVisible, setFeedbackModalVisible] = useState(false);
   const [createdMatchId, setCreatedMatchId] = useState<string | null>(null);
@@ -53,8 +60,13 @@ export function CreateMatchModal({
   const resetForm = () => {
     setTeam1("");
     setTeam2("");
+    setSavedTeam1(null);
+    setSavedTeam2(null);
+    setSavedPickerTarget(null);
     setSport(SUPPORTED_SPORTS[0].value);
     setMatchDate("");
+    setLocationCity("");
+    setLocationCountry("");
     setSubmitting(false);
   };
 
@@ -110,10 +122,15 @@ export function CreateMatchModal({
         .insert({
           organizer_id: userId,
           sport_type: sport,
-          participants: [{ name: trimmedTeam1 }, { name: trimmedTeam2 }],
+          participants: [
+            buildMatchParticipantFromSavedTeam(trimmedTeam1, savedTeam1),
+            buildMatchParticipantFromSavedTeam(trimmedTeam2, savedTeam2),
+          ],
           tournament_id: null,
           status: "scheduled",
           scheduled_at: finalDate,
+          location_city: locationCity.trim() || null,
+          location_country: locationCountry.trim() || null,
         })
         .select()
         .single();
@@ -193,13 +210,25 @@ export function CreateMatchModal({
                     placeholder={isPt ? "Ex: Equipa Alfa" : "e.g., Team Alpha"}
                     placeholderTextColor="#64748b"
                     value={team1}
-                    onChangeText={setTeam1}
+                    onChangeText={(v) => {
+                      setTeam1(v);
+                      if (savedTeam1) setSavedTeam1(null);
+                    }}
                     autoFocus={true}
                     editable={!submitting}
                     returnKeyType="done"
                     onSubmitEditing={Keyboard.dismiss}
                     testID="match-team1-input"
                   />
+                  <TouchableOpacity
+                    onPress={() => setSavedPickerTarget(1)}
+                    disabled={submitting}
+                    style={{ marginTop: 4 }}
+                  >
+                    <Text style={{ color: "#94a3b8", fontSize: 11, fontWeight: "600" }}>
+                      {isPt ? "Usar equipa guardada" : "Pick saved team"}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
 
                 <View style={[styles.fieldGroup, { flex: 1 }]}>
@@ -211,12 +240,24 @@ export function CreateMatchModal({
                     placeholder={isPt ? "Ex: Equipa Beta" : "e.g., Team Beta"}
                     placeholderTextColor="#64748b"
                     value={team2}
-                    onChangeText={setTeam2}
+                    onChangeText={(v) => {
+                      setTeam2(v);
+                      if (savedTeam2) setSavedTeam2(null);
+                    }}
                     editable={!submitting}
                     returnKeyType="done"
                     onSubmitEditing={Keyboard.dismiss}
                     testID="match-team2-input"
                   />
+                  <TouchableOpacity
+                    onPress={() => setSavedPickerTarget(2)}
+                    disabled={submitting}
+                    style={{ marginTop: 4 }}
+                  >
+                    <Text style={{ color: "#94a3b8", fontSize: 11, fontWeight: "600" }}>
+                      {isPt ? "Usar equipa guardada" : "Pick saved team"}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -254,6 +295,37 @@ export function CreateMatchModal({
                   ? "Se deixar em branco, o jogo será agendado para o momento atual."
                   : "If left blank, match will be scheduled for the current moment."}
               </Text>
+            </View>
+
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+              <View style={[styles.fieldGroup, { flex: 1 }]}>
+                <Text style={styles.label}>
+                  {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                  placeholderTextColor="#64748b"
+                  value={locationCity}
+                  onChangeText={setLocationCity}
+                  editable={!submitting}
+                  maxLength={80}
+                />
+              </View>
+              <View style={[styles.fieldGroup, { flex: 1 }]}>
+                <Text style={styles.label}>
+                  {isPt ? "País (Opcional)" : "Country (Optional)"}
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                  placeholderTextColor="#64748b"
+                  value={locationCountry}
+                  onChangeText={setLocationCountry}
+                  editable={!submitting}
+                  maxLength={80}
+                />
+              </View>
             </View>
           </ScrollView>
 
@@ -295,6 +367,22 @@ export function CreateMatchModal({
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      <SavedTeamsModal
+        visible={savedPickerTarget !== null}
+        onClose={() => setSavedPickerTarget(null)}
+        userId={userId}
+        locale={locale}
+        onSelectTeam={(picked) => {
+          if (savedPickerTarget === 1) {
+            setSavedTeam1(picked);
+            setTeam1(picked.name);
+          } else if (savedPickerTarget === 2) {
+            setSavedTeam2(picked);
+            setTeam2(picked.name);
+          }
+        }}
+      />
 
       <FeedbackModal
         inline
