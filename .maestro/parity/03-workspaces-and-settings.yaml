@@ -1,0 +1,117 @@
+appId: com.skorbrd.scoreboard
+---
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Cancel"
+    optional: true
+
+# Sign in as parity-org@scoreboard.local
+- extendedWaitUntil:
+    visible:
+      text: "SCORE:BOARD"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "topbar-signin-btn"
+    timeout: 15000
+- tapOn:
+    id: "topbar-signin-btn"
+    retryTapIfNoChange: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: "auth-email-input"
+    commands:
+      - tapOn:
+          id: "topbar-signin-btn"
+          retryTapIfNoChange: true
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: "auth-email-input"
+    timeout: 15000
+- tapOn:
+    id: "auth-email-input"
+- inputText: "parity-org@scoreboard.local"
+- tapOn:
+    id: "auth-password-input"
+- inputText: "ParityTest123!"
+- tapOn: "SCORE:BOARD"
+- tapOn:
+    id: "auth-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "topbar-avatar-btn"
+    timeout: 15000
+
+# 01. My Matches
+- openLink: "scoreboard://my-matches"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Carlos Alcaraz.*"
+    timeout: 15000
+- takeScreenshot: "01-my-matches"
+
+# 02. My Tournaments
+- tapOn:
+    id: "workspace-tab-my-tournaments"
+- extendedWaitUntil:
+    visible:
+      text: ".*Parity Open 2026.*"
+    timeout: 15000
+- takeScreenshot: "02-my-tournaments"
+
+# 03. Umpire Matches
+- tapOn:
+    id: "workspace-tab-umpiring"
+- extendedWaitUntil:
+    visible:
+      text: ".*Casper Ruud.*"
+    timeout: 15000
+- takeScreenshot: "03-umpire-matches"
+
+# 04. Notifications
+- openLink: "scoreboard://notifications"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Umpire Appointment Accepted.*"
+    timeout: 15000
+- takeScreenshot: "04-notifications"
+
+# 05. Settings / Profile
+- openLink: "scoreboard://settings"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*parity-org@scoreboard\\.local.*"
+    timeout: 15000
+- takeScreenshot: "05-settings"
+
+# 06. Active Tournament Bracket
+- openLink: "scoreboard://tournament/20000000-0000-0000-0000-000000000002"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "tab-bracket"
+    timeout: 15000
+- tapOn:
+    id: "tab-bracket"
+- extendedWaitUntil:
+    visible:
+      text: ".*Parity Masters Bracket.*"
+    timeout: 15000
+- takeScreenshot: "06-tournament-bracket"

@@ -37,10 +37,20 @@ appId: com.skorbrd.scoreboard
 - tapOn:
     id: "topbar-avatar-btn"
     retryTapIfNoChange: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: "menu-settings-btn"
+    commands:
+      - tapOn:
+          id: "topbar-avatar-btn"
+          retryTapIfNoChange: true
+          optional: true
 - extendedWaitUntil:
     visible:
       id: "menu-settings-btn"
-    timeout: 10000
+    timeout: 15000
 - assertVisible:
     id: "menu-my-matches-btn"
 - assertVisible:

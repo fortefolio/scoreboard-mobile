@@ -1,0 +1,71 @@
+appId: com.skorbrd.scoreboard
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Cancel"
+    optional: true
+
+# 01. Guest Landing
+- extendedWaitUntil:
+    visible:
+      text: "SCORE:BOARD"
+    timeout: 30000
+- takeScreenshot: "01-guest-landing"
+
+# 02. Terms & Conditions
+- scrollUntilVisible:
+    element:
+      id: "guest-terms-link"
+    direction: DOWN
+- tapOn:
+    point: "92%,93%"
+    optional: true
+- tapOn:
+    text: "Terms & Privacy"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: "terms-back-btn"
+    timeout: 15000
+- takeScreenshot: "02-terms"
+- tapOn:
+    id: "terms-back-btn"
+
+# 03. Seeded Tennis Match Detail
+- openLink: "scoreboard://match/10000000-0000-0000-0000-000000000001"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Carlos Alcaraz.*"
+    timeout: 15000
+- takeScreenshot: "03-match-detail-tennis"
+
+# 04. Match Detail - Rules tab
+- tapOn:
+    text: ".*Match Rules.*"
+- takeScreenshot: "04-match-detail-rules"
+
+# 05. Seeded Tournament Detail
+- openLink: "scoreboard://tournament/20000000-0000-0000-0000-000000000001"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Parity Open 2026.*"
+    timeout: 15000
+- takeScreenshot: "05-tournament-detail"
+
+# 06. Seeded Tournament Signup
+- openLink: "scoreboard://tournament/20000000-0000-0000-0000-000000000001/signup"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Parity Open 2026.*"
+    timeout: 15000
+- takeScreenshot: "06-tournament-signup"

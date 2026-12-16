@@ -1,0 +1,107 @@
+appId: com.skorbrd.scoreboard
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Cancel"
+    optional: true
+
+# Sign in as parity-org@scoreboard.local
+- extendedWaitUntil:
+    visible:
+      text: "SCORE:BOARD"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "topbar-signin-btn"
+    timeout: 15000
+- tapOn:
+    id: "topbar-signin-btn"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: "auth-email-input"
+    timeout: 15000
+- tapOn:
+    id: "auth-email-input"
+- inputText: "parity-org@scoreboard.local"
+- tapOn:
+    id: "auth-password-input"
+- inputText: "ParityTest123!"
+- tapOn: "SCORE:BOARD"
+- tapOn:
+    id: "auth-submit-btn"
+- extendedWaitUntil:
+    visible:
+      id: "topbar-avatar-btn"
+    timeout: 15000
+
+# 01. Tennis Scoreboard
+- openLink: "scoreboard://match/10000000-0000-0000-0000-000000000001/scoreboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Carlos Alcaraz.*"
+    timeout: 15000
+- takeScreenshot: "01-scoreboard-tennis"
+
+# 02. Basketball Scoreboard
+- openLink: "scoreboard://match/10000000-0000-0000-0000-000000000002/scoreboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Lisbon Lions.*"
+    timeout: 15000
+- takeScreenshot: "02-scoreboard-basketball"
+
+# 03. Football Scoreboard
+- openLink: "scoreboard://match/10000000-0000-0000-0000-000000000003/scoreboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*FC Benfica.*"
+    timeout: 15000
+- takeScreenshot: "03-scoreboard-football"
+
+# 04. Volleyball Scoreboard
+- openLink: "scoreboard://match/10000000-0000-0000-0000-000000000007/scoreboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*SL Benfica.*"
+    timeout: 15000
+- takeScreenshot: "04-scoreboard-volleyball"
+
+# 05. Padel Scoreboard
+- openLink: "scoreboard://match/10000000-0000-0000-0000-000000000005/scoreboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Coello.*"
+    timeout: 15000
+- takeScreenshot: "05-scoreboard-padel"
+
+# 06. Beach Volleyball Scoreboard
+- openLink: "scoreboard://match/10000000-0000-0000-0000-000000000006/scoreboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*Ahman.*"
+    timeout: 15000
+- takeScreenshot: "06-scoreboard-beach-volleyball"
+- tapOn:
+    id: "scoreboard-back-btn"
+    optional: true
+- stopApp
