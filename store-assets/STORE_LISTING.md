@@ -25,8 +25,8 @@ Shared source of truth for **Apple App Store Connect** and **Google Play Console
 ---
 
 ## Google Play Specific
-- **Short Description (72/80 chars):**
-  `Score 10 sports live, run tournament brackets & sync fans in real time.`
+- **Short Description (78/80 chars):**
+  `Live scoreboards, tournament brackets, real-time match updates & OBS overlays.`
 
 ---
 
