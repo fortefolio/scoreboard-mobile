@@ -13,7 +13,15 @@ export interface MatchGroup {
   tournamentName: string | null;
   sportType: string;
   organizerUsername: string | null;
+  locationText: string | null;
   matches: any[];
+}
+
+function formatLocation(m: any): string | null {
+  const city = m.location_city || m.tournaments?.location_city || "";
+  const country = m.location_country || m.tournaments?.location_country || "";
+  const loc = [city, country].filter(Boolean).join(", ");
+  return loc || null;
 }
 
 export function groupMatchesByTournament(matches: any[]): MatchGroup[] {
@@ -32,6 +40,7 @@ export function groupMatchesByTournament(matches: any[]): MatchGroup[] {
         tournamentName: match.tournaments?.name || null,
         sportType: match.sport_type || "Tennis",
         organizerUsername: match.organizer?.username || null,
+        locationText: formatLocation(match),
         matches: [match],
       });
     }
@@ -104,9 +113,14 @@ export function GroupedMatchList({
                       {group.tournamentName ||
                         (isPt ? "Torneio" : "Tournament")}
                     </Text>
-                    {showOrganizer && group.organizerUsername && (
+                    {((showOrganizer && group.organizerUsername) || group.locationText) && (
                       <Text style={styles.organizerText} numberOfLines={1}>
-                        @{group.organizerUsername}
+                        {[
+                          showOrganizer && group.organizerUsername ? `@${group.organizerUsername}` : null,
+                          group.locationText,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </Text>
                     )}
                   </TouchableOpacity>
@@ -154,6 +168,7 @@ export function GroupedMatchList({
                     <MatchListItem
                       match={match}
                       inGroup
+                      showMeta={!group.tournamentId}
                       onAuthRequired={onAuthRequired}
                       rightActions={renderRowActions?.(match)}
                     />

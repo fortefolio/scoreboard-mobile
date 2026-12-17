@@ -88,8 +88,8 @@ function MatchAtmosphereBackgroundComponent({
           StyleSheet.absoluteFill,
           {
             backgroundColor: isUmpire
-              ? "rgba(11, 13, 20, 0.90)"
-              : "rgba(11, 13, 20, 0.85)",
+              ? "rgba(11, 13, 20, 0.78)"
+              : "rgba(11, 13, 20, 0.74)",
           },
         ]}
       />

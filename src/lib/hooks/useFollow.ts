@@ -8,6 +8,8 @@ interface FollowStoreState {
   userId: string | null;
   followedMatchIds: Set<string>;
   followedTournamentIds: Set<string>;
+  mutedMatchIds: Set<string>;
+  mutedTournamentIds: Set<string>;
   loading: boolean;
   updatingIds: Set<string>;
 }
@@ -16,6 +18,8 @@ let storeState: FollowStoreState = {
   userId: null,
   followedMatchIds: new Set(),
   followedTournamentIds: new Set(),
+  mutedMatchIds: new Set(),
+  mutedTournamentIds: new Set(),
   loading: true,
   updatingIds: new Set(),
 };
@@ -34,6 +38,8 @@ async function fetchFollowsForUser(userId: string | null) {
       userId: null,
       followedMatchIds: new Set(),
       followedTournamentIds: new Set(),
+      mutedMatchIds: new Set(),
+      mutedTournamentIds: new Set(),
       loading: false,
     }));
     return;
@@ -44,7 +50,7 @@ async function fetchFollowsForUser(userId: string | null) {
   try {
     const { data, error } = await supabase
       .from("follows")
-      .select("entity_id, entity_type")
+      .select("entity_id, entity_type, notifications_muted")
       .eq("user_id", userId);
 
     if (error) {
@@ -55,12 +61,16 @@ async function fetchFollowsForUser(userId: string | null) {
 
     const matchIds = new Set<string>();
     const tournamentIds = new Set<string>();
+    const mutedMatches = new Set<string>();
+    const mutedTournaments = new Set<string>();
 
-    (data || []).forEach((item: { entity_id: string; entity_type: string }) => {
+    (data || []).forEach((item: { entity_id: string; entity_type: string; notifications_muted?: boolean }) => {
       if (item.entity_type === "match") {
         matchIds.add(item.entity_id);
+        if (item.notifications_muted) mutedMatches.add(item.entity_id);
       } else if (item.entity_type === "tournament" || item.entity_type === "competition") {
         tournamentIds.add(item.entity_id);
+        if (item.notifications_muted) mutedTournaments.add(item.entity_id);
       }
     });
 
@@ -69,6 +79,8 @@ async function fetchFollowsForUser(userId: string | null) {
       userId,
       followedMatchIds: matchIds,
       followedTournamentIds: tournamentIds,
+      mutedMatchIds: mutedMatches,
+      mutedTournamentIds: mutedTournaments,
       loading: false,
     }));
   } catch (err) {
@@ -183,13 +195,80 @@ export function useFollow() {
     [user]
   );
 
+  const isMuted = useCallback(
+    (entityId: string, entityType: "match" | "tournament"): boolean => {
+      if (entityType === "match") {
+        return state.mutedMatchIds.has(entityId);
+      }
+      return state.mutedTournamentIds.has(entityId);
+    },
+    [state.mutedMatchIds, state.mutedTournamentIds]
+  );
+
+  const toggleMute = useCallback(
+    async (entityId: string, entityType: "match" | "tournament"): Promise<boolean> => {
+      if (!user) return false;
+
+      const currentlyMuted =
+        entityType === "match"
+          ? storeState.mutedMatchIds.has(entityId)
+          : storeState.mutedTournamentIds.has(entityId);
+      const nextMuted = !currentlyMuted;
+
+      setStoreState((prev) => {
+        if (entityType === "match") {
+          const next = new Set(prev.mutedMatchIds);
+          if (nextMuted) next.add(entityId);
+          else next.delete(entityId);
+          return { ...prev, mutedMatchIds: next };
+        }
+        const next = new Set(prev.mutedTournamentIds);
+        if (nextMuted) next.add(entityId);
+        else next.delete(entityId);
+        return { ...prev, mutedTournamentIds: next };
+      });
+
+      try {
+        const entityTypes = entityType === "tournament" ? ["tournament", "competition"] : ["match"];
+        const { error } = await supabase
+          .from("follows")
+          .update({ notifications_muted: nextMuted })
+          .eq("user_id", user.id)
+          .eq("entity_id", entityId)
+          .in("entity_type", entityTypes);
+        if (error) throw error;
+        return nextMuted;
+      } catch (err) {
+        console.warn("Failed to toggle follow mute:", err);
+        setStoreState((prev) => {
+          if (entityType === "match") {
+            const next = new Set(prev.mutedMatchIds);
+            if (currentlyMuted) next.add(entityId);
+            else next.delete(entityId);
+            return { ...prev, mutedMatchIds: next };
+          }
+          const next = new Set(prev.mutedTournamentIds);
+          if (currentlyMuted) next.add(entityId);
+          else next.delete(entityId);
+          return { ...prev, mutedTournamentIds: next };
+        });
+        return currentlyMuted;
+      }
+    },
+    [user]
+  );
+
   return {
     followedMatchIds: state.followedMatchIds,
     followedTournamentIds: state.followedTournamentIds,
+    mutedMatchIds: state.mutedMatchIds,
+    mutedTournamentIds: state.mutedTournamentIds,
     loading: state.loading,
     updatingIds: state.updatingIds,
     isFollowing,
     toggleFollow,
+    isMuted,
+    toggleMute,
     refetchFollows,
   };
 }

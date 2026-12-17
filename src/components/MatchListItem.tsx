@@ -14,6 +14,7 @@ export interface MatchListItemProps {
   inGroup?: boolean;
   rightActions?: React.ReactNode;
   showFavorite?: boolean;
+  showMeta?: boolean;
 }
 
 export function MatchListItem({
@@ -22,6 +23,7 @@ export function MatchListItem({
   inGroup = false,
   rightActions,
   showFavorite = true,
+  showMeta = true,
 }: MatchListItemProps) {
   const { t, locale } = useTranslation();
   const router = useRouter();
@@ -56,6 +58,15 @@ export function MatchListItem({
     formatTeamOrPlayerName(match.participants?.[1]?.name) ||
     t("common.teamDefault", { num: "B" });
 
+  const city = match.location_city || match.tournaments?.location_city || "";
+  const country = match.location_country || match.tournaments?.location_country || "";
+  const locationText = [city, country].filter(Boolean).join(", ");
+  const organizerUsername = match.organizer?.username || null;
+  const metaParts = [
+    organizerUsername ? `@${organizerUsername}` : null,
+    locationText || null,
+  ].filter(Boolean);
+
   const isLive = match.status === "live" || match.status === "ongoing";
   const isScheduled = match.status === "scheduled" || match.status === "upcoming";
   const isFinished = match.status === "completed" || match.status === "finished";
@@ -64,6 +75,27 @@ export function MatchListItem({
 
   const score0 = isScheduled ? "-" : getMainScore(0);
   const score1 = isScheduled ? "-" : getMainScore(1);
+
+  const isSetSport = match.sport_type !== "Football" && match.sport_type !== "Futsal" && match.sport_type !== "Basketball";
+  const setEntries: Array<{ s0: number; s1: number; isCurrent?: boolean }> =
+    !isScheduled && isSetSport && Array.isArray(rawSetData)
+      ? rawSetData
+          .filter((s: any) => s && typeof s === "object")
+          .map((s: any) => ({
+            s0: Number(s.team1 ?? s.home ?? 0),
+            s1: Number(s.team2 ?? s.away ?? 0),
+          }))
+      : [];
+  if (!isScheduled && isSetSport && isLive) {
+    const cur = match.scores?.tennis?.games ?? match.scores?.games ?? match.scores?.current;
+    if (cur && typeof cur === "object") {
+      const c0 = Number(Array.isArray(cur) ? cur[0] ?? 0 : cur.home ?? cur.team1 ?? 0);
+      const c1 = Number(Array.isArray(cur) ? cur[1] ?? 0 : cur.away ?? cur.team2 ?? 0);
+      if (c0 > 0 || c1 > 0) {
+        setEntries.push({ s0: c0, s1: c1, isCurrent: true });
+      }
+    }
+  }
 
   const statusText = isLive
     ? t("status.live") || (locale === "pt" ? "Direto" : "Live")
@@ -81,75 +113,124 @@ export function MatchListItem({
       onPress={() => router.push(`/match/${match.id}` as any)}
       activeOpacity={0.75}
     >
-      {/* Sport Icon (with optional Favorite Badge) */}
-      {showFavorite ? (
-        <SportFavoriteButton
-          entityId={match.id}
-          entityType="match"
-          sport={match.sport_type}
-          size="sm"
-          onAuthRequired={onAuthRequired}
-        />
-      ) : (
-        <View style={styles.plainSportBox}>
-          <SportIcon
-            sport={match.sport_type}
-            size={22}
-            color={ScoreBoardTheme.onSurface}
-          />
-        </View>
-      )}
-
-      {/* Teams, Status & Vertically Aligned Scores */}
-      <View style={styles.contentCol}>
-        <View style={styles.teamRow}>
-          <Text style={styles.teamName} numberOfLines={1}>
-            {name0}
-          </Text>
-        </View>
-        <View style={styles.teamRow}>
-          <Text style={styles.teamName} numberOfLines={1}>
-            {name1}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.statusCol}>
-        {isLive && <View style={styles.liveDot} />}
-        <Text style={[styles.statusText, isLive && styles.statusTextLive]} numberOfLines={1}>
-          {statusText}
+      {/* Small Header: @organizer · City, Country (left) + Live/Status (right) */}
+      <View style={styles.headerRow}>
+        <Text style={styles.metaText} numberOfLines={1}>
+          {showMeta && metaParts.length > 0 ? metaParts.join(" · ") : ""}
         </Text>
+        <View style={styles.statusCol}>
+          {isLive && <View style={styles.liveDot} />}
+          <Text style={[styles.statusText, isLive && styles.statusTextLive]} numberOfLines={1}>
+            {statusText}
+          </Text>
+        </View>
       </View>
 
-      <View style={styles.scoresCol}>
-        <Text style={[styles.scoreText, isScheduled && styles.scoreTextMuted]}>{score0}</Text>
-        <Text style={[styles.scoreText, isScheduled && styles.scoreTextMuted]}>{score1}</Text>
-      </View>
+      {/* Main Row: Sport Icon + Teams + Scores */}
+      <View style={styles.mainRow}>
+        {/* Sport Icon (with optional Favorite Badge) */}
+        {showFavorite ? (
+          <SportFavoriteButton
+            entityId={match.id}
+            entityType="match"
+            sport={match.sport_type}
+            size="sm"
+            onAuthRequired={onAuthRequired}
+          />
+        ) : (
+          <View style={styles.plainSportBox}>
+            <SportIcon
+              sport={match.sport_type}
+              size={22}
+              color={ScoreBoardTheme.onSurface}
+            />
+          </View>
+        )}
 
-      {rightActions && <View style={styles.rightActionsWrap}>{rightActions}</View>}
+        {/* Teams */}
+        <View style={styles.contentCol}>
+          <View style={styles.teamRow}>
+            <Text style={styles.teamName} numberOfLines={1}>
+              {name0}
+            </Text>
+          </View>
+          <View style={styles.teamRow}>
+            <Text style={styles.teamName} numberOfLines={1}>
+              {name1}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.scoresGroup}>
+          {setEntries.length > 0 && (
+            <View style={styles.setsRow}>
+              {setEntries.map((s, idx) => (
+                <View key={idx} style={styles.setCol}>
+                  <Text
+                    style={[
+                      styles.setScoreText,
+                      (s.isCurrent || s.s0 > s.s1) && styles.setScoreHighlight,
+                    ]}
+                  >
+                    {s.s0}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.setScoreText,
+                      (s.isCurrent || s.s1 > s.s0) && styles.setScoreHighlight,
+                    ]}
+                  >
+                    {s.s1}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+          <View style={styles.scoresCol}>
+            <Text style={[styles.scoreText, isScheduled && styles.scoreTextMuted]}>{score0}</Text>
+            <Text style={[styles.scoreText, isScheduled && styles.scoreTextMuted]}>{score1}</Text>
+          </View>
+        </View>
+
+        {rightActions && <View style={styles.rightActionsWrap}>{rightActions}</View>}
+      </View>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "column",
     backgroundColor: ScoreBoardTheme.surfaceContainer,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
+    overflow: "hidden",
+    marginBottom: 6,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    backgroundColor: "rgba(26, 32, 53, 0.45)",
+    borderBottomWidth: 1,
+    borderBottomColor: ScoreBoardTheme.borderSubtle,
+  },
+  mainRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    marginBottom: 6,
-    gap: 10,
   },
   containerGrouped: {
     backgroundColor: "transparent",
     borderRadius: 0,
     borderWidth: 0,
     marginBottom: 0,
-    paddingHorizontal: 14,
   },
   plainSportBox: {
     width: 40,
@@ -177,6 +258,11 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     color: ScoreBoardTheme.onSurface,
   },
+  metaText: {
+    flex: 1,
+    fontSize: 11,
+    color: ScoreBoardTheme.textMuted,
+  },
   statusCol: {
     flexDirection: "row",
     alignItems: "center",
@@ -198,10 +284,39 @@ const styles = StyleSheet.create({
     color: ScoreBoardTheme.onSurface,
     fontWeight: "600",
   },
+  scoresGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  setsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  setCol: {
+    alignItems: "center",
+    gap: 4,
+    minWidth: 14,
+  },
+  setScoreText: {
+    fontFamily: "Digital7Mono",
+    fontSize: 13,
+    height: 18,
+    lineHeight: 18,
+    color: ScoreBoardTheme.textMuted,
+    fontVariant: ["tabular-nums"],
+  },
+  setScoreHighlight: {
+    color: ScoreBoardTheme.onSurfaceVariant,
+  },
   scoresCol: {
     alignItems: "flex-end",
     gap: 4,
-    minWidth: 22,
+    minWidth: 24,
+    paddingLeft: 8,
+    borderLeftWidth: 1,
+    borderLeftColor: ScoreBoardTheme.borderSubtle,
   },
   scoreText: {
     fontFamily: "Digital7Mono",

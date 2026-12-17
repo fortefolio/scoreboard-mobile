@@ -13,9 +13,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { TopBar } from "@/components/TopBar";
+import { SportIcon } from "@/components/SportIcon";
 import { NotificationListSkeleton } from "@/components/common/Skeleton";
 import { useAuth } from "@/components/AuthProvider";
-import { useLanguage } from "@/lib/i18n";
+import { useLanguage, getSportTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
 import { ScoreBoardTheme } from "@/constants/theme";
 
@@ -305,6 +306,7 @@ export default function NotificationsScreen() {
               (type.includes("invitation") || type.includes("assignment"));
             const matchId = data.match_id || data.matchId;
             const matchDetails = data.match_details || {};
+            const sportType = data.sport_type || matchDetails.sport || matchDetails.sport_type;
             const bodyText = item.body || item.message;
             const showInlineInviteActions =
               isInvitation &&
@@ -325,11 +327,19 @@ export default function NotificationsScreen() {
               >
                 {/* Left Icon Box */}
                 <View style={styles.leftIconBox}>
-                  <Ionicons
-                    name={isInvitation ? "shield-checkmark-outline" : "notifications-outline"}
-                    size={18}
-                    color={ScoreBoardTheme.textMuted}
-                  />
+                  {sportType ? (
+                    <SportIcon
+                      sport={sportType}
+                      size={18}
+                      color={ScoreBoardTheme.onSurfaceVariant}
+                    />
+                  ) : (
+                    <Ionicons
+                      name={isInvitation ? "shield-checkmark-outline" : "notifications-outline"}
+                      size={18}
+                      color={ScoreBoardTheme.textMuted}
+                    />
+                  )}
                 </View>
 
                 {/* Content Column */}
@@ -342,6 +352,13 @@ export default function NotificationsScreen() {
                           : t("notifications.matchUpdate") || "Match Update"}
                       </Text>
                     </View>
+                    {sportType ? (
+                      <View style={styles.typeBadge}>
+                        <Text style={styles.typeBadgeText}>
+                          {getSportTranslation(sportType, t)}
+                        </Text>
+                      </View>
+                    ) : null}
                     <Text style={styles.itemDate}>
                       {getRelativeTime(item.created_at, isPt)}
                     </Text>

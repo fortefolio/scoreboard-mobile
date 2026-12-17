@@ -22,6 +22,7 @@ import {
   ScoreboardMainCard,
   ScoreboardTeamColumn,
   ScoreboardActionButton,
+  useScoreboardChrome,
 } from "@/components/scoreboards/ScoreboardLayout";
 
 const TENNIS_PTS = ["0", "15", "30", "40"];
@@ -34,6 +35,7 @@ interface TennisScoreboardProps {
 
 export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboardProps) {
   const { t, locale } = useLanguage();
+  const { onBack } = useScoreboardChrome();
   const isPadel = matchData.sport_type === "Padel";
   const isAmericano = rules?.scoring_mode === "americano";
   const pointsPerMatch = Math.max(8, Number(rules?.points_per_match) || 24);
@@ -88,6 +90,7 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
   const [aces, setAces] = useState({ home: 0, away: 0 });
   const [doubleFaults, setDoubleFaults] = useState({ home: 0, away: 0 });
   const scoresRef = useRef<TennisScoresState>(normalizeScoresState(matchData.scores));
+  const undoStackRef = useRef<TennisScoresState[]>([]);
   const serverIdxRef = useRef<number | null>(matchData.scores?.serving_index ?? null);
 
   useEffect(() => {
@@ -211,6 +214,7 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     const prevState = scoresRef.current;
+    undoStackRef.current = [...undoStackRef.current.slice(-29), prevState];
     const nextScores = calculateTennisScore(prevState, winnerIdx as 0 | 1, effectiveRules);
     const existingStats = (prevState.tennis as any)?.stats;
     if (existingStats) {
@@ -267,8 +271,34 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
       return;
     }
 
+    if (!canEdit) return;
+    if (undoStackRef.current.length > 0) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const prev = undoStackRef.current[undoStackRef.current.length - 1];
+      undoStackRef.current = undoStackRef.current.slice(0, -1);
+      scoresRef.current = prev;
+      serverIdxRef.current = prev.serving_index;
+      setPoints(prev.tennis.points);
+      setGames(prev.tennis.games);
+      setSets(prev.tennis.sets);
+      setServerIdx(prev.serving_index);
+      setIsTiebreakState(prev.tennis.is_tiebreak);
+
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: prev,
+        newStatus: prev.match_won ? "completed" : "ongoing",
+        eventData: {
+          type: "correct_point",
+          side: idx === 0 ? "home" : "away",
+          points: prev.tennis.points,
+        },
+      });
+      return;
+    }
+
     const currentPoints = scoresRef.current.tennis.points;
-    if (!canEdit || currentPoints[idx] <= 0) return;
+    if (currentPoints[idx] <= 0) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     const newPoints: [number, number] = [...currentPoints];
@@ -396,13 +426,6 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
       {!isAmericano && serverIdx === null && (
         <View style={styles.tossBackdrop}>
           <View style={styles.tossCard}>
-            <View style={styles.tossIconBox}>
-              <Ionicons
-                name="logo-usd"
-                size={18}
-                color={ScoreBoardTheme.onSurface}
-              />
-            </View>
             <Text style={styles.tossTitle}>
               {t("scoreboard.tennis.selectFirstServer") ||
                 "SELECIONE QUEM SERVE PRIMEIRO"}
@@ -434,6 +457,19 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
                 </Text>
               </TouchableOpacity>
             </View>
+            {onBack && (
+              <TouchableOpacity
+                testID="toss-back-btn"
+                onPress={onBack}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 14, paddingVertical: 4 }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="arrow-back" size={14} color={ScoreBoardTheme.textMuted} />
+                <Text style={{ color: ScoreBoardTheme.textMuted, fontSize: 12, fontWeight: "600" }}>
+                  {locale === "pt" ? "Voltar ao jogo" : "Back to match"}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       )}

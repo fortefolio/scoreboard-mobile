@@ -2,6 +2,8 @@
 
 This document defines the core architecture, full application scope, database schemas, real-time protocols, and engineering directives for the **ScoreBoard Mobile App** (iOS & Android).
 
+> **Cross-Platform Parity (Mobile ↔ Web):** Every feature, bug fix, or UI/behavior change in `scoreboard-mobile` **MUST** be checked against `../scoreboard-web` (and vice versa), even when the request only mentions one platform. Before finishing any task, inspect the corresponding screen/component/helper in `../scoreboard-web`, apply the matching fix (or document intentional differences in `../docs/WEB_MOBILE_DEVIANCE_MAP.md`), and run relevant tests in **both** repos.
+
 ---
 
 ## 1. Tech Stack & Mobile Foundations

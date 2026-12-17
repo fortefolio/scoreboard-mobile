@@ -55,7 +55,7 @@ export default function PublicUserProfileScreen() {
 
         let query = supabase
           .from("users")
-          .select("id, username, subscription_tier, created_at");
+          .select("id, username, display_name, subscription_tier, created_at");
         if (isUuid) {
           query = query.or(`id.eq.${usernameStr},username.ilike.${usernameStr}`);
         } else {
@@ -198,11 +198,19 @@ export default function PublicUserProfileScreen() {
         {/* Compact User Profile Card */}
         <View style={styles.profileCard}>
           <View style={styles.profileTopRow}>
-            <View style={styles.usernamePill}>
-              <Ionicons name="person-outline" size={13} color={ScoreBoardTheme.textMuted} />
-              <Text style={styles.usernamePillText} numberOfLines={1}>
-                @{displayUsername}
-              </Text>
+            <View style={{ flex: 1, gap: 4 }}>
+              {profileUser.display_name &&
+                profileUser.display_name.toLowerCase() !== displayUsername.toLowerCase() && (
+                  <Text style={{ color: ScoreBoardTheme.onSurface, fontSize: 18, fontWeight: "700" }} numberOfLines={1}>
+                    {profileUser.display_name}
+                  </Text>
+                )}
+              <View style={styles.usernamePill}>
+                <Ionicons name="person-outline" size={13} color={ScoreBoardTheme.textMuted} />
+                <Text style={styles.usernamePillText} numberOfLines={1}>
+                  @{displayUsername}
+                </Text>
+              </View>
             </View>
 
             <View style={styles.tierBadge}>

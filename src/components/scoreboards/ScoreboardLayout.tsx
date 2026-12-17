@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   TouchableOpacityProps,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SportIcon } from "@/components/SportIcon";
@@ -17,6 +18,10 @@ interface ScoreboardChromeContextValue {
 }
 
 const ScoreboardChromeContext = createContext<ScoreboardChromeContextValue>({});
+
+export function useScoreboardChrome() {
+  return useContext(ScoreboardChromeContext);
+}
 
 export function ScoreboardProvider({
   onBack,
@@ -40,6 +45,12 @@ export interface CompactHeaderConfig {
   finishLabel?: string;
 }
 
+export function useIsTablet() {
+  const { width, height } = useWindowDimensions();
+  const minDim = Math.min(width, height);
+  return minDim >= 600;
+}
+
 export function ScoreboardMainCard({
   left,
   leftActions,
@@ -56,34 +67,35 @@ export function ScoreboardMainCard({
   compactHeader?: CompactHeaderConfig;
 }) {
   const { onBack, onOpenObs, offlineBadge } = useContext(ScoreboardChromeContext);
+  const isTablet = useIsTablet();
 
   return (
-    <View style={styles.mainCard}>
+    <View style={[styles.mainCard, isTablet && styles.mainCardTablet]}>
       {compactHeader && (
-        <View style={styles.compactHeader}>
+        <View style={[styles.compactHeader, isTablet && styles.compactHeaderTablet]}>
           <View style={styles.compactHeaderLeft}>
             {onBack && (
               <TouchableOpacity
                 testID="scoreboard-back-btn"
-                style={styles.compactIconBtn}
+                style={[styles.compactIconBtn, isTablet && styles.compactIconBtnTablet]}
                 onPress={onBack}
                 activeOpacity={0.75}
               >
                 <Ionicons
                   name="arrow-back"
-                  size={15}
+                  size={isTablet ? 18 : 15}
                   color={ScoreBoardTheme.onSurfaceVariant}
                 />
               </TouchableOpacity>
             )}
-            <View style={styles.compactIconBox}>
+            <View style={[styles.compactIconBox, isTablet && styles.compactIconBtnTablet]}>
               <SportIcon
                 sport={compactHeader.sportType}
-                size={14}
+                size={isTablet ? 17 : 14}
                 color={ScoreBoardTheme.onSurface}
               />
             </View>
-            <Text style={styles.compactSportText} numberOfLines={1}>
+            <Text style={[styles.compactSportText, isTablet && styles.compactSportTextTablet]} numberOfLines={1}>
               {compactHeader.sportLabel}{" "}
               <Text style={styles.compactEventMuted}>
                 • {compactHeader.eventName}
@@ -93,8 +105,8 @@ export function ScoreboardMainCard({
 
           <View style={styles.compactHeaderRight}>
             {compactHeader.statusBadge && (
-              <View style={styles.compactStatusBadge}>
-                <Text style={styles.compactStatusText}>
+              <View style={[styles.compactStatusBadge, isTablet && styles.compactStatusBadgeTablet]}>
+                <Text style={[styles.compactStatusText, isTablet && styles.compactBtnTextTablet]}>
                   {compactHeader.statusBadge}
                 </Text>
               </View>
@@ -102,31 +114,31 @@ export function ScoreboardMainCard({
             {offlineBadge}
             {onOpenObs && (
               <TouchableOpacity
-                style={styles.compactActionBtn}
+                style={[styles.compactActionBtn, isTablet && styles.compactActionBtnTablet]}
                 onPress={onOpenObs}
                 activeOpacity={0.75}
               >
                 <Ionicons
                   name="radio-outline"
-                  size={14}
+                  size={isTablet ? 16 : 14}
                   color={ScoreBoardTheme.onSurfaceVariant}
                 />
-                <Text style={styles.compactActionText}>OBS</Text>
+                <Text style={[styles.compactActionText, isTablet && styles.compactBtnTextTablet]}>OBS</Text>
               </TouchableOpacity>
             )}
             {compactHeader.onFinish && (
               <TouchableOpacity
                 testID="end-match-btn"
-                style={styles.compactFinishBtn}
+                style={[styles.compactFinishBtn, isTablet && styles.compactActionBtnTablet]}
                 onPress={compactHeader.onFinish}
                 activeOpacity={0.75}
               >
                 <Ionicons
                   name="checkmark-circle-outline"
-                  size={14}
+                  size={isTablet ? 16 : 14}
                   color={ScoreBoardTheme.error}
                 />
-                <Text style={styles.compactFinishText}>
+                <Text style={[styles.compactFinishText, isTablet && styles.compactBtnTextTablet]}>
                   {compactHeader.finishLabel || "Terminar"}
                 </Text>
               </TouchableOpacity>
@@ -135,10 +147,10 @@ export function ScoreboardMainCard({
         </View>
       )}
 
-      <View style={styles.gridRow}>
+      <View style={[styles.gridRow, isTablet && styles.gridRowTablet]}>
         {/* Left Team + Square Side-Rail Actions */}
-        <View style={styles.teamRailWrapLeft}>
-          {leftActions && <View style={styles.sideRail}>{leftActions}</View>}
+        <View style={[styles.teamRailWrapLeft, isTablet && styles.teamRailWrapTablet]}>
+          {leftActions && <View style={[styles.sideRail, isTablet && styles.sideRailTablet]}>{leftActions}</View>}
           <View style={styles.teamColumnSlot}>{left}</View>
         </View>
 
@@ -146,9 +158,9 @@ export function ScoreboardMainCard({
         <View style={styles.centerSlot}>{center}</View>
 
         {/* Right Team + Square Side-Rail Actions */}
-        <View style={styles.teamRailWrapRight}>
+        <View style={[styles.teamRailWrapRight, isTablet && styles.teamRailWrapTablet]}>
           <View style={styles.teamColumnSlot}>{right}</View>
-          {rightActions && <View style={styles.sideRail}>{rightActions}</View>}
+          {rightActions && <View style={[styles.sideRail, isTablet && styles.sideRailTablet]}>{rightActions}</View>}
         </View>
       </View>
     </View>
@@ -166,20 +178,21 @@ export function ScoreboardTeamColumn({
   score: React.ReactNode;
   pills?: React.ReactNode;
 }) {
+  const isTablet = useIsTablet();
   return (
     <View style={styles.teamCol}>
-      <Text style={styles.teamName} numberOfLines={1}>
+      <Text style={[styles.teamName, isTablet && styles.teamNameTablet]} numberOfLines={1}>
         {teamName}
       </Text>
       <View style={styles.subLabelSlot}>{subLabel}</View>
-      <View style={styles.scoreWrap}>
+      <View style={[styles.scoreWrap, isTablet && styles.scoreWrapTablet]}>
         {typeof score === "string" || typeof score === "number" ? (
-          <Text style={styles.scoreDigital}>{score}</Text>
+          <Text style={[styles.scoreDigital, isTablet && styles.scoreDigitalTablet]}>{score}</Text>
         ) : (
           score
         )}
       </View>
-      {pills && <View style={styles.pillsRow}>{pills}</View>}
+      {pills && <View style={[styles.pillsRow, isTablet && styles.pillsRowTablet]}>{pills}</View>}
     </View>
   );
 }
@@ -201,6 +214,7 @@ export function ScoreboardActionButton({
   label?: string;
   icon?: keyof typeof Ionicons.glyphMap;
 }) {
+  const isTablet = useIsTablet();
   const variantStyle =
     variant === "primary"
       ? styles.btnPrimary
@@ -221,13 +235,20 @@ export function ScoreboardActionButton({
 
   return (
     <TouchableOpacity
-      style={[styles.actionBtn, variantStyle, style]}
+      style={[styles.actionBtn, isTablet && styles.actionBtnTablet, variantStyle, style]}
       activeOpacity={0.75}
       {...props}
     >
-      {icon && <Ionicons name={icon} size={14} color={textColor} />}
+      {icon && <Ionicons name={icon} size={isTablet ? 18 : 14} color={textColor} />}
       {label !== undefined && (
-        <Text style={[styles.actionBtnText, { color: textColor }]} numberOfLines={1}>
+        <Text
+          style={[
+            styles.actionBtnText,
+            isTablet && styles.actionBtnTextTablet,
+            { color: textColor },
+          ]}
+          numberOfLines={1}
+        >
           {label}
         </Text>
       )}
@@ -238,13 +259,17 @@ export function ScoreboardActionButton({
 const styles = StyleSheet.create({
   mainCard: {
     flex: 1,
-    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    backgroundColor: "rgba(17, 19, 26, 0.68)",
     borderRadius: 16,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
     padding: 10,
     justifyContent: "space-between",
     overflow: "hidden",
+  },
+  mainCardTablet: {
+    padding: 20,
+    borderRadius: 20,
   },
   compactHeader: {
     flexDirection: "row",
@@ -447,5 +472,63 @@ const styles = StyleSheet.create({
   actionBtnText: {
     fontSize: 11,
     fontWeight: "700",
+  },
+  compactHeaderTablet: {
+    paddingBottom: 12,
+    marginBottom: 12,
+  },
+  compactIconBtnTablet: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+  },
+  compactSportTextTablet: {
+    fontSize: 15,
+  },
+  compactStatusBadgeTablet: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  compactActionBtnTablet: {
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+  },
+  compactBtnTextTablet: {
+    fontSize: 13,
+  },
+  gridRowTablet: {
+    gap: 16,
+  },
+  teamRailWrapTablet: {
+    gap: 14,
+  },
+  sideRailTablet: {
+    width: 68,
+    gap: 10,
+  },
+  teamNameTablet: {
+    fontSize: 22,
+    marginBottom: 6,
+  },
+  scoreWrapTablet: {
+    marginVertical: 10,
+  },
+  scoreDigitalTablet: {
+    fontSize: 120,
+    lineHeight: 126,
+  },
+  pillsRowTablet: {
+    gap: 8,
+    marginTop: 10,
+  },
+  actionBtnTablet: {
+    width: 64,
+    height: 64,
+    borderRadius: 14,
+    gap: 2,
+  },
+  actionBtnTextTablet: {
+    fontSize: 14,
   },
 });

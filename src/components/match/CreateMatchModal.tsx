@@ -20,6 +20,7 @@ import { SportIcon } from "@/components/SportIcon";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { supabase } from "@/lib/supabase/client";
 import { DropdownSelect } from "@/components/common/DropdownSelect";
+import { DateTimePickerModal } from "@/components/common/DateTimePickerModal";
 import { FeedbackModal } from "@/components/common/FeedbackModal";
 import { SavedTeamsModal } from "@/components/rosters/SavedTeamsModal";
 import { buildMatchParticipantFromSavedTeam, type SavedTeam } from "@/lib/rosters/savedTeams";
@@ -51,6 +52,7 @@ export function CreateMatchModal({
   const [savedPickerTarget, setSavedPickerTarget] = useState<1 | 2 | null>(null);
   const [sport, setSport] = useState<string>(SUPPORTED_SPORTS[0].value);
   const [matchDate, setMatchDate] = useState("");
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [locationCity, setLocationCity] = useState("");
   const [locationCountry, setLocationCountry] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -121,6 +123,8 @@ export function CreateMatchModal({
         .from("matches")
         .insert({
           organizer_id: userId,
+          umpire_id: userId,
+          umpire_invite_status: "accepted",
           sport_type: sport,
           participants: [
             buildMatchParticipantFromSavedTeam(trimmedTeam1, savedTeam1),
@@ -281,15 +285,38 @@ export function CreateMatchModal({
               <Text style={styles.label}>
                 {isPt ? "Data e Hora Agendada" : "Scheduled Date & Time"}
               </Text>
-              <TextInput
-                style={styles.input}
-                placeholder={isPt ? "AAAA-MM-DD HH:mm (opcional)" : "YYYY-MM-DD HH:mm (optional)"}
-                placeholderTextColor="#64748b"
-                value={matchDate}
-                onChangeText={setMatchDate}
-                editable={!submitting}
-                testID="match-date-input"
-              />
+              <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                <TextInput
+                  style={[styles.input, { flex: 1 }]}
+                  placeholder={isPt ? "AAAA-MM-DD HH:mm (opcional)" : "YYYY-MM-DD HH:mm (optional)"}
+                  placeholderTextColor="#64748b"
+                  value={matchDate}
+                  onChangeText={setMatchDate}
+                  editable={!submitting}
+                  testID="match-date-input"
+                />
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+                    borderWidth: 1,
+                    borderColor: ScoreBoardTheme.borderSubtle,
+                    borderRadius: 12,
+                    paddingHorizontal: 14,
+                    paddingVertical: 12,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setDatePickerVisible(true);
+                  }}
+                  disabled={submitting}
+                  testID="match-date-picker-btn"
+                  accessibilityLabel={isPt ? "Escolher data e hora" : "Pick date and time"}
+                >
+                  <Ionicons name="calendar-outline" size={18} color={ScoreBoardTheme.onSurface} />
+                </TouchableOpacity>
+              </View>
               <Text style={styles.fieldHelper}>
                 {isPt
                   ? "Se deixar em branco, o jogo será agendado para o momento atual."
@@ -382,6 +409,15 @@ export function CreateMatchModal({
             setTeam2(picked.name);
           }
         }}
+      />
+
+      <DateTimePickerModal
+        visible={datePickerVisible}
+        initialValue={matchDate}
+        locale={locale}
+        onClose={() => setDatePickerVisible(false)}
+        onConfirm={setMatchDate}
+        onClear={() => setMatchDate("")}
       />
 
       <FeedbackModal

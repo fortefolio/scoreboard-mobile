@@ -352,7 +352,13 @@ export function SubstitutionModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      supportedOrientations={["portrait", "portrait-upside-down", "landscape", "landscape-left", "landscape-right"]}
+      onRequestClose={onClose}
+    >
       <View style={styles.modalBackdrop}>
         <View style={[styles.modalCard, { maxHeight: "88%" }]}>
           <View style={styles.barHeader}>
@@ -630,7 +636,13 @@ export function EventAttributionModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      supportedOrientations={["portrait", "portrait-upside-down", "landscape", "landscape-left", "landscape-right"]}
+      onRequestClose={onClose}
+    >
       <View style={styles.modalBackdrop}>
         <View style={[styles.modalCard, { maxHeight: "88%" }]}>
           <View style={styles.barHeader}>

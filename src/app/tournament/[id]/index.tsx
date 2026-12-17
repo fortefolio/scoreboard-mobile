@@ -37,7 +37,7 @@ export default function TournamentDetailScreen() {
   const router = useRouter();
   const { t, locale } = useLanguage();
   const { user } = useAuth();
-  const { isFollowing, toggleFollow } = useFollow();
+  const { isFollowing, toggleFollow, isMuted, toggleMute } = useFollow();
   const isPt = locale === "pt";
 
   const tournamentId = (Array.isArray(id) ? id[0] : id) || "";
@@ -425,6 +425,36 @@ export default function TournamentDetailScreen() {
                 sport={tournament.sport_type}
                 size="sm"
               />
+              {user && following && (
+                <TouchableOpacity
+                  testID="tournament-detail-mute-btn"
+                  style={styles.iconBtn}
+                  onPress={() => toggleMute(tournamentId, "tournament")}
+                  accessibilityLabel={
+                    isMuted(tournamentId, "tournament")
+                      ? locale === "pt"
+                        ? "Ativar notificações"
+                        : "Unmute notifications"
+                      : locale === "pt"
+                      ? "Silenciar notificações"
+                      : "Mute notifications"
+                  }
+                >
+                  <Ionicons
+                    name={
+                      isMuted(tournamentId, "tournament")
+                        ? "notifications-off-outline"
+                        : "notifications-outline"
+                    }
+                    size={17}
+                    color={
+                      isMuted(tournamentId, "tournament")
+                        ? ScoreBoardTheme.textMuted
+                        : ScoreBoardTheme.onSurfaceVariant
+                    }
+                  />
+                </TouchableOpacity>
+              )}
               <TouchableOpacity
                 style={styles.iconBtn}
                 onPress={() => setQrModalVisible(true)}

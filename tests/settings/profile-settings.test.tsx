@@ -32,26 +32,29 @@ const mockUpdate = vi.fn().mockReturnValue({
   eq: vi.fn().mockResolvedValue({ error: null }),
 });
 
+const defaultProfileResponse = {
+  data: {
+    username: "padelpro",
+    display_name: "Padel Pro",
+    subscription_tier: "pro",
+    preferences: {
+      language: "en",
+      default_sport: "padel",
+      haptics_enabled: true,
+      sound_enabled: true,
+    },
+  },
+  error: null,
+};
+
+const mockMaybeSingle = vi.fn().mockResolvedValue(defaultProfileResponse);
+
 vi.mock("@/lib/supabase/client", () => ({
   supabase: {
     from: () => ({
       select: () => ({
         eq: () => ({
-          maybeSingle: () =>
-            Promise.resolve({
-              data: {
-                username: "padelpro",
-                display_name: "Padel Pro",
-                subscription_tier: "pro",
-                preferences: {
-                  language: "en",
-                  default_sport: "padel",
-                  haptics_enabled: true,
-                  sound_enabled: true,
-                },
-              },
-              error: null,
-            }),
+          maybeSingle: () => mockMaybeSingle(),
         }),
       }),
       update: (payload: any) => mockUpdate(payload),
@@ -73,6 +76,7 @@ vi.mock("@/lib/supabase/client", () => ({
 describe("Mobile Profile & Settings Screen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockMaybeSingle.mockResolvedValue(defaultProfileResponse);
   });
 
   it("renders user information and settings sections correctly", async () => {
@@ -180,10 +184,16 @@ describe("Mobile Profile & Settings Screen", () => {
       expect(screen.getByTestId("notification-settings-section")).toBeInTheDocument();
     });
 
-    // Toggle Tennis & Padel Games switch on
+    // Expand Tennis accordion (all sports start collapsed & enabled by default)
+    fireEvent.click(screen.getByTestId("notif-accordion-tennis"));
+    const tennisEnabledEl = await screen.findByTestId("notif-switch-tennis-enabled");
+    const tennisEnabledInput = tennisEnabledEl.querySelector("input");
+    expect(tennisEnabledInput?.checked ?? true).toBe(true);
+
     const tennisGamesEl = screen.getByTestId("notif-switch-tennis-games");
     const tennisGamesInput = tennisGamesEl.querySelector("input");
     fireEvent.click(tennisGamesInput || tennisGamesEl);
+
     // Save preferences
     fireEvent.click(screen.getByTestId("save-notif-prefs-btn"));
 
@@ -196,22 +206,98 @@ describe("Mobile Profile & Settings Screen", () => {
               umpire_invited: true,
               match_started: true,
               match_ended: true,
-              tennis_padel_enabled: true,
-              tennis_padel_sets: true,
-              tennis_padel_games: true,
-              volleyball_enabled: true,
-              volleyball_sets: true,
-              volleyball_points: false,
-              football_enabled: true,
-              football_goals: true,
-              football_cards: true,
-              basketball_enabled: true,
-              basketball_points: true,
-              basketball_quarters: true,
+              by_sport: expect.objectContaining({
+                tennis: { enabled: true, sets: true, games: true },
+                padel: { enabled: true, sets: true, games: false },
+                badminton: { enabled: true, sets: true, points: false },
+                futsal: { enabled: true, goals: true, cards: true },
+              }),
             }),
           }),
         })
       );
     });
+  });
+
+  it("falls back to basic user columns and still shows username if display_name/preferences SELECT fails", async () => {
+    mockMaybeSingle
+      .mockImplementationOnce(() =>
+        Promise.resolve({
+          data: null,
+          error: { message: "permission denied for table users" },
+        })
+      )
+      .mockImplementationOnce(() =>
+        Promise.resolve({
+          data: { username: "gjoforte_2a210", subscription_tier: "free" },
+          error: null,
+        })
+      );
+
+    render(
+      <LanguageProvider>
+        <ProfileScreen />
+      </LanguageProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByDisplayValue("gjoforte_2a210").length).toBeGreaterThan(0);
+    });
+  });
+
+  it("shows Sign Out only on Profile tab and does not render static System Operational pill", async () => {
+    render(
+      <LanguageProvider>
+        <ProfileScreen />
+      </LanguageProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Sign Out|Terminar Sessão/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/System Operational|Sistema Operacional/i)).toBeNull();
+
+    fireEvent.click(screen.getByText(/^Preferences$|^Preferências$/));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Sign Out|Terminar Sessão/i)).toBeNull();
+    });
+    expect(screen.queryByText(/ScoreBoard Dark/i)).toBeNull();
+    expect(screen.queryByText(/Expo SDK/i)).toBeNull();
+  });
+
+  it("shows Upgrade to ScoreBoard PRO button for Free users even when inline IAP offerings are empty", async () => {
+    mockMaybeSingle.mockResolvedValue({
+      data: {
+        username: "freeuser",
+        display_name: "Free User",
+        subscription_tier: "free",
+        preferences: { language: "en" },
+      },
+      error: null,
+    });
+
+    render(
+      <LanguageProvider>
+        <ProfileScreen />
+      </LanguageProvider>
+    );
+
+    const upgradeBtn = await screen.findByTestId("upgrade-to-pro-btn");
+    expect(upgradeBtn).toBeInTheDocument();
+  });
+
+  it("renders Settings tabs pinned above the vertical ScrollView", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const source = fs.readFileSync(
+      path.resolve(__dirname, "../../src/app/(tabs)/profile.tsx"),
+      "utf8"
+    );
+    const tabsIndex = source.indexOf("style={styles.tabsBar}");
+    const verticalScrollIndex = source.indexOf("<ScrollView contentContainerStyle={styles.content}>");
+    expect(tabsIndex).toBeGreaterThan(-1);
+    expect(verticalScrollIndex).toBeGreaterThan(-1);
+    expect(tabsIndex).toBeLessThan(verticalScrollIndex);
   });
 });

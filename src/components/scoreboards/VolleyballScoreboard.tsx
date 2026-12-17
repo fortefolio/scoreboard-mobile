@@ -16,10 +16,16 @@ import {
   ScoreboardMainCard,
   ScoreboardTeamColumn,
   ScoreboardActionButton,
+  useScoreboardChrome,
 } from "@/components/scoreboards/ScoreboardLayout";
 import { getDefaultTournamentRules } from "@/lib/sports";
+import { calculateVolleyballScore, type VolleyballScoresState } from "@/lib/scoring/volleyball-engine";
 import { SubstitutionModal } from "@/components/scoreboard/ScoreAttributionBar";
-import type { RosterPlayer, SetSubstitutionEntry } from "@/lib/rosters/roster";
+import {
+  supportsSubstitutions,
+  type RosterPlayer,
+  type SetSubstitutionEntry,
+} from "@/lib/rosters/roster";
 
 interface VolleyballScoreboardProps {
   matchData: any;
@@ -29,7 +35,12 @@ interface VolleyballScoreboardProps {
 
 export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballScoreboardProps) {
   const { t, locale } = useLanguage();
+  const { onBack } = useScoreboardChrome();
   const isBeachVolleyball = matchData.sport_type === "Beach Volleyball";
+  const isBadminton = matchData.sport_type === "Badminton";
+  const isTableTennis = matchData.sport_type === "Table Tennis";
+  const isPickleball = matchData.sport_type === "Pickleball";
+  const defaultTimeouts = isBeachVolleyball || isTableTennis ? 1 : 2;
   const sportDefaults = getDefaultTournamentRules(matchData.sport_type || "Volleyball");
   const defaultMaxSets = rules?.max_sets || sportDefaults.max_sets || 5;
   const defaultPointsPerSet = rules?.points_per_set || sportDefaults.points_per_set || 25;
@@ -48,10 +59,15 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
   const [serverIdx, setServerIdx] = useState<number | null>(
     matchData.scores?.serving_index ?? null
   );
+  const [serverNumber, setServerNumber] = useState<1 | 2 | undefined>(
+    matchData.scores?.server_number
+  );
   const [timeouts, setTimeouts] = useState({
-    home: matchData.scores?.volleyball?.timeouts?.home || 2,
-    away: matchData.scores?.volleyball?.timeouts?.away || 2,
+    home: matchData.scores?.volleyball?.timeouts?.home ?? defaultTimeouts,
+    away: matchData.scores?.volleyball?.timeouts?.away ?? defaultTimeouts,
   });
+  const [undoStack, setUndoStack] = useState<any[]>([]);
+  const [changeEndsAlert, setChangeEndsAlert] = useState(false);
   const [tossing, setTossing] = useState(false);
   const [subModalVisible, setSubModalVisible] = useState(false);
   const [rosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
@@ -98,9 +114,16 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
     currentPoints[0] === currentPoints[1] &&
     (!pointCap || currentPoints[0] < pointCap - 1);
 
-  const isCourtSwitch = isBeachVolleyball
-    ? (currentPoints[0] + currentPoints[1]) > 0 && (currentPoints[0] + currentPoints[1]) % 7 === 0
-    : isDecidingSet && (currentPoints[0] === 8 || currentPoints[1] === 8);
+  const isCourtSwitch =
+    changeEndsAlert ||
+    (isBeachVolleyball
+      ? (currentPoints[0] + currentPoints[1]) > 0 &&
+        (currentPoints[0] + currentPoints[1]) % (isDecidingSet ? 5 : 7) === 0
+      : isBadminton
+      ? isDecidingSet && (currentPoints[0] === 11 || currentPoints[1] === 11)
+      : isTableTennis
+      ? isDecidingSet && (currentPoints[0] === 5 || currentPoints[1] === 5)
+      : !isPickleball && isDecidingSet && (currentPoints[0] === 8 || currentPoints[1] === 8));
 
   const handleToss = async (selectedIdx: number) => {
     if (!canEdit) return;
@@ -135,20 +158,69 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
-    const newPoints: [number, number] = [...currentPoints];
-    newPoints[teamIdx]++;
-    setCurrentPoints(newPoints);
+    const side: "home" | "away" = teamIdx === 0 ? "home" : "away";
+    const prevSnapshot = {
+      ...(matchData?.scores || {}),
+      current: { home: currentPoints[0], away: currentPoints[1] },
+      sets,
+      set_scores: sets,
+      current_set: sets.length + 1,
+      serving_index: serverIdx as 0 | 1,
+      ...(serverNumber !== undefined ? { server_number: serverNumber } : {}),
+      volleyball: {
+        ...(matchData?.scores?.volleyball || {}),
+        current_points: [...currentPoints],
+        timeouts: { ...timeouts },
+      },
+    };
+    setUndoStack((prev) => [...prev.slice(-29), prevSnapshot]);
 
-    // Rotate server if receiving team scores
-    const newServer = teamIdx === serverIdx ? serverIdx : teamIdx;
-    setServerIdx(newServer);
+    const nextEngineState = calculateVolleyballScore(
+      prevSnapshot as VolleyballScoresState,
+      side,
+      {
+        sport_type: matchData?.sport_type,
+        max_sets: defaultMaxSets,
+        points_per_set: defaultPointsPerSet,
+        deciding_set_points: defaultDecidingPoints,
+        point_cap: pointCap,
+        scoring_mode: rules?.scoring_mode,
+        is_doubles: rules?.is_doubles,
+      }
+    );
+
+    const setAdvanced = nextEngineState.sets.length > sets.length;
+    const nextTimeouts = setAdvanced ? { home: defaultTimeouts, away: defaultTimeouts } : timeouts;
+    if (setAdvanced) {
+      setTimeouts(nextTimeouts);
+      setSets(nextEngineState.sets);
+    }
+
+    const nextPoints: [number, number] = [nextEngineState.current.home, nextEngineState.current.away];
+    setCurrentPoints(nextPoints);
+    setServerIdx(nextEngineState.serving_index);
+    setServerNumber(nextEngineState.server_number);
+    setChangeEndsAlert(Boolean(nextEngineState.volleyball.change_ends));
+
+    const newScores = {
+      ...prevSnapshot,
+      ...nextEngineState,
+      volleyball: {
+        ...prevSnapshot.volleyball,
+        ...nextEngineState.volleyball,
+        current_points: nextPoints,
+        timeouts: nextTimeouts,
+      },
+    };
 
     try {
       await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
+        newScores,
+        newStatus: nextEngineState.match_won ? "completed" : undefined,
         eventData: {
           type: "point_won",
-          side: teamIdx === 0 ? "home" : "away",
+          side,
           scoring_side: teamIdx,
           description: `Ponto ganho por ${teamIdx === 0 ? teamA : teamB}`,
         },
@@ -159,8 +231,32 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
   };
 
   const handleCorrectPoint = async (teamIdx: 0 | 1) => {
-    if (!canEdit || currentPoints[teamIdx] <= 0) return;
+    if (!canEdit) return;
+    if (currentPoints[teamIdx] <= 0 && undoStack.length === 0) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    if (undoStack.length > 0) {
+      const prev = undoStack[undoStack.length - 1];
+      setUndoStack((s) => s.slice(0, -1));
+      const prevPts: [number, number] = [prev.current?.home ?? 0, prev.current?.away ?? 0];
+      setCurrentPoints(prevPts);
+      setSets(prev.sets ?? []);
+      setServerIdx(prev.serving_index ?? serverIdx);
+      setServerNumber(prev.server_number);
+      if (prev.volleyball?.timeouts) setTimeouts(prev.volleyball.timeouts);
+      setChangeEndsAlert(false);
+
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: prev,
+        eventData: {
+          type: "correct_point",
+          side: teamIdx === 0 ? "home" : "away",
+          points: prevPts,
+        },
+      });
+      return;
+    }
 
     const newPoints: [number, number] = [...currentPoints];
     newPoints[teamIdx] = Math.max(0, newPoints[teamIdx] - 1);
@@ -286,13 +382,6 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
       {serverIdx === null && (
         <View style={styles.tossBackdrop}>
           <View style={styles.tossCard}>
-            <View style={styles.tossIconBox}>
-              <Ionicons
-                name="logo-usd"
-                size={18}
-                color={ScoreBoardTheme.onSurface}
-              />
-            </View>
             <Text style={styles.tossTitle}>
               {t("scoreboard.volleyball.firstServePrompt") ||
                 "QUEM EFETUA O PRIMEIRO SERVIÇO?"}
@@ -324,6 +413,19 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
                 </Text>
               </TouchableOpacity>
             </View>
+            {onBack && (
+              <TouchableOpacity
+                testID="toss-back-btn"
+                onPress={onBack}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 14, paddingVertical: 4 }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="arrow-back" size={14} color={ScoreBoardTheme.textMuted} />
+                <Text style={{ color: ScoreBoardTheme.textMuted, fontSize: 12, fontWeight: "600" }}>
+                  {locale === "pt" ? "Voltar ao jogo" : "Back to match"}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       )}
@@ -489,7 +591,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
                 label={(locale === "pt" ? "Serv" : "Srv")}
                 onPress={toggleServer}
               />
-              {!isBeachVolleyball && (
+              {supportsSubstitutions(matchData?.sport_type) && (
                 <ScoreboardActionButton
                   testID="btn-sub-vb"
                   variant="secondary"
@@ -502,7 +604,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
         }
       />
 
-      {!isBeachVolleyball && (
+      {supportsSubstitutions(matchData?.sport_type) && (
         <SubstitutionModal
           visible={subModalVisible}
           onClose={() => setSubModalVisible(false)}

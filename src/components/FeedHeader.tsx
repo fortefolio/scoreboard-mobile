@@ -11,7 +11,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { SportFilterBar } from "@/components/SportFilterBar";
 import { SportIcon } from "@/components/SportIcon";
 import { useTranslation, getSportTranslation } from "@/lib/i18n";
 import { SUPPORTED_SPORTS } from "@/lib/sports";
@@ -270,13 +269,13 @@ export const FeedHeader = React.memo(function FeedHeader({
     <View style={styles.headerContainer}>
       {/* Compact Control Card (matches web small-screen layout) */}
       <View style={styles.controlCard}>
-        {/* Row 1: Search Input (+ inline action & toggle in compact Day Strip mode) + Quick Jump Popover */}
+        {/* Row 1: Search Input (+ inline action button) + Quick Jump Popover */}
         <View style={styles.searchBoxAnchor}>
-          <View style={isDayStripMode ? styles.compactSearchRow : undefined}>
+          <View style={onPrimaryAction ? styles.compactSearchRow : undefined}>
             <View
               style={[
                 styles.searchWrapper,
-                isDayStripMode && styles.searchWrapperCompact,
+                onPrimaryAction && styles.searchWrapperCompact,
               ]}
             >
               <Ionicons
@@ -333,7 +332,7 @@ export const FeedHeader = React.memo(function FeedHeader({
               )}
             </View>
 
-            {isDayStripMode && onPrimaryAction && (
+            {onPrimaryAction && (
               <TouchableOpacity
                 style={styles.addBtnCompact}
                 onPress={onPrimaryAction}
@@ -508,225 +507,169 @@ export const FeedHeader = React.memo(function FeedHeader({
           )}
         </View>
 
-        {/* Row 2 & 3: Compact Sport+Status + 5-Day Strip (Matches) OR legacy toolbarRow */}
-        {isDayStripMode ? (
+        {/* Row 2: Unified Compact Sport + Status (+ Date Sort when not in Day Strip mode) */}
+        <View style={styles.compactDropdownRow}>
+          <TouchableOpacity
+            style={styles.compactPillSelect}
+            onPress={() => setSportModalVisible(true)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.compactPillText} numberOfLines={1}>
+              <Text style={styles.compactPillLabel}>{sportLabel}: </Text>
+              {activeSportLabel}
+            </Text>
+            <Ionicons
+              name="chevron-down"
+              size={13}
+              color={ScoreBoardTheme.onSurfaceVariant}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.compactPillSelect}
+            onPress={() => setStatusModalVisible(true)}
+            activeOpacity={0.7}
+          >
+            <View style={styles.dropdownValueRow}>
+              {statusFilter === "ongoing" && <View style={styles.liveDot} />}
+              <Text style={styles.compactPillText} numberOfLines={1}>
+                <Text style={styles.compactPillLabel}>{statusLabel}: </Text>
+                {t(activeStatusOption.labelKey)}
+              </Text>
+            </View>
+            <Ionicons
+              name="chevron-down"
+              size={13}
+              color={ScoreBoardTheme.onSurfaceVariant}
+            />
+          </TouchableOpacity>
+
+          {!isDayStripMode && onSortOrderChange && (
+            <TouchableOpacity
+              style={styles.compactPillSelect}
+              onPress={() =>
+                onSortOrderChange(sortOrder === "desc" ? "asc" : "desc")
+              }
+              activeOpacity={0.7}
+            >
+              <Text style={styles.compactPillText} numberOfLines={1}>
+                <Text style={styles.compactPillLabel}>{dateLabel}: </Text>
+                {sortLabel}
+              </Text>
+              <Ionicons
+                name="chevron-down"
+                size={13}
+                color={ScoreBoardTheme.onSurfaceVariant}
+              />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Row 3 (Matches Day Strip): 5-Day Strip + Calendar Picker */}
+        {isDayStripMode && searchQuery.trim().length === 0 && (
           <>
-            <View style={styles.compactDropdownRow}>
+            <View style={styles.stripDivider} />
+            <View style={styles.dayStripRow}>
               <TouchableOpacity
-                style={styles.compactPillSelect}
-                onPress={() => setSportModalVisible(true)}
+                style={styles.stripNavBtn}
+                onPress={() => setStripAnchorDay((d) => shiftDayKey(d, -3))}
                 activeOpacity={0.7}
+                accessibilityLabel={isPt ? "Dias anteriores" : "Previous days"}
               >
-                <Text style={styles.compactPillText} numberOfLines={1}>
-                  <Text style={styles.compactPillLabel}>{sportLabel}: </Text>
-                  {activeSportLabel}
-                </Text>
                 <Ionicons
-                  name="chevron-down"
-                  size={13}
+                  name="chevron-back"
+                  size={14}
                   color={ScoreBoardTheme.onSurfaceVariant}
                 />
               </TouchableOpacity>
 
+              <View style={styles.stripDaysWrap}>
+                {stripDays.map((dayKey) => {
+                  const isSelected = dayKey === selectedDay;
+                  const isToday = dayKey === resolvedTodayKey;
+                  const hasMatches = activeDays?.has(dayKey) ?? false;
+                  return (
+                    <TouchableOpacity
+                      key={dayKey}
+                      style={[
+                        styles.stripDayCell,
+                        isSelected && styles.stripDayCellActive,
+                      ]}
+                      onPress={() => onDayChange?.(dayKey)}
+                      activeOpacity={0.7}
+                    >
+                      <Text
+                        style={[
+                          styles.stripWeekday,
+                          isToday && !isSelected && styles.stripWeekdayToday,
+                          isSelected && styles.stripTextActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {formatStripWeekday(dayKey, resolvedTodayKey, locale)}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.stripDateNum,
+                          isSelected && styles.stripTextActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {formatStripDayMonth(dayKey)}
+                      </Text>
+                      <View
+                        style={[
+                          styles.stripActiveDot,
+                          !hasMatches && styles.dotHidden,
+                          hasMatches && isSelected && styles.stripActiveDotSelected,
+                        ]}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
               <TouchableOpacity
-                style={styles.compactPillSelect}
-                onPress={() => setStatusModalVisible(true)}
+                style={styles.stripNavBtn}
+                onPress={() => setStripAnchorDay((d) => shiftDayKey(d, 3))}
                 activeOpacity={0.7}
+                accessibilityLabel={isPt ? "Próximos dias" : "Next days"}
               >
-                <View style={styles.dropdownValueRow}>
-                  {statusFilter === "ongoing" && <View style={styles.liveDot} />}
-                  <Text style={styles.compactPillText} numberOfLines={1}>
-                    <Text style={styles.compactPillLabel}>{statusLabel}: </Text>
-                    {t(activeStatusOption.labelKey)}
-                  </Text>
-                </View>
                 <Ionicons
-                  name="chevron-down"
-                  size={13}
+                  name="chevron-forward"
+                  size={14}
+                  color={ScoreBoardTheme.onSurfaceVariant}
+                />
+              </TouchableOpacity>
+
+              {!stripDays.includes(resolvedTodayKey) && (
+                <TouchableOpacity
+                  style={styles.stripTodayBtn}
+                  onPress={() => onDayChange?.(resolvedTodayKey)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.stripTodayText}>
+                    {isPt ? "Hoje" : "Today"}
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                style={styles.stripCalendarBtn}
+                onPress={() => setCalendarModalVisible(true)}
+                activeOpacity={0.7}
+                accessibilityLabel={isPt ? "Escolher data" : "Pick a date"}
+              >
+                <Ionicons
+                  name="calendar-outline"
+                  size={15}
                   color={ScoreBoardTheme.onSurfaceVariant}
                 />
               </TouchableOpacity>
             </View>
-
-            {searchQuery.trim().length === 0 && (
-              <>
-                <View style={styles.stripDivider} />
-                <View style={styles.dayStripRow}>
-                  <TouchableOpacity
-                    style={styles.stripNavBtn}
-                    onPress={() => setStripAnchorDay((d) => shiftDayKey(d, -3))}
-                    activeOpacity={0.7}
-                    accessibilityLabel={isPt ? "Dias anteriores" : "Previous days"}
-                  >
-                    <Ionicons
-                      name="chevron-back"
-                      size={14}
-                      color={ScoreBoardTheme.onSurfaceVariant}
-                    />
-                  </TouchableOpacity>
-
-                  <View style={styles.stripDaysWrap}>
-                    {stripDays.map((dayKey) => {
-                      const isSelected = dayKey === selectedDay;
-                      const isToday = dayKey === resolvedTodayKey;
-                      const hasMatches = activeDays?.has(dayKey) ?? false;
-                      return (
-                        <TouchableOpacity
-                          key={dayKey}
-                          style={[
-                            styles.stripDayCell,
-                            isSelected && styles.stripDayCellActive,
-                          ]}
-                          onPress={() => onDayChange?.(dayKey)}
-                          activeOpacity={0.7}
-                        >
-                          <Text
-                            style={[
-                              styles.stripWeekday,
-                              isToday && !isSelected && styles.stripWeekdayToday,
-                              isSelected && styles.stripTextActive,
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {formatStripWeekday(dayKey, resolvedTodayKey, locale)}
-                          </Text>
-                          <Text
-                            style={[
-                              styles.stripDateNum,
-                              isSelected && styles.stripTextActive,
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {formatStripDayMonth(dayKey)}
-                          </Text>
-                          <View
-                            style={[
-                              styles.stripActiveDot,
-                              !hasMatches && styles.dotHidden,
-                              hasMatches && isSelected && styles.stripActiveDotSelected,
-                            ]}
-                          />
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-
-                  <TouchableOpacity
-                    style={styles.stripNavBtn}
-                    onPress={() => setStripAnchorDay((d) => shiftDayKey(d, 3))}
-                    activeOpacity={0.7}
-                    accessibilityLabel={isPt ? "Próximos dias" : "Next days"}
-                  >
-                    <Ionicons
-                      name="chevron-forward"
-                      size={14}
-                      color={ScoreBoardTheme.onSurfaceVariant}
-                    />
-                  </TouchableOpacity>
-
-                  {!stripDays.includes(resolvedTodayKey) && (
-                    <TouchableOpacity
-                      style={styles.stripTodayBtn}
-                      onPress={() => onDayChange?.(resolvedTodayKey)}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={styles.stripTodayText}>
-                        {isPt ? "Hoje" : "Today"}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-
-                  <TouchableOpacity
-                    style={styles.stripCalendarBtn}
-                    onPress={() => setCalendarModalVisible(true)}
-                    activeOpacity={0.7}
-                    accessibilityLabel={isPt ? "Escolher data" : "Pick a date"}
-                  >
-                    <Ionicons
-                      name="calendar-outline"
-                      size={15}
-                      color={ScoreBoardTheme.onSurfaceVariant}
-                    />
-                  </TouchableOpacity>
-                </View>
-              </>
-            )}
           </>
-        ) : (
-        <View style={styles.toolbarRow}>
-          <View style={styles.dropdownsLeft}>
-            {/* Status Dropdown Trigger */}
-            <TouchableOpacity
-              style={styles.filterDropdown}
-              onPress={() => setStatusModalVisible(true)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.dropdownLabel}>{statusLabel}:</Text>
-              <View style={styles.dropdownValueRow}>
-                {statusFilter === "ongoing" && <View style={styles.liveDot} />}
-                <Text style={styles.dropdownValue} numberOfLines={1}>
-                  {t(activeStatusOption.labelKey)}
-                </Text>
-                <Ionicons
-                  name="chevron-down"
-                  size={13}
-                  color={ScoreBoardTheme.onSurfaceVariant}
-                />
-              </View>
-            </TouchableOpacity>
-
-            {/* Date Sort Toggle */}
-            <TouchableOpacity
-              style={styles.filterDropdown}
-              onPress={() =>
-                onSortOrderChange?.(sortOrder === "desc" ? "asc" : "desc")
-              }
-              activeOpacity={0.7}
-              disabled={!onSortOrderChange}
-            >
-              <Text style={styles.dropdownLabel}>{dateLabel}:</Text>
-              <View style={styles.dropdownValueRow}>
-                <Text style={styles.dropdownValue} numberOfLines={1}>
-                  {sortLabel}
-                </Text>
-                {onSortOrderChange && (
-                  <Ionicons
-                    name="chevron-down"
-                    size={13}
-                    color={ScoreBoardTheme.onSurfaceVariant}
-                  />
-                )}
-              </View>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.actionsRight}>
-            {onPrimaryAction && (
-              <TouchableOpacity
-                style={styles.addBtn}
-                onPress={onPrimaryAction}
-                activeOpacity={0.8}
-                testID={primaryActionTestID}
-                accessibilityLabel={primaryActionLabel || "New"}
-              >
-                <Ionicons
-                  name="add"
-                  size={20}
-                  color={ScoreBoardTheme.surfaceContainerLowest}
-                />
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
         )}
       </View>
-
-      {/* Sport Filter Bar (only when not using the integrated Sport dropdown + Date Strip) */}
-      {!isDayStripMode && (
-        <View style={styles.sportBarWrap}>
-          <SportFilterBar selectedSport={selectedSport} onSelectSport={onSportChange} />
-        </View>
-      )}
 
       {/* Sport Picker Modal */}
       <Modal

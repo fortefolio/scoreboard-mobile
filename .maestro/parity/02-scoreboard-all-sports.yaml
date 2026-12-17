@@ -1,5 +1,7 @@
 appId: com.skorbrd.scoreboard
 ---
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
 - launchApp:
     clearState: true
 - tapOn:
@@ -18,6 +20,16 @@ appId: com.skorbrd.scoreboard
 - tapOn:
     id: "topbar-signin-btn"
     retryTapIfNoChange: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: "auth-email-input"
+    commands:
+      - tapOn:
+          id: "topbar-signin-btn"
+          retryTapIfNoChange: true
+          optional: true
 - extendedWaitUntil:
     visible:
       id: "auth-email-input"
@@ -35,16 +47,28 @@ appId: com.skorbrd.scoreboard
     visible:
       id: "topbar-avatar-btn"
     timeout: 15000
+- waitForAnimationToEnd
 
 # 01. Tennis Scoreboard
 - openLink: "scoreboard://match/10000000-0000-0000-0000-000000000001/scoreboard"
 - tapOn:
     text: "Open"
     optional: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        text: ".*Carlos Alcaraz.*"
+    commands:
+      - openLink: "scoreboard://match/10000000-0000-0000-0000-000000000001/scoreboard"
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible:
       text: ".*Carlos Alcaraz.*"
     timeout: 15000
+- waitForAnimationToEnd
 - takeScreenshot: "01-scoreboard-tennis"
 
 # 02. Basketball Scoreboard

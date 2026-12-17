@@ -16,7 +16,7 @@ appId: com.skorbrd.scoreboard
 # 02. Terms & Conditions
 - scrollUntilVisible:
     element:
-      id: "guest-terms-link"
+      text: "Terms & Privacy"
     direction: DOWN
 - tapOn:
     point: "92%,93%"

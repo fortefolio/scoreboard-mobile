@@ -20,6 +20,7 @@ import { OfflineSyncBadge } from "@/components/OfflineSyncBadge";
 import { initOfflineNetworkSync } from "@/lib/offline/offlineQueue";
 
 import { ScoreBoardTheme } from "@/constants/theme";
+import { getDefaultTournamentRules } from "@/lib/sports";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreboardProvider } from "@/components/scoreboards/ScoreboardLayout";
 import { TennisScoreboard } from "@/components/scoreboards/TennisScoreboard";
@@ -76,11 +77,9 @@ export default function RefereeScoreboardScreen() {
         setMatch(data);
 
         // Resolve rules
-        const isVolleyball = data.sport_type === "Volleyball";
         const baseDefaults = {
-          max_sets: isVolleyball ? 3 : 3,
-          points_per_set: isVolleyball ? 25 : 21,
           point_cap: null,
+          ...getDefaultTournamentRules(data.sport_type),
         };
 
         if (data.tournament_id && data.tournaments?.settings) {

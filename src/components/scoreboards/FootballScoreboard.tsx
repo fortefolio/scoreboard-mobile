@@ -43,6 +43,11 @@ interface FootballScoreboardProps {
 
 export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreboardProps) {
   const { t, locale } = useLanguage();
+  const halfMinutes =
+    rules?.half_minutes ??
+    rules?.period_duration ??
+    matchData?.settings?.half_minutes ??
+    (matchData.sport_type === "Futsal" ? 20 : 45);
   const [goals, setGoals] = useState({
     home: matchData.scores?.football?.goals?.[0] ?? matchData.scores?.current?.home ?? 0,
     away: matchData.scores?.football?.goals?.[1] ?? matchData.scores?.current?.away ?? 0,
@@ -295,13 +300,24 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
     const nextPeriod = periods[(currentIdx + 1) % periods.length];
 
     setPeriod(nextPeriod);
+    let nextElapsed = elapsedSeconds;
+    let nextStoppage = stoppageMinutes;
+    let nextRunning = isClockRunning;
     if (nextPeriod === "Intervalo") {
+      nextRunning = false;
       setIsClockRunning(false);
     } else if (nextPeriod === "2ª Parte") {
-      setElapsedSeconds(45 * 60);
+      nextElapsed = halfMinutes * 60;
+      nextStoppage = 0;
+      setElapsedSeconds(nextElapsed);
       setStoppageMinutes(0);
     }
-    await persistFootballState({ period: nextPeriod });
+    await persistFootballState({
+      period: nextPeriod,
+      elapsed_seconds: nextElapsed,
+      stoppage_minutes: nextStoppage,
+      is_clock_running: nextRunning,
+    });
 
     try {
       await supabase.from("match_events").insert([

@@ -10,6 +10,8 @@ import {
   Alert,
   TextInput,
   Modal,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -41,7 +43,8 @@ export default function MatchDetailScreen() {
   const router = useRouter();
   const { t, locale } = useLanguage();
   const { user } = useAuth();
-  const { isFollowing, toggleFollow } = useFollow();
+  const { isFollowing, toggleFollow, isMuted, toggleMute } = useFollow();
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [match, setMatch] = useState<any | null>(null);
   const [events, setEvents] = useState<any[]>([]);
@@ -75,7 +78,7 @@ export default function MatchDetailScreen() {
       const [matchRes, eventsRes] = await Promise.all([
         supabase
           .from("matches")
-          .select("id, tournament_id, organizer_id, umpire_id, umpire_invite_status, sport_type, status, participants, scores, settings, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, updated_at, tournaments(name, organizer_id), organizer:users!organizer_id(id, username)")
+          .select("id, tournament_id, organizer_id, umpire_id, umpire_invite_status, sport_type, status, participants, scores, settings, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, updated_at, tournaments(name, organizer_id), organizer:users!organizer_id(id, username), umpire:users!umpire_id(id, username, display_name)")
           .eq("id", matchIdStr)
           .single(),
         supabase
@@ -526,7 +529,17 @@ export default function MatchDetailScreen() {
       {/* Main Global TopBar */}
       <TopBar />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 16 : 0}
+      >
+        <ScrollView
+          ref={scrollViewRef}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={true}
+        >
         {/* Match Header Hero Card */}
         <View style={styles.heroCard}>
           {/* Hero Top Bar: Back + @organizer on left, SportFavoriteButton + 3-dots menu on right */}
@@ -576,6 +589,33 @@ export default function MatchDetailScreen() {
                 sport={match.sport_type}
                 size="sm"
               />
+              {user && isFollowing(matchIdStr, "match") && (
+                <TouchableOpacity
+                  testID="match-detail-mute-btn"
+                  style={styles.navIconBtn}
+                  onPress={() => toggleMute(matchIdStr, "match")}
+                  activeOpacity={0.75}
+                  accessibilityLabel={
+                    isMuted(matchIdStr, "match")
+                      ? locale === "pt"
+                        ? "Ativar notificações"
+                        : "Unmute notifications"
+                      : locale === "pt"
+                      ? "Silenciar notificações"
+                      : "Mute notifications"
+                  }
+                >
+                  <Ionicons
+                    name={isMuted(matchIdStr, "match") ? "notifications-off-outline" : "notifications-outline"}
+                    size={17}
+                    color={
+                      isMuted(matchIdStr, "match")
+                        ? ScoreBoardTheme.textMuted
+                        : ScoreBoardTheme.onSurfaceVariant
+                    }
+                  />
+                </TouchableOpacity>
+              )}
               <TouchableOpacity
                 testID="match-detail-options-btn"
                 style={styles.navIconBtn}
@@ -1033,14 +1073,20 @@ export default function MatchDetailScreen() {
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={styles.umpireName}>
                     {match.umpire_id
-                      ? match.umpire_invite_status === "accepted"
+                      ? match.umpire?.display_name || (match.umpire?.username ? `@${match.umpire.username}` : null)
+                        ? `${match.umpire?.display_name || `@${match.umpire?.username}`}${user?.id === match.umpire_id ? ` (${locale === "pt" ? "Você" : "You"})` : ""}`
+                        : match.umpire_invite_status === "accepted" || match.umpire_id === match.organizer_id
                         ? t("match.umpireConfirmed")
                         : t("match.inviteSentPending")
                       : t("match.noUmpireAssigned")}
                   </Text>
                   <Text style={styles.umpireSub}>
                     {match.umpire_id
-                      ? t("match.accessGrantedMobile")
+                      ? `${match.umpire?.username ? `@${match.umpire.username} · ` : ""}${
+                          match.umpire_invite_status === "accepted" || match.umpire_id === match.organizer_id
+                            ? t("match.umpireConfirmed")
+                            : t("match.inviteSentPending")
+                        }`
                       : t("match.organizerDefaultReferee")}
                   </Text>
                 </View>
@@ -1073,6 +1119,11 @@ export default function MatchDetailScreen() {
                   placeholderTextColor="#64748b"
                   value={umpireSearch}
                   onChangeText={searchUmpires}
+                  onFocus={() => {
+                    setTimeout(() => {
+                      scrollViewRef.current?.scrollToEnd({ animated: true });
+                    }, 150);
+                  }}
                 />
 
                 {searchingUmpire && (
@@ -1086,8 +1137,14 @@ export default function MatchDetailScreen() {
                     onPress={() => assignUmpire(u.id)}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.searchUserName}>{u.username || t("match.noName")}</Text>
-                      <Text style={styles.searchUserEmail}>{u.email}</Text>
+                      <Text style={styles.searchUserName}>
+                        {u.display_name || (u.username ? `@${u.username}` : t("match.noName"))}
+                      </Text>
+                      {u.display_name &&
+                        u.username &&
+                        u.display_name.toLowerCase() !== u.username.toLowerCase() && (
+                          <Text style={styles.searchUserEmail}>@{u.username}</Text>
+                        )}
                     </View>
                     <Ionicons name="person-add-outline" size={18} color="#4edea3" />
                   </TouchableOpacity>
@@ -1108,7 +1165,8 @@ export default function MatchDetailScreen() {
             )}
           </View>
         )}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Rules Modal (Organizer only) */}
       {isOrganizer && (
@@ -1147,6 +1205,31 @@ export default function MatchDetailScreen() {
                 {t("match.shareLink") || "Share Link"}
               </Text>
             </TouchableOpacity>
+
+            {user && isFollowing(matchIdStr, "match") && (
+              <TouchableOpacity
+                style={[styles.menuItem, styles.menuItemDivider]}
+                onPress={() => {
+                  setMenuOpen(false);
+                  toggleMute(matchIdStr, "match");
+                }}
+              >
+                <Ionicons
+                  name={isMuted(matchIdStr, "match") ? "notifications-outline" : "notifications-off-outline"}
+                  size={17}
+                  color={ScoreBoardTheme.onSurfaceVariant}
+                />
+                <Text style={styles.menuItemText}>
+                  {isMuted(matchIdStr, "match")
+                    ? locale === "pt"
+                      ? "Ativar Notificações"
+                      : "Unmute Notifications"
+                    : locale === "pt"
+                    ? "Silenciar Notificações"
+                    : "Mute Notifications"}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               style={[styles.menuItem, styles.menuItemDivider]}

@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 
 const IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || "";
 const ANDROID_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || "";
@@ -133,5 +133,34 @@ export async function restoreProPurchases(): Promise<{
     return { active: hasActiveProEntitlement(customerInfo) };
   } catch (err: any) {
     return { active: false, error: err?.message || "Restore failed." };
+  }
+}
+
+export async function openManageSubscriptions(): Promise<{
+  opened: boolean;
+  error?: string;
+}> {
+  if (Platform.OS === "web") {
+    return { opened: false, error: "Use web billing settings." };
+  }
+  const Purchases = getPurchasesModule();
+  if (isIapConfigured() && Purchases && typeof Purchases.showManageSubscriptions === "function") {
+    try {
+      await Purchases.showManageSubscriptions();
+      return { opened: true };
+    } catch {
+      // Fallback to OS store subscription URL below
+    }
+  }
+
+  const storeUrl =
+    Platform.OS === "ios"
+      ? "https://apps.apple.com/account/subscriptions"
+      : "https://play.google.com/store/account/subscriptions";
+  try {
+    await Linking.openURL(storeUrl);
+    return { opened: true };
+  } catch (err: any) {
+    return { opened: false, error: err?.message || "Unable to open store subscriptions." };
   }
 }

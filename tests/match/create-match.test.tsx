@@ -195,6 +195,8 @@ describe("Mobile Match Creation — Feature Parity Tests", () => {
       expect(mockInsert).toHaveBeenCalledWith(
         expect.objectContaining({
           organizer_id: "organizer-user-789",
+          umpire_id: "organizer-user-789",
+          umpire_invite_status: "accepted",
           sport_type: "Football",
           participants: [{ name: "Benfica" }, { name: "Sporting" }],
           tournament_id: null,
@@ -243,6 +245,8 @@ describe("Mobile Match Creation — Feature Parity Tests", () => {
 
       expect(mockInsert).toHaveBeenCalledWith(
         expect.objectContaining({
+          umpire_id: "organizer-user-789",
+          umpire_invite_status: "accepted",
           sport_type: "Padel",
           participants: [{ name: "Lebrón / Galán" }, { name: "Coello / Tapia" }],
           tournament_id: null,
@@ -253,6 +257,27 @@ describe("Mobile Match Creation — Feature Parity Tests", () => {
       fireEvent.click(confirmBtn);
 
       expect(mockSuccess).toHaveBeenCalledWith("new-match-999");
+    });
+
+    it("opens DateTimePickerModal and populates match-date-input on Done", async () => {
+      render(
+        <LanguageProvider>
+          <CreateMatchModal
+            visible={true}
+            onClose={vi.fn()}
+            onCreateSuccess={vi.fn()}
+            userId="organizer-user-789"
+          />
+        </LanguageProvider>
+      );
+
+      fireEvent.click(screen.getByTestId("match-date-picker-btn"));
+
+      const doneBtn = await screen.findByText("Done");
+      fireEvent.click(doneBtn);
+
+      const dateInput = screen.getByTestId("match-date-input") as HTMLInputElement;
+      expect(dateInput.value).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     });
   });
 

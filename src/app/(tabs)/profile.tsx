@@ -19,23 +19,35 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useRouter } from "expo-router";
+import appConfig from "../../../app.json";
 import { TopBar } from "@/components/TopBar";
 import { AuthModal } from "@/components/AuthModal";
+import { ProUpgradeModal } from "@/components/ProUpgradeModal";
 import { TwoFactorModal } from "@/components/TwoFactorModal";
 import { useAuth } from "@/components/AuthProvider";
-import { useTranslation, Locale } from "@/lib/i18n";
+import { useTranslation, getSportTranslation, Locale } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { validatePassword } from "@/lib/auth/passwordValidation";
 import { mapErrorToUserMessage } from "@/lib/errors/mapError";
 import { en, pt } from "@/lib/i18n";
-import { SUPPORTED_SPORTS } from "@/lib/sports";
+import { SUPPORTED_SPORTS, type SportSlug } from "@/lib/sports";
+import { SportIcon } from "@/components/SportIcon";
+import {
+  buildDefaultPerSportPrefs,
+  resolvePerSportPrefs,
+  getSportNotifStatusLabel,
+  type PerSportNotifMap,
+  type SportNotifPref,
+} from "@/lib/notifications/sportPrefs";
 import { redeemPromoVoucher } from "@/lib/subscriptions";
 import {
   isIapConfigured,
+  initRevenueCat,
   fetchProOfferings,
   purchaseProPackage,
   restoreProPurchases,
+  openManageSubscriptions,
   type ProOfferingsSummary,
 } from "@/lib/iap/revenuecat";
 
@@ -69,11 +81,13 @@ export default function ProfileScreen() {
   const [displayName, setDisplayName] = useState("");
   const [initialDisplayName, setInitialDisplayName] = useState("");
   const [subscriptionTier, setSubscriptionTier] = useState("free");
+  const [subDetails, setSubDetails] = useState<any>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [redeemingVoucher, setRedeemingVoucher] = useState(false);
   const [iapOfferings, setIapOfferings] = useState<ProOfferingsSummary>({ monthly: null, annual: null });
   const [purchasingIap, setPurchasingIap] = useState(false);
+  const [proModalVisible, setProModalVisible] = useState(false);
 
   // Preferences fields
   const [defaultSport, setDefaultSport] = useState("all");
@@ -87,18 +101,8 @@ export default function ProfileScreen() {
   const [notifUmpireInvited, setNotifUmpireInvited] = useState(true);
   const [notifMatchStarted, setNotifMatchStarted] = useState(true);
   const [notifMatchEnded, setNotifMatchEnded] = useState(true);
-  const [notifTennisEnabled, setNotifTennisEnabled] = useState(true);
-  const [notifTennisSets, setNotifTennisSets] = useState(true);
-  const [notifTennisGames, setNotifTennisGames] = useState(false);
-  const [notifVolleyEnabled, setNotifVolleyEnabled] = useState(true);
-  const [notifVolleySets, setNotifVolleySets] = useState(true);
-  const [notifVolleyPoints, setNotifVolleyPoints] = useState(false);
-  const [notifFootballEnabled, setNotifFootballEnabled] = useState(true);
-  const [notifFootballGoals, setNotifFootballGoals] = useState(true);
-  const [notifFootballCards, setNotifFootballCards] = useState(true);
-  const [notifBasketballEnabled, setNotifBasketballEnabled] = useState(true);
-  const [notifBasketballPoints, setNotifBasketballPoints] = useState(true);
-  const [notifBasketballQuarters, setNotifBasketballQuarters] = useState(true);
+  const [notifBySport, setNotifBySport] = useState<PerSportNotifMap>(() => buildDefaultPerSportPrefs());
+  const [expandedSportSlug, setExpandedSportSlug] = useState<SportSlug | null>(null);
 
   // Security & Password fields
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
@@ -123,11 +127,23 @@ export default function ProfileScreen() {
     const loadUserData = async () => {
       setProfileLoading(true);
       try {
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from("users")
           .select("username, display_name, subscription_tier, preferences")
           .eq("id", user.id)
           .maybeSingle();
+
+        if (error) {
+          const fallback = await supabase
+            .from("users")
+            .select("username, subscription_tier")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (!fallback.error && fallback.data) {
+            data = fallback.data as any;
+            error = null;
+          }
+        }
 
         if (!error && data) {
           const userHandle = data.username || "";
@@ -138,7 +154,10 @@ export default function ProfileScreen() {
           setInitialDisplayName(userDisplay);
           setSubscriptionTier(data.subscription_tier || "free");
           if (isIapConfigured()) {
-            fetchProOfferings().then(setIapOfferings).catch(() => {});
+            initRevenueCat(user.id)
+              .then(() => fetchProOfferings())
+              .then(setIapOfferings)
+              .catch(() => {});
           }
 
           const prefs = data.preferences || {};
@@ -154,34 +173,18 @@ export default function ProfileScreen() {
           setNotifUmpireInvited(notif.umpire_invited !== false);
           setNotifMatchStarted(notif.match_started !== false);
           setNotifMatchEnded(notif.match_ended !== false);
-          setNotifTennisEnabled(notif.tennis_padel_enabled !== false);
-          setNotifTennisSets(
-            notif.tennis_padel_sets !== undefined
-              ? notif.tennis_padel_sets
-              : notif.tennis_padel_granularity !== "none"
-          );
-          setNotifTennisGames(
-            notif.tennis_padel_games !== undefined
-              ? notif.tennis_padel_games
-              : notif.tennis_padel_granularity === "game"
-          );
-          setNotifVolleyEnabled(notif.volleyball_enabled !== false);
-          setNotifVolleySets(
-            notif.volleyball_sets !== undefined
-              ? notif.volleyball_sets
-              : notif.volleyball_granularity !== "none"
-          );
-          setNotifVolleyPoints(
-            notif.volleyball_points !== undefined
-              ? notif.volleyball_points
-              : notif.volleyball_granularity === "point"
-          );
-          setNotifFootballEnabled(notif.football_enabled !== false);
-          setNotifFootballGoals(notif.football_goals !== false);
-          setNotifFootballCards(notif.football_cards !== false);
-          setNotifBasketballEnabled(notif.basketball_enabled !== false);
-          setNotifBasketballPoints(notif.basketball_points !== false);
-          setNotifBasketballQuarters(notif.basketball_quarters !== false);
+          setNotifBySport(resolvePerSportPrefs(notif));
+        }
+
+        if (typeof supabase.rpc === "function") {
+          const rpcRes = await supabase.rpc("get_my_subscription");
+          const subData = rpcRes?.data;
+          if (subData) {
+            setSubDetails(subData);
+            if (subData.tier) {
+              setSubscriptionTier(subData.tier);
+            }
+          }
         }
       } catch (err) {
         console.error("Error loading profile:", err);
@@ -296,18 +299,7 @@ export default function ProfileScreen() {
           umpire_invited: notifUmpireInvited,
           match_started: notifMatchStarted,
           match_ended: notifMatchEnded,
-          tennis_padel_enabled: notifTennisEnabled,
-          tennis_padel_sets: notifTennisSets,
-          tennis_padel_games: notifTennisGames,
-          volleyball_enabled: notifVolleyEnabled,
-          volleyball_sets: notifVolleySets,
-          volleyball_points: notifVolleyPoints,
-          football_enabled: notifFootballEnabled,
-          football_goals: notifFootballGoals,
-          football_cards: notifFootballCards,
-          basketball_enabled: notifBasketballEnabled,
-          basketball_points: notifBasketballPoints,
-          basketball_quarters: notifBasketballQuarters,
+          by_sport: notifBySport,
         },
       };
 
@@ -553,8 +545,8 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <TopBar />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Settings Header matching Web */}
+      {/* Sticky Settings Header & Tabs Bar */}
+      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
         <View style={styles.settingsHeader}>
           <Text style={styles.settingsTitle}>{t("settings.title")}</Text>
           <Text style={styles.settingsSubtitle}>
@@ -564,28 +556,6 @@ export default function ProfileScreen() {
                 : "Manage your profile, preferences, and account security")}
           </Text>
         </View>
-
-        {!user && (
-          <View style={styles.userCard}>
-            <View style={styles.avatarLarge}>
-              <Text style={styles.avatarText}>U</Text>
-            </View>
-            <View style={styles.userInfo}>
-              <Text style={styles.userEmail} numberOfLines={1}>
-                {locale === "pt" ? "Utilizador Convidado" : "Guest User"}
-              </Text>
-              <Text style={styles.userRole}>
-                {locale === "pt" ? "Modo Visitante" : "Guest Mode"}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.loginCardBtn}
-              onPress={() => setAuthModalVisible(true)}
-            >
-              <Text style={styles.loginCardBtnText}>{t("nav.signIn")}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
 
         {user && (
           <ScrollView
@@ -618,6 +588,30 @@ export default function ProfileScreen() {
               );
             })}
           </ScrollView>
+        )}
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content}>
+        {!user && (
+          <View style={styles.userCard}>
+            <View style={styles.avatarLarge}>
+              <Text style={styles.avatarText}>U</Text>
+            </View>
+            <View style={styles.userInfo}>
+              <Text style={styles.userEmail} numberOfLines={1}>
+                {locale === "pt" ? "Utilizador Convidado" : "Guest User"}
+              </Text>
+              <Text style={styles.userRole}>
+                {locale === "pt" ? "Modo Visitante" : "Guest Mode"}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.loginCardBtn}
+              onPress={() => setAuthModalVisible(true)}
+            >
+              <Text style={styles.loginCardBtnText}>{t("nav.signIn")}</Text>
+            </TouchableOpacity>
+          </View>
         )}
 
         {profileLoading ? (
@@ -691,6 +685,64 @@ export default function ProfileScreen() {
                       </Text>
                     </View>
                   </View>
+                  {subscriptionTier === "pro" && (
+                    <View style={{ marginBottom: 10 }}>
+                      {subDetails?.cancel_at_period_end && subDetails?.current_period_end ? (
+                        <Text style={styles.fieldHint}>
+                          {locale === "pt" ? "Cancela a " : "Cancels on "}
+                          {new Date(subDetails.current_period_end).toLocaleDateString()}
+                        </Text>
+                      ) : subDetails?.provider === "voucher" && subDetails?.current_period_end ? (
+                        <Text style={styles.fieldHint}>
+                          {locale === "pt" ? "Ativo via voucher até " : "Active via voucher until "}
+                          {new Date(subDetails.current_period_end).toLocaleDateString()}
+                        </Text>
+                      ) : subDetails?.provider === "stripe" ? (
+                        <Text style={styles.fieldHint}>
+                          {locale === "pt"
+                            ? "Subscrito na Web · Gerir faturação em skorbrd.com/settings"
+                            : "Subscribed via Web · Manage billing at skorbrd.com/settings"}
+                        </Text>
+                      ) : null}
+                      {subDetails?.provider !== "stripe" && subDetails?.provider !== "voucher" && (
+                        <TouchableOpacity
+                          testID="manage-subscription-btn"
+                          style={[styles.secondaryButton, { marginTop: 8 }]}
+                          onPress={async () => {
+                            const res = await openManageSubscriptions();
+                            if (!res.opened && res.error) {
+                              Alert.alert(
+                                locale === "pt" ? "Subscrição" : "Subscription",
+                                res.error
+                              );
+                            }
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.secondaryButtonText}>
+                            {locale === "pt" ? "Gerir Subscrição" : "Manage Subscription"}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )}
+                  {/* Upgrade to PRO fallback when inline IAP offerings haven't loaded */}
+                  {subscriptionTier !== "pro" &&
+                    (!isIapConfigured() || (!iapOfferings.monthly && !iapOfferings.annual)) && (
+                      <View style={[styles.fieldGroup, { paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }]}>
+                        <TouchableOpacity
+                          testID="upgrade-to-pro-btn"
+                          style={[styles.primaryButton, { marginTop: 4 }]}
+                          onPress={() => setProModalVisible(true)}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.primaryButtonText}>
+                            {locale === "pt" ? "Atualizar para ScoreBoard PRO" : "Upgrade to ScoreBoard PRO"}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+
                   {/* Native In-App Purchase (App Store / Google Play via RevenueCat) */}
                   {isIapConfigured() && (
                     <View style={[styles.fieldGroup, { paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }]}>
@@ -968,7 +1020,7 @@ export default function ProfileScreen() {
             {/* Section 2b: Notification Preferences (Authenticated Only) */}
             {user && activeTab === "notifications" && (
               <>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 4 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 16 }}>
                   <Text style={styles.sectionHeader}>{t("settings.notifications.title")}</Text>
                   <Switch
                     testID="notif-switch-all"
@@ -1046,199 +1098,172 @@ export default function ProfileScreen() {
                   <View style={styles.rowDivider} />
                   <Text style={styles.notifSubHeader}>{t("settings.notifications.sportSpecificTitle")}</Text>
 
-                  <View>
-                    {/* Tennis & Padel */}
-                    <View style={[styles.sportCardHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
-                      <View style={[styles.rowLeft, { flex: 1, paddingRight: 12 }]}>
-                        <Ionicons name="tennisball-outline" size={18} color={ScoreBoardTheme.onSurface} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.sportCardHeaderTitle}>{t("settings.notifications.tennisPadel")}</Text>
-                          <Text style={styles.rowSubLabel}>{t("settings.notifications.tennisPadelHint")}</Text>
+                  <View style={{ gap: 8 }}>
+                    {SUPPORTED_SPORTS.map((s) => {
+                      const pref = notifBySport[s.slug];
+                      const isExpanded = expandedSportSlug === s.slug;
+                      const status = getSportNotifStatusLabel(pref, s.scoringModel, locale);
+                      const updateSportPref = (patch: Partial<SportNotifPref>) => {
+                        setNotifBySport((prev) => ({
+                          ...prev,
+                          [s.slug]: { ...prev[s.slug], ...patch },
+                        }));
+                      };
+
+                      const subRows =
+                        s.scoringModel === "racket_games"
+                          ? [
+                              {
+                                key: "sets" as const,
+                                label: t("settings.notifications.tennisPadelSets"),
+                                desc: t("settings.notifications.tennisPadelSetsDesc"),
+                                value: Boolean(pref.sets),
+                              },
+                              {
+                                key: "games" as const,
+                                label: t("settings.notifications.tennisPadelGames"),
+                                desc: t("settings.notifications.tennisPadelGamesDesc"),
+                                value: Boolean(pref.games),
+                              },
+                            ]
+                          : s.scoringModel === "rally_sets"
+                          ? [
+                              {
+                                key: "sets" as const,
+                                label: t("settings.notifications.volleyballSets"),
+                                desc: t("settings.notifications.volleyballSetsDesc"),
+                                value: Boolean(pref.sets),
+                              },
+                              {
+                                key: "points" as const,
+                                label: t("settings.notifications.volleyballPoints"),
+                                desc: t("settings.notifications.volleyballPointsDesc"),
+                                value: Boolean(pref.points),
+                              },
+                            ]
+                          : s.scoringModel === "goals"
+                          ? [
+                              {
+                                key: "goals" as const,
+                                label: t("settings.notifications.footballGoals"),
+                                desc: t("settings.notifications.footballGoalsDesc"),
+                                value: Boolean(pref.goals),
+                              },
+                              {
+                                key: "cards" as const,
+                                label: t("settings.notifications.footballCards"),
+                                desc: t("settings.notifications.footballCardsDesc"),
+                                value: Boolean(pref.cards),
+                              },
+                            ]
+                          : [
+                              {
+                                key: "points" as const,
+                                label: t("settings.notifications.basketballPoints"),
+                                desc: t("settings.notifications.basketballPointsDesc"),
+                                value: Boolean(pref.points),
+                              },
+                              {
+                                key: "quarters" as const,
+                                label: t("settings.notifications.basketballQuarters"),
+                                desc: t("settings.notifications.basketballQuartersDesc"),
+                                value: Boolean(pref.quarters),
+                              },
+                            ];
+
+                      return (
+                        <View
+                          key={s.slug}
+                          style={{
+                            borderRadius: 12,
+                            borderWidth: 1,
+                            borderColor: ScoreBoardTheme.borderSubtle,
+                            backgroundColor: ScoreBoardTheme.surfaceContainer,
+                            overflow: "hidden",
+                          }}
+                        >
+                          <TouchableOpacity
+                            testID={`notif-accordion-${s.slug}`}
+                            onPress={() => setExpandedSportSlug(isExpanded ? null : s.slug)}
+                            activeOpacity={0.75}
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              paddingHorizontal: 16,
+                              paddingVertical: 12,
+                              backgroundColor: isExpanded
+                                ? ScoreBoardTheme.surfaceContainerHigh
+                                : ScoreBoardTheme.surfaceContainer,
+                            }}
+                          >
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1, paddingRight: 8 }}>
+                              <View style={{ width: 20, alignItems: "center" }}>
+                                <SportIcon sport={s.value} size={16} color={ScoreBoardTheme.textMuted} />
+                              </View>
+                              <Text style={{ fontSize: 13, fontWeight: "500", color: ScoreBoardTheme.onSurface }} numberOfLines={1}>
+                                {getSportTranslation(s.value, t)}
+                              </Text>
+                            </View>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                              <Text
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: "500",
+                                  color: status.active ? ScoreBoardTheme.onSurfaceVariant : ScoreBoardTheme.textMuted,
+                                }}
+                              >
+                                {status.label}
+                              </Text>
+                              <Ionicons
+                                name={isExpanded ? "chevron-down" : "chevron-forward"}
+                                size={15}
+                                color={ScoreBoardTheme.textMuted}
+                              />
+                            </View>
+                          </TouchableOpacity>
+
+                          {isExpanded && (
+                            <View style={{ paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: ScoreBoardTheme.borderSubtle }}>
+                              <View style={styles.rowItem}>
+                                <View style={{ flex: 1, paddingRight: 12 }}>
+                                  <Text style={styles.rowLabel}>
+                                    {locale === "pt" ? "Ativar alertas" : "Enable alerts"}
+                                  </Text>
+                                </View>
+                                <Switch
+                                  testID={`notif-switch-${s.slug}-enabled`}
+                                  value={pref.enabled}
+                                  onValueChange={(val) => updateSportPref({ enabled: val })}
+                                  trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
+                                  thumbColor={pref.enabled ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
+                                />
+                              </View>
+                              <View
+                                style={!pref.enabled ? { opacity: 0.45 } : undefined}
+                                pointerEvents={pref.enabled ? "auto" : "none"}
+                              >
+                                {subRows.map((sub) => (
+                                  <View key={sub.key} style={styles.rowItem}>
+                                    <View style={{ flex: 1, paddingRight: 12 }}>
+                                      <Text style={styles.rowLabel}>{sub.label}</Text>
+                                      <Text style={styles.rowSubLabel}>{sub.desc}</Text>
+                                    </View>
+                                    <Switch
+                                      testID={`notif-switch-${s.slug}-${sub.key}`}
+                                      value={sub.value}
+                                      onValueChange={(val) => updateSportPref({ [sub.key]: val })}
+                                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
+                                      thumbColor={sub.value ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
+                                    />
+                                  </View>
+                                ))}
+                              </View>
+                            </View>
+                          )}
                         </View>
-                      </View>
-                      <Switch
-                        testID="notif-switch-tennis-all"
-                        value={notifTennisEnabled}
-                        onValueChange={setNotifTennisEnabled}
-                        trackColor={{ false: ScoreBoardTheme.surfaceContainer, true: ScoreBoardTheme.onSurfaceVariant }}
-                        thumbColor={notifTennisEnabled ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                      />
-                    </View>
-                    <View
-                      style={!notifTennisEnabled ? { opacity: 0.45 } : undefined}
-                      pointerEvents={notifTennisEnabled ? "auto" : "none"}
-                    >
-                  <View style={styles.rowItem}>
-                    <View style={{ flex: 1, paddingLeft: 32 }}>
-                      <Text style={styles.rowLabel}>{t("settings.notifications.tennisPadelSets")}</Text>
-                      <Text style={styles.rowSubLabel}>{t("settings.notifications.tennisPadelSetsDesc")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-tennis-sets"
-                      value={notifTennisSets}
-                      onValueChange={setNotifTennisSets}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifTennisSets ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  <View style={styles.rowItem}>
-                    <View style={{ flex: 1, paddingLeft: 32 }}>
-                      <Text style={styles.rowLabel}>{t("settings.notifications.tennisPadelGames")}</Text>
-                      <Text style={styles.rowSubLabel}>{t("settings.notifications.tennisPadelGamesDesc")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-tennis-games"
-                      value={notifTennisGames}
-                      onValueChange={setNotifTennisGames}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifTennisGames ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  </View>
-
-                  <View style={styles.rowDivider} />
-
-                  {/* Volleyball */}
-                  <View style={[styles.sportCardHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
-                    <View style={styles.rowLeft}>
-                      <Ionicons name="aperture-outline" size={18} color={ScoreBoardTheme.onSurface} />
-                      <Text style={styles.sportCardHeaderTitle}>{t("settings.notifications.volleyball")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-volley-all"
-                      value={notifVolleyEnabled}
-                      onValueChange={setNotifVolleyEnabled}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainer, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifVolleyEnabled ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  <View
-                    style={!notifVolleyEnabled ? { opacity: 0.45 } : undefined}
-                    pointerEvents={notifVolleyEnabled ? "auto" : "none"}
-                  >
-                  <View style={styles.rowItem}>
-                    <View style={{ flex: 1, paddingLeft: 32 }}>
-                      <Text style={styles.rowLabel}>{t("settings.notifications.volleyballSets")}</Text>
-                      <Text style={styles.rowSubLabel}>{t("settings.notifications.volleyballSetsDesc")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-volley-sets"
-                      value={notifVolleySets}
-                      onValueChange={setNotifVolleySets}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifVolleySets ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  <View style={styles.rowItem}>
-                    <View style={{ flex: 1, paddingLeft: 32 }}>
-                      <Text style={styles.rowLabel}>{t("settings.notifications.volleyballPoints")}</Text>
-                      <Text style={styles.rowSubLabel}>{t("settings.notifications.volleyballPointsDesc")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-volley-points"
-                      value={notifVolleyPoints}
-                      onValueChange={setNotifVolleyPoints}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifVolleyPoints ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  </View>
-
-                  <View style={styles.rowDivider} />
-
-                  {/* Football */}
-                  <View style={[styles.sportCardHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
-                    <View style={styles.rowLeft}>
-                      <Ionicons name="football-outline" size={18} color={ScoreBoardTheme.onSurface} />
-                      <Text style={styles.sportCardHeaderTitle}>{t("settings.notifications.football")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-football-all"
-                      value={notifFootballEnabled}
-                      onValueChange={setNotifFootballEnabled}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainer, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifFootballEnabled ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  <View
-                    style={!notifFootballEnabled ? { opacity: 0.45 } : undefined}
-                    pointerEvents={notifFootballEnabled ? "auto" : "none"}
-                  >
-                  <View style={styles.rowItem}>
-                    <View style={{ flex: 1, paddingLeft: 32 }}>
-                      <Text style={styles.rowLabel}>{t("settings.notifications.footballGoals")}</Text>
-                      <Text style={styles.rowSubLabel}>{t("settings.notifications.footballGoalsDesc")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-football-goals"
-                      value={notifFootballGoals}
-                      onValueChange={setNotifFootballGoals}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifFootballGoals ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  <View style={styles.rowItem}>
-                    <View style={{ flex: 1, paddingLeft: 32 }}>
-                      <Text style={styles.rowLabel}>{t("settings.notifications.footballCards")}</Text>
-                      <Text style={styles.rowSubLabel}>{t("settings.notifications.footballCardsDesc")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-football-cards"
-                      value={notifFootballCards}
-                      onValueChange={setNotifFootballCards}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifFootballCards ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  </View>
-
-                  <View style={styles.rowDivider} />
-
-                  {/* Basketball */}
-                  <View style={[styles.sportCardHeader, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }]}>
-                    <View style={styles.rowLeft}>
-                      <Ionicons name="basketball-outline" size={18} color={ScoreBoardTheme.onSurface} />
-                      <Text style={styles.sportCardHeaderTitle}>{t("settings.notifications.basketball")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-basketball-all"
-                      value={notifBasketballEnabled}
-                      onValueChange={setNotifBasketballEnabled}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainer, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifBasketballEnabled ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  <View
-                    style={!notifBasketballEnabled ? { opacity: 0.45 } : undefined}
-                    pointerEvents={notifBasketballEnabled ? "auto" : "none"}
-                  >
-                  <View style={styles.rowItem}>
-                    <View style={{ flex: 1, paddingLeft: 32 }}>
-                      <Text style={styles.rowLabel}>{t("settings.notifications.basketballPoints")}</Text>
-                      <Text style={styles.rowSubLabel}>{t("settings.notifications.basketballPointsDesc")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-basketball-points"
-                      value={notifBasketballPoints}
-                      onValueChange={setNotifBasketballPoints}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifBasketballPoints ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  <View style={styles.rowItem}>
-                    <View style={{ flex: 1, paddingLeft: 32 }}>
-                      <Text style={styles.rowLabel}>{t("settings.notifications.basketballQuarters")}</Text>
-                      <Text style={styles.rowSubLabel}>{t("settings.notifications.basketballQuartersDesc")}</Text>
-                    </View>
-                    <Switch
-                      testID="notif-switch-basketball-quarters"
-                      value={notifBasketballQuarters}
-                      onValueChange={setNotifBasketballQuarters}
-                      trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
-                      thumbColor={notifBasketballQuarters ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-                    />
-                  </View>
-                  </View>
+                      );
+                    })}
                   </View>
                   </View>
 
@@ -1320,34 +1345,6 @@ export default function ProfileScreen() {
               </>
             )}
 
-            {/* Section 4: System Information */}
-            {(!user || activeTab === "preferences") && (
-            <>
-            <Text style={styles.sectionHeader}>
-              {locale === "pt" ? "Aplicação & Sistema" : "Application & System"}
-            </Text>
-            <View style={styles.sectionCard}>
-              <View style={styles.rowItem}>
-                <View style={styles.rowLeft}>
-                  <Ionicons name="moon-outline" size={20} color="#94a3b8" />
-                  <Text style={styles.rowLabel}>{locale === "pt" ? "Tema" : "Theme"}</Text>
-                </View>
-                <Text style={styles.rowValue}>ScoreBoard Dark</Text>
-              </View>
-
-              <View style={styles.rowDivider} />
-
-              <View style={styles.rowItem}>
-                <View style={styles.rowLeft}>
-                  <Ionicons name="information-circle-outline" size={20} color="#94a3b8" />
-                  <Text style={styles.rowLabel}>{locale === "pt" ? "Versão" : "Version"}</Text>
-                </View>
-                <Text style={styles.rowValue}>1.0.0 (Expo SDK 58)</Text>
-              </View>
-            </View>
-            </>
-            )}
-
             {/* Section 5: Danger Zone (GDPR Article 17) */}
             {user && activeTab === "danger" && (
               <>
@@ -1374,20 +1371,16 @@ export default function ProfileScreen() {
               </>
             )}
 
-            {/* Section 6: Sign Out */}
-            {user && (
+            {/* Section 6: Sign Out (Profile & Identity tab only) */}
+            {user && activeTab === "profile" && (
               <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut}>
                 <Ionicons name="log-out-outline" size={20} color="#ffb4ab" />
                 <Text style={styles.signOutText}>{t("nav.signOut")}</Text>
               </TouchableOpacity>
             )}
 
-            {/* Telemetry Status Pill & Legal Footer */}
+            {/* Legal Footer */}
             <View style={styles.footerSection}>
-              <View style={styles.statusPill}>
-                <View style={styles.statusDot} />
-                <Text style={styles.statusPillText}>{t("footer.statusOnline")}</Text>
-              </View>
               <TouchableOpacity
                 onPress={() => router.push("/terms" as any)}
                 activeOpacity={0.75}
@@ -1399,7 +1392,8 @@ export default function ProfileScreen() {
               </TouchableOpacity>
               <Text style={styles.footerTagline}>{t("footer.tagline")}</Text>
               <Text style={styles.footerCopyright}>
-                © {new Date().getFullYear()} ScoreBoard. {t("footer.allRightsReserved")}
+                © {new Date().getFullYear()} ScoreBoard. {t("footer.allRightsReserved")} · v
+                {appConfig.expo.version}
               </Text>
             </View>
           </>
@@ -1585,6 +1579,12 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      <ProUpgradeModal
+        visible={proModalVisible}
+        onClose={() => setProModalVisible(false)}
+        onUpgraded={() => setSubscriptionTier("pro")}
+      />
 
       <AuthModal visible={authModalVisible} onClose={() => setAuthModalVisible(false)} />
     </SafeAreaView>
@@ -2098,6 +2098,7 @@ const styles = StyleSheet.create({
   },
   sportCardHeader: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHighest,
+    marginHorizontal: -16,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,

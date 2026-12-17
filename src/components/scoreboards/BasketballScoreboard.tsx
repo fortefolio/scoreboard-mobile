@@ -68,8 +68,8 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
     away: matchData.scores?.basketball?.fouls?.away || 0,
   });
   const [timeouts, setTimeouts] = useState({
-    home: matchData.scores?.basketball?.timeouts?.home || 3,
-    away: matchData.scores?.basketball?.timeouts?.away || 3,
+    home: matchData.scores?.basketball?.timeouts?.home ?? 3,
+    away: matchData.scores?.basketball?.timeouts?.away ?? 3,
   });
   const [rosters, setRosters] = useState<[RosterPlayer[], RosterPlayer[]]>([
     (matchData?.participants?.[0]?.players as RosterPlayer[]) || [],
@@ -318,7 +318,7 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
     const nextPeriod = periods[(currentIdx + 1) % periods.length];
 
     setCurrentPeriod(nextPeriod);
-    setQuarterSeconds(defaultQuarterMinutes * 60);
+    setQuarterSeconds(nextPeriod === "OT" ? 5 * 60 : defaultQuarterMinutes * 60);
     setShotClock(defaultShotClock);
     setIsClockRunning(false);
     setTeamFouls({ home: 0, away: 0 });

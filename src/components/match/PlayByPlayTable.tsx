@@ -103,6 +103,9 @@ export function PlayByPlayTable({
               data.assist_name ? ` (ast. ${data.assist_name})` : ""
             }`;
           }
+          if (scoreAfter) {
+            return `${teamAName} ${scoreAfter} ${teamBName}`;
+          }
           return baseDescription;
         })();
 
@@ -112,7 +115,7 @@ export function PlayByPlayTable({
           <View
             style={[
               styles.row,
-              idx < events.length - 1 && styles.rowBorder,
+              idx < reconciledEvents.length - 1 && styles.rowBorder,
             ]}
           >
             {/* Score or Time Column */}
@@ -135,19 +138,21 @@ export function PlayByPlayTable({
               </Text>
             </View>
 
-            {/* Delta / Minute Badge */}
-            <View style={[styles.rightCol, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
-              {canEditGoal && (
-                <Ionicons name="create-outline" size={14} color={ScoreBoardTheme.textMuted} />
-              )}
-              {deltaBadge ? (
-                <View style={styles.deltaBadge}>
-                  <Text style={styles.deltaText}>{deltaBadge}</Text>
-                </View>
-              ) : (
-                <Text style={styles.timeSmall}>{timeLabel}</Text>
-              )}
-            </View>
+            {/* Delta / Minute Badge (only show timeLabel on right if left already shows scoreAfter) */}
+            {(canEditGoal || deltaBadge || scoreAfter) ? (
+              <View style={[styles.rightCol, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
+                {canEditGoal && (
+                  <Ionicons name="create-outline" size={14} color={ScoreBoardTheme.textMuted} />
+                )}
+                {deltaBadge ? (
+                  <View style={styles.deltaBadge}>
+                    <Text style={styles.deltaText}>{deltaBadge}</Text>
+                  </View>
+                ) : scoreAfter ? (
+                  <Text style={styles.timeSmall}>{timeLabel}</Text>
+                ) : null}
+              </View>
+            ) : null}
           </View>
         );
 
