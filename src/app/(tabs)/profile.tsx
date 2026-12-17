@@ -707,7 +707,7 @@ export default function ProfileScreen() {
                       {subDetails?.provider !== "stripe" && subDetails?.provider !== "voucher" && (
                         <TouchableOpacity
                           testID="manage-subscription-btn"
-                          style={[styles.secondaryButton, { marginTop: 8 }]}
+                          style={[styles.savePrefsButton, { marginTop: 8 }]}
                           onPress={async () => {
                             const res = await openManageSubscriptions();
                             if (!res.opened && res.error) {
@@ -719,7 +719,7 @@ export default function ProfileScreen() {
                           }}
                           activeOpacity={0.8}
                         >
-                          <Text style={styles.secondaryButtonText}>
+                          <Text style={styles.savePrefsButtonText}>
                             {locale === "pt" ? "Gerir Subscrição" : "Manage Subscription"}
                           </Text>
                         </TouchableOpacity>
