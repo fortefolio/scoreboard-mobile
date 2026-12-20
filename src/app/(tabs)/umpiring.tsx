@@ -73,24 +73,7 @@ export default function UmpiringScreen() {
 
   useEffect(() => {
     fetchUmpiringMatches();
-
-    if (!user) return;
-    const channelId = `umpiring-matches-${user.id}-${Math.random().toString(36).slice(2, 9)}`;
-    const channel = supabase
-      .channel(channelId)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "matches" },
-        () => {
-          fetchUmpiringMatches();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [fetchUmpiringMatches, user]);
+  }, [fetchUmpiringMatches]);
 
   const onRefresh = () => {
     setRefreshing(true);

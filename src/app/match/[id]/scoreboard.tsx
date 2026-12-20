@@ -121,15 +121,6 @@ export default function RefereeScoreboardScreen() {
           }));
         }
       })
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "matches", filter: `id=eq.${matchIdStr}` },
-        (payload) => {
-          if (payload.new) {
-            setMatch((prev: any) => ({ ...prev, ...payload.new }));
-          }
-        }
-      )
       .subscribe();
 
     return () => {

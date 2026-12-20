@@ -164,30 +164,6 @@ export default function MatchesFeedScreen() {
 
   useEffect(() => {
     fetchMatches();
-
-    const channelId = `realtime-matches-feed-${Math.random().toString(36).slice(2, 9)}`;
-    const channel = supabase
-      .channel(channelId)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "matches" },
-        (payload) => {
-          if (payload.eventType === "UPDATE") {
-            setMatches((prev) =>
-              prev.map((m) => (m.id === payload.new.id ? { ...m, ...payload.new } : m))
-            );
-          } else if (payload.eventType === "INSERT") {
-            setMatches((prev) => [payload.new, ...prev]);
-          } else if (payload.eventType === "DELETE") {
-            setMatches((prev) => prev.filter((m) => m.id !== payload.old.id));
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [fetchMatches]);
 
   const onRefresh = () => {

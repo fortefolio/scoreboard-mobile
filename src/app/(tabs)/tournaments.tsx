@@ -92,30 +92,6 @@ export default function TournamentsFeedScreen() {
 
   useEffect(() => {
     fetchTournaments();
-
-    const channelId = `realtime-tournaments-feed-${Math.random().toString(36).slice(2, 9)}`;
-    const channel = supabase
-      .channel(channelId)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "tournaments" },
-        (payload) => {
-          if (payload.eventType === "UPDATE") {
-            setTournaments((prev) =>
-              prev.map((item) => (item.id === payload.new.id ? { ...item, ...payload.new } : item))
-            );
-          } else if (payload.eventType === "INSERT") {
-            setTournaments((prev) => [payload.new, ...prev]);
-          } else if (payload.eventType === "DELETE") {
-            setTournaments((prev) => prev.filter((item) => item.id !== payload.old.id));
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [fetchTournaments]);
 
   const onRefresh = () => {

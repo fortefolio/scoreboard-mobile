@@ -157,30 +157,6 @@ export default function MatchDetailScreen() {
           }
         }
       )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "matches", filter: `id=eq.${matchIdStr}` },
-        (payload) => {
-          if (payload.new) {
-            setMatch((prev: any) => ({ ...prev, ...payload.new }));
-          }
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "match_events", filter: `match_id=eq.${matchIdStr}` },
-        (payload) => {
-          if (payload.new) {
-            setEvents((prev) => {
-              const exists = prev.some(
-                (e) => e.id && payload.new.id && e.id === payload.new.id
-              );
-              if (exists) return prev;
-              return [payload.new, ...prev];
-            });
-          }
-        }
-      )
       .subscribe();
 
     return () => {
