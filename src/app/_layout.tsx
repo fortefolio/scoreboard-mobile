@@ -6,6 +6,16 @@ import * as Notifications from 'expo-notifications';
 import { useColorScheme, Platform, View, Text, TouchableOpacity, LogBox } from 'react-native';
 import { useFonts } from 'expo-font';
 import { Component, ErrorInfo, ReactNode, useEffect, useRef } from 'react';
+import * as Sentry from '@sentry/react-native';
+
+const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    sendDefaultPii: false,
+    tracesSampleRate: 0.1,
+  });
+}
 
 import { AuthProvider } from '@/components/AuthProvider';
 import { BottomTabBar } from '@/components/BottomTabBar';
@@ -41,6 +51,9 @@ class RootErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[RootErrorBoundary]', error, info.componentStack);
+    if (sentryDsn) {
+      Sentry.captureException(error, { extra: { componentStack: info.componentStack } });
+    }
   }
 
   render() {
@@ -81,7 +94,7 @@ class RootErrorBoundary extends Component<
   }
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const colorScheme = useColorScheme();
   const pathname = usePathname();
   const segments = useSegments();
@@ -171,3 +184,5 @@ export default function RootLayout() {
     </RootErrorBoundary>
   );
 }
+
+export default Sentry.wrap(RootLayout);
