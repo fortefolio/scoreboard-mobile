@@ -18,7 +18,7 @@
         "applinks:skorbrd.com",
         "applinks:www.skorbrd.com"
       ],
-      "buildNumber": "1",
+      "buildNumber": "2",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -33,7 +33,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.skorbrd.scoreboard",
-      "versionCode": 4,
+      "versionCode": 5,
       "googleServicesFile": "./google-services.json",
       "intentFilters": [
         {
@@ -62,6 +62,7 @@
       "expo-secure-store",
       "expo-apple-authentication",
       "expo-localization",
+      "@sentry/react-native/expo",
       [
         "expo-screen-orientation",
         {
