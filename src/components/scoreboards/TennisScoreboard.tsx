@@ -173,9 +173,13 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
     }
   };
 
-  const handlePoint = async (winnerIdx: number) => {
+  const handlePoint = async (
+    winnerIdx: number,
+    extraEventData?: Record<string, any>
+  ) => {
     if (!canEdit) return;
     if (isAmericano) {
+      if (scoresRef.current.match_won) return;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
       const next: [number, number] = [americanoPoints[0], americanoPoints[1]];
       next[winnerIdx] += 1;
@@ -197,6 +201,7 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
             type: "point_won",
             side: winnerIdx === 0 ? "home" : "away",
             winner_index: winnerIdx,
+            ...(extraEventData || {}),
           },
         });
         if (error) throw error;
@@ -240,6 +245,7 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
           winner_index: winnerIdx,
           scoring_side: winnerIdx,
           description: `Ponto ganho por ${winnerIdx === 0 ? teamA : teamB}`,
+          ...(extraEventData || {}),
         },
       });
       if (error) throw error;
@@ -258,11 +264,13 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
       const updated = {
         ...scoresRef.current,
         current: { home: next[0], away: next[1] },
+        match_won: false,
       };
       scoresRef.current = updated as any;
       await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
         newScores: updated,
+        newStatus: "ongoing",
         eventData: {
           type: "correct_point",
           side: idx === 0 ? "home" : "away",
@@ -330,13 +338,15 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
     const side = idx === 0 ? "home" : "away";
     const updated = { ...aces, [side]: aces[side] + 1 };
     setAces(updated);
+    scoresRef.current = {
+      ...scoresRef.current,
+      tennis: {
+        ...scoresRef.current.tennis,
+        stats: { aces: updated, double_faults: doubleFaults },
+      } as any,
+    };
 
-    await handlePoint(idx);
-
-    await recordMatchEventAtomic(supabase, {
-      matchId: matchData.id,
-      eventData: { type: "tennis_stat", stat: "ace", side },
-    });
+    await handlePoint(idx, { stat: "ace", stat_side: side });
   };
 
   const handleDoubleFault = async (serverPlayerIdx: number) => {
@@ -346,13 +356,15 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
     const oppIdx = serverPlayerIdx === 0 ? 1 : 0;
     const updated = { ...doubleFaults, [side]: doubleFaults[side] + 1 };
     setDoubleFaults(updated);
+    scoresRef.current = {
+      ...scoresRef.current,
+      tennis: {
+        ...scoresRef.current.tennis,
+        stats: { aces, double_faults: updated },
+      } as any,
+    };
 
-    await handlePoint(oppIdx);
-
-    await recordMatchEventAtomic(supabase, {
-      matchId: matchData.id,
-      eventData: { type: "tennis_stat", stat: "double_fault", side },
-    });
+    await handlePoint(oppIdx, { stat: "double_fault", stat_side: side });
   };
 
   const toggleServer = async () => {

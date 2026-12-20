@@ -108,6 +108,9 @@ export function getDefaultTournamentRules(sport: string): {
   no_ad?: boolean;
   period_duration?: number;
   half_minutes?: number;
+  quarter_minutes?: number;
+  shot_clock_seconds?: number;
+  quarters_count?: number;
 } {
   switch (findSport(sport)?.value ?? sport) {
     case "Tennis":
@@ -129,7 +132,12 @@ export function getDefaultTournamentRules(sport: string): {
     case "Futsal":
       return { period_duration: 20, half_minutes: 20 };
     case "Basketball":
-      return { period_duration: 10 };
+      return {
+        period_duration: 10,
+        quarter_minutes: 10,
+        shot_clock_seconds: 24,
+        quarters_count: 4,
+      };
     default:
       return {};
   }

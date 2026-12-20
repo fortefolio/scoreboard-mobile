@@ -142,6 +142,12 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
     const fb = currentScores.football || {};
     const updated = {
       ...currentScores,
+      ...(Array.isArray(updates.goals)
+        ? {
+            current: { home: updates.goals[0], away: updates.goals[1] },
+            goals: updates.goals,
+          }
+        : {}),
       football: {
         ...fb,
         ...updates,
@@ -267,7 +273,11 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
     const nextRunning = !isClockRunning;
     setIsClockRunning(nextRunning);
-    await persistFootballState({ is_clock_running: nextRunning, elapsed_seconds: elapsedSeconds });
+    await persistFootballState({
+      is_clock_running: nextRunning,
+      elapsed_seconds: elapsedSeconds,
+      clock_started_at: nextRunning ? Date.now() : null,
+    });
 
     try {
       await supabase.from("match_events").insert([
@@ -299,15 +309,18 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
     const currentIdx = periods.indexOf(period);
     const nextPeriod = periods[(currentIdx + 1) % periods.length];
 
+    const halfMins = rules?.half_minutes ?? (matchData?.sport_type === "Futsal" ? 20 : 45);
     setPeriod(nextPeriod);
     let nextElapsed = elapsedSeconds;
     let nextStoppage = stoppageMinutes;
     let nextRunning = isClockRunning;
+    let nextClockStartedAt: number | null = nextRunning ? Date.now() : null;
     if (nextPeriod === "Intervalo") {
       nextRunning = false;
+      nextClockStartedAt = null;
       setIsClockRunning(false);
     } else if (nextPeriod === "2ª Parte") {
-      nextElapsed = halfMinutes * 60;
+      nextElapsed = halfMins * 60;
       nextStoppage = 0;
       setElapsedSeconds(nextElapsed);
       setStoppageMinutes(0);
@@ -317,6 +330,7 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
       elapsed_seconds: nextElapsed,
       stoppage_minutes: nextStoppage,
       is_clock_running: nextRunning,
+      clock_started_at: nextClockStartedAt,
     });
 
     try {

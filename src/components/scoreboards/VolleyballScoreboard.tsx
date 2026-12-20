@@ -132,16 +132,18 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
     setTossing(true);
 
     try {
-      await supabase.from("match_events").insert([
-        {
-          match_id: matchData.id,
-          event_data: { type: "start_scoreboard", initial_server_index: selectedIdx },
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: {
+          ...(matchData?.scores || {}),
+          serving_index: selectedIdx,
         },
-        {
-          match_id: matchData.id,
-          event_data: { type: "toss_coin", winner_index: selectedIdx },
+        newStatus: "ongoing",
+        eventData: {
+          type: "toss_coin",
+          winner_index: selectedIdx,
         },
-      ]);
+      });
     } catch (e: any) {
       Alert.alert("Erro", e.message);
     } finally {

@@ -59,7 +59,7 @@ describe("Mobile Volleyball UI Interaction Tests — FPV Liga UNA Seguros (Clube
       expect.arrayContaining([
         expect.objectContaining({
           match_id: "fpv-una-match-136-mob",
-          event_data: { type: "start_scoreboard", initial_server_index: 0 },
+          event_data: { type: "toss_coin", winner_index: 0 },
         }),
       ])
     );

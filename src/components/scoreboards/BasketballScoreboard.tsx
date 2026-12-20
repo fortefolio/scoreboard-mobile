@@ -142,11 +142,17 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
     try {
       const currentScores = matchData?.scores || {};
+      const nextHome = (currentScores.current?.home ?? scores.home) + (side === "home" ? pointsToAdd : 0);
+      const nextAway = (currentScores.current?.away ?? scores.away) + (side === "away" ? pointsToAdd : 0);
       const newScores = {
         ...currentScores,
         current: {
-          ...(currentScores.current || {}),
-          [side]: (currentScores.current?.[side] ?? scores[side]) + pointsToAdd,
+          home: nextHome,
+          away: nextAway,
+        },
+        basketball: {
+          ...(currentScores.basketball || {}),
+          total_points: [nextHome, nextAway],
         },
       };
 
@@ -178,14 +184,20 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     const updatedScore = Math.max(0, scores[side] - 1);
+    const nextHome = side === "home" ? updatedScore : scores.home;
+    const nextAway = side === "away" ? updatedScore : scores.away;
     setScores((prev) => ({ ...prev, [side]: updatedScore }));
 
     const currentScores = matchData?.scores || {};
     const updated = {
       ...currentScores,
       current: {
-        ...(currentScores.current || {}),
-        [side]: updatedScore,
+        home: nextHome,
+        away: nextAway,
+      },
+      basketball: {
+        ...(currentScores.basketball || {}),
+        total_points: [nextHome, nextAway],
       },
     };
 
@@ -268,15 +280,23 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
     setIsClockRunning(nextRunning);
 
     try {
-      await supabase.from("match_events").insert([
-        {
-          match_id: matchData.id,
-          event_data: {
-            type: nextRunning ? "start_clock" : "pause_clock",
-            quarter_seconds: quarterSeconds,
-          },
+      const currentScores = matchData?.scores || {};
+      const updated = {
+        ...currentScores,
+        basketball: {
+          ...(currentScores.basketball || {}),
+          is_clock_running: nextRunning,
+          quarter_seconds: quarterSeconds,
         },
-      ]);
+      };
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: updated,
+        eventData: {
+          type: nextRunning ? "start_clock" : "pause_clock",
+          quarter_seconds: quarterSeconds,
+        },
+      });
     } catch (e: any) {
       console.warn("Clock error:", e);
     }
@@ -317,22 +337,34 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
     const currentIdx = periods.indexOf(currentPeriod);
     const nextPeriod = periods[(currentIdx + 1) % periods.length];
 
+    const nextQuarterSeconds = nextPeriod === "OT" ? 5 * 60 : defaultQuarterMinutes * 60;
+    const resetFouls = { home: 0, away: 0 };
     setCurrentPeriod(nextPeriod);
-    setQuarterSeconds(nextPeriod === "OT" ? 5 * 60 : defaultQuarterMinutes * 60);
+    setQuarterSeconds(nextQuarterSeconds);
     setShotClock(defaultShotClock);
     setIsClockRunning(false);
-    setTeamFouls({ home: 0, away: 0 });
+    setTeamFouls(resetFouls);
 
     try {
-      await supabase.from("match_events").insert([
-        {
-          match_id: matchData.id,
-          event_data: {
-            type: "period_change",
-            period: nextPeriod,
-          },
+      const currentScores = matchData?.scores || {};
+      const updated = {
+        ...currentScores,
+        basketball: {
+          ...(currentScores.basketball || {}),
+          period: nextPeriod,
+          quarter_seconds: nextQuarterSeconds,
+          is_clock_running: false,
+          fouls: resetFouls,
         },
-      ]);
+      };
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: updated,
+        eventData: {
+          type: "period_change",
+          period: nextPeriod,
+        },
+      });
     } catch (e: any) {
       console.warn("Period change error:", e);
     }

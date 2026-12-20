@@ -125,7 +125,11 @@ describe("Mobile Tennis UI Interaction Tests — 2023 Wimbledon Final (Alcaraz v
         "match_events",
         expect.arrayContaining([
           expect.objectContaining({
-            event_data: { type: "tennis_stat", stat: "ace", side: "away" },
+            event_data: expect.objectContaining({
+              type: "point_won",
+              stat: "ace",
+              stat_side: "away",
+            }),
           }),
         ])
       );
@@ -138,7 +142,11 @@ describe("Mobile Tennis UI Interaction Tests — 2023 Wimbledon Final (Alcaraz v
         "match_events",
         expect.arrayContaining([
           expect.objectContaining({
-            event_data: { type: "tennis_stat", stat: "double_fault", side: "away" },
+            event_data: expect.objectContaining({
+              type: "point_won",
+              stat: "double_fault",
+              stat_side: "away",
+            }),
           }),
         ])
       );

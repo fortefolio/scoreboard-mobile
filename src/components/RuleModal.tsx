@@ -14,6 +14,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useLanguage } from "@/lib/i18n";
 import { getDefaultMaxSubstitutions } from "@/lib/rosters/roster";
+import { getDefaultTournamentRules, isGoalBasedSport } from "@/lib/sports";
 import { Colors, ScoreBoardTheme, Spacing } from "@/constants/theme";
 
 interface RuleModalProps {
@@ -36,19 +37,21 @@ export function RuleModal({
   const { t, locale } = useLanguage();
 
   const isBasketball = sportType === "Basketball";
-  const isFootball = sportType === "Football";
+  const isFootball = isGoalBasedSport(sportType);
   const isStrictFootball = sportType === "Football";
   const isVolleyball = sportType === "Volleyball";
   const isTennis = sportType === "Tennis";
   const isPadel = sportType === "Padel";
   const isRacketSport = isTennis || isPadel;
 
+  const sportDefaults = getDefaultTournamentRules(sportType);
+
   const [court, setCourt] = useState<string>(initialCourt || "");
   const [sets, setSets] = useState<number>(
-    initialRules?.max_sets || (sportType === "Volleyball" ? 5 : 3)
+    initialRules?.max_sets || sportDefaults.max_sets || 3
   );
   const [points, setPoints] = useState<number>(
-    initialRules?.points_per_set || (sportType === "Volleyball" ? 25 : isRacketSport ? 6 : 21)
+    initialRules?.points_per_set || sportDefaults.points_per_set || (isRacketSport ? 6 : 21)
   );
   const [noAd, setNoAd] = useState<boolean>(initialRules?.no_ad ?? true);
 
@@ -61,7 +64,9 @@ export function RuleModal({
   );
 
   // Football
-  const [halfMinutes, setHalfMinutes] = useState<number>(initialRules?.half_minutes || 45);
+  const [halfMinutes, setHalfMinutes] = useState<number>(
+    initialRules?.half_minutes || sportDefaults.half_minutes || (sportType === "Futsal" ? 20 : 45)
+  );
   const [maxSubstitutions, setMaxSubstitutions] = useState<number | null>(
     initialRules && "max_substitutions" in initialRules
       ? (initialRules.max_substitutions ?? null)
