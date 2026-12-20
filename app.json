@@ -62,7 +62,12 @@
       "expo-secure-store",
       "expo-apple-authentication",
       "expo-localization",
-      "@sentry/react-native/expo",
+      [
+        "@sentry/react-native/expo",
+        {
+          "disableAutoUpload": true
+        }
+      ],
       [
         "./plugins/withIosSigning",
         {
