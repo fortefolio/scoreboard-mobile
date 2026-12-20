@@ -64,6 +64,12 @@
       "expo-localization",
       "@sentry/react-native/expo",
       [
+        "./plugins/withIosSigning",
+        {
+          "teamId": "Q5YCFNPSPJ"
+        }
+      ],
+      [
         "expo-screen-orientation",
         {
           "initialOrientation": "PORTRAIT"
