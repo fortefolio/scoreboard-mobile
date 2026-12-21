@@ -78,7 +78,7 @@ export default function MatchDetailScreen() {
       const [matchRes, eventsRes] = await Promise.all([
         supabase
           .from("matches")
-          .select("id, tournament_id, organizer_id, umpire_id, umpire_invite_status, sport_type, status, participants, scores, settings, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, updated_at, tournaments(name, organizer_id), organizer:users!organizer_id(id, username), umpire:users!umpire_id(id, username, display_name)")
+          .select("id, tournament_id, organizer_id, umpire_id, umpire_invite_status, sport_type, status, participants, scores, settings, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, updated_at, tournaments(name, organizer_id), organizer:users!organizer_id(id, username), umpire:users!umpire_id(id, username)")
           .eq("id", matchIdStr)
           .single(),
         supabase
@@ -128,6 +128,9 @@ export default function MatchDetailScreen() {
 
   useEffect(() => {
     fetchMatch();
+  }, [fetchMatch, user?.id]);
+
+  useEffect(() => {
 
     // Subscribe to match broadcast & table events in realtime
     const matchChannel = supabase
