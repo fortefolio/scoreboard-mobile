@@ -40,16 +40,51 @@
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            { "scheme": "https", "host": "skorbrd.com", "pathPrefix": "/match" },
-            { "scheme": "https", "host": "skorbrd.com", "pathPrefix": "/tournament" },
-            { "scheme": "https", "host": "skorbrd.com", "pathPrefix": "/auth/callback" },
-            { "scheme": "https", "host": "skorbrd.com", "pathPrefix": "/auth/reset-password" },
-            { "scheme": "https", "host": "www.skorbrd.com", "pathPrefix": "/match" },
-            { "scheme": "https", "host": "www.skorbrd.com", "pathPrefix": "/tournament" },
-            { "scheme": "https", "host": "www.skorbrd.com", "pathPrefix": "/auth/callback" },
-            { "scheme": "https", "host": "www.skorbrd.com", "pathPrefix": "/auth/reset-password" }
+            {
+              "scheme": "https",
+              "host": "skorbrd.com",
+              "pathPrefix": "/match"
+            },
+            {
+              "scheme": "https",
+              "host": "skorbrd.com",
+              "pathPrefix": "/tournament"
+            },
+            {
+              "scheme": "https",
+              "host": "skorbrd.com",
+              "pathPrefix": "/auth/callback"
+            },
+            {
+              "scheme": "https",
+              "host": "skorbrd.com",
+              "pathPrefix": "/auth/reset-password"
+            },
+            {
+              "scheme": "https",
+              "host": "www.skorbrd.com",
+              "pathPrefix": "/match"
+            },
+            {
+              "scheme": "https",
+              "host": "www.skorbrd.com",
+              "pathPrefix": "/tournament"
+            },
+            {
+              "scheme": "https",
+              "host": "www.skorbrd.com",
+              "pathPrefix": "/auth/callback"
+            },
+            {
+              "scheme": "https",
+              "host": "www.skorbrd.com",
+              "pathPrefix": "/auth/reset-password"
+            }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
@@ -94,7 +129,8 @@
           "icon": "./assets/images/icon.png",
           "color": "#0c1324"
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -14,6 +14,14 @@ vi.mock("expo-haptics", () => ({
   NotificationFeedbackType: { Success: "success", Error: "error", Warning: "warning" },
 }));
 
+vi.mock("expo-audio", () => ({
+  createAudioPlayer: vi.fn(() => ({
+    play: vi.fn(),
+    seekTo: vi.fn().mockResolvedValue(undefined),
+  })),
+  setAudioModeAsync: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("expo-screen-orientation", () => ({
   lockAsync: vi.fn(),
   unlockAsync: vi.fn(),

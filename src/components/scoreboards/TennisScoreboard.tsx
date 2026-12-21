@@ -6,7 +6,8 @@ import {
   StyleSheet,
   Alert,
 } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerHaptic } from "@/lib/feedback/haptics";
+import { playSound } from "@/lib/feedback/sound";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase/client";
 import { useLanguage, getSportTranslation } from "@/lib/i18n";
@@ -152,7 +153,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
 
   const handleToss = async (selectedIdx: number) => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("tap");
     serverIdxRef.current = selectedIdx;
     scoresRef.current = {
       ...scoresRef.current,
@@ -180,7 +182,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
     if (!canEdit) return;
     if (isAmericano) {
       if (scoresRef.current.match_won) return;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      triggerHaptic("heavy");
+      playSound("tap");
       const next: [number, number] = [americanoPoints[0], americanoPoints[1]];
       next[winnerIdx] += 1;
       setAmericanoPoints(next);
@@ -216,7 +219,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
       return;
     }
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    triggerHaptic("heavy");
+      playSound("tap");
 
     const prevState = scoresRef.current;
     undoStackRef.current = [...undoStackRef.current.slice(-29), prevState];
@@ -259,7 +263,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
   const handleCorrectPoint = async (idx: number) => {
     if (isAmericano) {
       if (!canEdit || americanoPoints[idx] <= 0) return;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      triggerHaptic("light");
+      playSound("undo");
       const next: [number, number] = [americanoPoints[0], americanoPoints[1]];
       next[idx] = Math.max(0, next[idx] - 1);
       setAmericanoPoints(next);
@@ -283,7 +288,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
 
     if (!canEdit) return;
     if (undoStackRef.current.length > 0) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      triggerHaptic("light");
+      playSound("undo");
       const prev = undoStackRef.current[undoStackRef.current.length - 1];
       undoStackRef.current = undoStackRef.current.slice(0, -1);
       scoresRef.current = prev;
@@ -309,7 +315,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
 
     const currentPoints = scoresRef.current.tennis.points;
     if (currentPoints[idx] <= 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
+      playSound("undo");
 
     const newPoints: [number, number] = [...currentPoints];
     newPoints[idx] = Math.max(0, newPoints[idx] - 1);
@@ -336,7 +343,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
 
   const handleAce = async (idx: number) => {
     if (!canEdit) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    triggerHaptic("success");
+    playSound("whistle");
     const side = idx === 0 ? "home" : "away";
     const updated = { ...aces, [side]: aces[side] + 1 };
     setAces(updated);
@@ -353,7 +361,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
 
   const handleDoubleFault = async (serverPlayerIdx: number) => {
     if (!canEdit) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    triggerHaptic("warning");
+    playSound("chime");
     const side = serverPlayerIdx === 0 ? "home" : "away";
     const oppIdx = serverPlayerIdx === 0 ? 1 : 0;
     const updated = { ...doubleFaults, [side]: doubleFaults[side] + 1 };
@@ -371,7 +380,8 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
 
   const toggleServer = async () => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
+      playSound("undo");
     const nextIdx = (serverIdxRef.current ?? serverIdx) === 0 ? 1 : 0;
     serverIdxRef.current = nextIdx;
     const updated: TennisScoresState = {

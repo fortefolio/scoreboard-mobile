@@ -6,7 +6,8 @@ import {
   StyleSheet,
   Alert,
 } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerHaptic } from "@/lib/feedback/haptics";
+import { playSound } from "@/lib/feedback/sound";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase/client";
 import { useLanguage, getSportTranslation } from "@/lib/i18n";
@@ -170,7 +171,8 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
   const handleGoal = async (side: "home" | "away") => {
     if (!canEdit) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    triggerHaptic("success");
+    playSound("tap");
 
     const updatedGoals = { ...goals, [side]: goals[side] + 1 };
     setGoals(updatedGoals);
@@ -201,7 +203,7 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
   const handleCorrectGoal = async (side: "home" | "away") => {
     if (!canEdit || goals[side] <= 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
 
     const updatedGoal = Math.max(0, goals[side] - 1);
     const updatedGoals = { ...goals, [side]: updatedGoal };
@@ -232,7 +234,8 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
   const handleCard = async (side: "home" | "away", cardType: "yellow" | "red") => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    triggerHaptic("heavy");
+    playSound("chime");
     const minute = Math.floor(elapsedSeconds / 60) + 1;
 
     if (cardType === "yellow") {
@@ -254,7 +257,7 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
   const handleStat = async (side: "home" | "away", statType: "corner" | "foul") => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
 
     if (statType === "corner") {
       const updated = { ...corners, [side]: corners[side] + 1 };
@@ -269,7 +272,8 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
   const toggleClock = async () => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("chime");
 
     const nextRunning = !isClockRunning;
     setIsClockRunning(nextRunning);
@@ -296,7 +300,7 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
   const addStoppage = async () => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
     const next = stoppageMinutes + 1;
     setStoppageMinutes(next);
     await persistFootballState({ stoppage_minutes: next });
@@ -304,7 +308,8 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
 
   const handlePeriodCycle = async () => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("chime");
     const periods = ["1ª Parte", "Intervalo", "2ª Parte", "Prolongamento", "Penáltis"];
     const currentIdx = periods.indexOf(period);
     const nextPeriod = periods[(currentIdx + 1) % periods.length];

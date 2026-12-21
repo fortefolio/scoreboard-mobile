@@ -6,7 +6,8 @@ import {
   StyleSheet,
   Alert,
 } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerHaptic } from "@/lib/feedback/haptics";
+import { playSound } from "@/lib/feedback/sound";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase/client";
 import { useLanguage, getSportTranslation } from "@/lib/i18n";
@@ -134,7 +135,8 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
   const handleScore = async (side: "home" | "away", pointsToAdd: 1 | 2 | 3) => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("tap");
 
     // Optimistic UI update
     setScores((prev) => ({ ...prev, [side]: prev[side] + pointsToAdd }));
@@ -181,7 +183,8 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
   const handleCorrectScore = async (side: "home" | "away") => {
     if (!canEdit || scores[side] <= 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
+    playSound("undo");
 
     const updatedScore = Math.max(0, scores[side] - 1);
     const nextHome = side === "home" ? updatedScore : scores.home;
@@ -214,7 +217,8 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
   const handleFoul = async (side: "home" | "away") => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    triggerHaptic("heavy");
+    playSound("chime");
 
     const nextFouls = { ...teamFouls, [side]: teamFouls[side] + 1 };
     setTeamFouls(nextFouls);
@@ -245,7 +249,8 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
   const handleTimeout = async (side: "home" | "away") => {
     if (!canEdit || timeouts[side] <= 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("tap");
 
     setIsClockRunning(false);
     const nextTimeouts = { ...timeouts, [side]: timeouts[side] - 1 };
@@ -274,7 +279,8 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
   const toggleClock = async () => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("tap");
 
     const nextRunning = !isClockRunning;
     setIsClockRunning(nextRunning);
@@ -304,13 +310,15 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
   const resetShotClock = (seconds: number) => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
+    playSound("undo");
     setShotClock(seconds);
   };
 
   const togglePossession = async () => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
+    playSound("undo");
     const next = possession === "home" ? "away" : "home";
     setPossession(next);
 
@@ -332,7 +340,8 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
   const handlePeriodCycle = async () => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("tap");
     const periods = ["Q1", "Q2", "Q3", "Q4", "OT"];
     const currentIdx = periods.indexOf(currentPeriod);
     const nextPeriod = periods[(currentIdx + 1) % periods.length];

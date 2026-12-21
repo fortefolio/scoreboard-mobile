@@ -16,7 +16,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { setHapticsEnabledPref, triggerHaptic as fireHaptic } from "@/lib/feedback/haptics";
+import { setSoundEnabledPref, playSound } from "@/lib/feedback/sound";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useRouter } from "expo-router";
 import appConfig from "../../../app.json";
@@ -165,8 +166,12 @@ export default function ProfileScreen() {
             setLocale(prefs.language);
           }
           setDefaultSport(prefs.default_sport || "all");
-          setHapticsEnabled(prefs.haptics_enabled !== false);
-          setSoundEnabled(prefs.sound_enabled !== false);
+          const nextHaptics = prefs.haptics_enabled !== false;
+          setHapticsEnabled(nextHaptics);
+          setHapticsEnabledPref(nextHaptics);
+          const nextSound = prefs.sound_enabled !== false;
+          setSoundEnabled(nextSound);
+          setSoundEnabledPref(nextSound);
 
           const notif = prefs.notifications || {};
           setNotifAllEnabled(notif.enabled !== false);
@@ -196,14 +201,9 @@ export default function ProfileScreen() {
     loadUserData();
   }, [user?.id]);
 
-  const triggerHaptic = async () => {
-    if (hapticsEnabled) {
-      try {
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      } catch (e) {
-        // Haptics unavailable on simulator/web
-      }
-    }
+  const triggerHaptic = () => {
+    setHapticsEnabledPref(hapticsEnabled);
+    fireHaptic("light");
   };
 
   // Profile Save
@@ -972,7 +972,8 @@ export default function ProfileScreen() {
                   value={hapticsEnabled}
                   onValueChange={(val) => {
                     setHapticsEnabled(val);
-                    if (val) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setHapticsEnabledPref(val);
+                    if (val) fireHaptic("light");
                   }}
                   trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
                   thumbColor={hapticsEnabled ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
@@ -992,7 +993,11 @@ export default function ProfileScreen() {
                 </View>
                 <Switch
                   value={soundEnabled}
-                  onValueChange={setSoundEnabled}
+                  onValueChange={(val) => {
+                    setSoundEnabled(val);
+                    setSoundEnabledPref(val);
+                    if (val) playSound("chime");
+                  }}
                   trackColor={{ false: ScoreBoardTheme.surfaceContainerHighest, true: ScoreBoardTheme.onSurfaceVariant }}
                   thumbColor={soundEnabled ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
                 />

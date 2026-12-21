@@ -6,7 +6,8 @@ import {
   StyleSheet,
   Alert,
 } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerHaptic } from "@/lib/feedback/haptics";
+import { playSound } from "@/lib/feedback/sound";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase/client";
 import { useLanguage, getSportTranslation } from "@/lib/i18n";
@@ -127,7 +128,8 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
 
   const handleToss = async (selectedIdx: number) => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("tap");
     setServerIdx(selectedIdx);
     setTossing(true);
 
@@ -158,7 +160,8 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
       return;
     }
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    triggerHaptic("heavy");
+    playSound("tap");
 
     const side: "home" | "away" = teamIdx === 0 ? "home" : "away";
     const prevSnapshot = {
@@ -235,7 +238,8 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
   const handleCorrectPoint = async (teamIdx: 0 | 1) => {
     if (!canEdit) return;
     if (currentPoints[teamIdx] <= 0 && undoStack.length === 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
+    playSound("undo");
 
     if (undoStack.length > 0) {
       const prev = undoStack[undoStack.length - 1];
@@ -290,7 +294,8 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
 
   const handleTimeout = async (side: "home" | "away") => {
     if (!canEdit || timeouts[side] <= 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    triggerHaptic("medium");
+    playSound("tap");
 
     const nextTimeouts = { ...timeouts, [side]: timeouts[side] - 1 };
     setTimeouts(nextTimeouts);
@@ -317,7 +322,8 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
 
   const toggleServer = async () => {
     if (!canEdit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerHaptic("light");
+    playSound("undo");
     const nextIdx = serverIdx === 0 ? 1 : 0;
     setServerIdx(nextIdx);
 
