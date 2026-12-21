@@ -88,26 +88,36 @@ export function PlayByPlayTable({
           typeof data.description === "string" &&
           (data.description.startsWith("Ponto ganho por ") ||
             data.description.startsWith("Point recorded for "));
-        const baseDescription =
+        const rawDescription =
           data.description && !isGenericPointDesc
             ? data.description
             : formatFallback(teamName);
-        const description = (() => {
+
+        const detail = (() => {
           if (data.type === "substitution") {
             const parts: string[] = [];
             if (data.player_in) parts.push(`↑ ${data.player_in}`);
             if (data.player_out) parts.push(`↓ ${data.player_out}`);
-            return parts.length > 0 ? `${teamName} · SUB ${parts.join(" ")}` : `${teamName} · SUB`;
+            return parts.length > 0 ? `SUB ${parts.join(" ")}` : "SUB";
           }
           if (data.type === "card") {
-            return `${teamName} · ${data.card === "red" ? "Red Card" : "Yellow Card"}`;
+            return data.card === "red" ? "Red Card" : "Yellow Card";
           }
           if (data.scorer_name) {
-            return `${teamName} · ${data.scorer_name}${
+            return `${data.scorer_name}${
               data.assist_name ? ` (ast. ${data.assist_name})` : ""
             }`;
           }
-          return baseDescription;
+          if (rawDescription === `Point recorded for ${teamName}`) {
+            return "Point";
+          }
+          if (rawDescription === `Ponto registado para ${teamName}`) {
+            return "Ponto";
+          }
+          if (rawDescription.endsWith(` (${teamName})`)) {
+            return rawDescription.slice(0, -(` (${teamName})`).length);
+          }
+          return rawDescription;
         })();
 
         const canEditGoal = Boolean(canEdit && data.type === "goal" && ev.id && onEditGoalEvent);
@@ -126,30 +136,38 @@ export function PlayByPlayTable({
               </View>
             ) : null}
 
-            {/* Team + Action Description */}
+            {/* Single-line Team · Detail */}
             <View style={styles.centerCol}>
-              <Text style={styles.teamLabel} numberOfLines={1}>
-                {teamName}
-              </Text>
-              <Text style={styles.actionText} numberOfLines={2}>
-                {description}
-                {canEditGoal && !data.scorer_name ? " · Tap to add scorer" : ""}
+              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.inlineLine}>
+                <Text style={styles.teamLabel}>{teamName}</Text>
+                <Text style={styles.actionText}>
+                  {` · ${detail}`}
+                  {canEditGoal && !data.scorer_name ? " · Tap to add scorer" : ""}
+                </Text>
               </Text>
             </View>
 
-            {/* Score / Delta / Minute Badge */}
-            {(canEditGoal || deltaBadge || scoreAfter) ? (
+            {/* Card / Score / Delta Badge */}
+            {(canEditGoal || data.type === "card" || deltaBadge || scoreAfter) ? (
               <View style={[styles.rightCol, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
                 {canEditGoal && (
                   <Ionicons name="create-outline" size={14} color={ScoreBoardTheme.textMuted} />
                 )}
-                {scoreAfter ? (
-                  <Text style={styles.scoreDigital}>{scoreAfter}</Text>
-                ) : null}
+                {data.type === "card" && (
+                  <View
+                    style={[
+                      styles.cardPill,
+                      data.card === "red" ? styles.cardRed : styles.cardYellow,
+                    ]}
+                  />
+                )}
                 {deltaBadge ? (
                   <View style={styles.deltaBadge}>
                     <Text style={styles.deltaText}>{deltaBadge}</Text>
                   </View>
+                ) : null}
+                {scoreAfter ? (
+                  <Text style={styles.scoreDigital}>{scoreAfter}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -194,7 +212,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 9,
     paddingHorizontal: 12,
     gap: 10,
   },
@@ -203,7 +221,7 @@ const styles = StyleSheet.create({
     borderBottomColor: ScoreBoardTheme.borderSubtle,
   },
   leftCol: {
-    minWidth: 56,
+    minWidth: 30,
     alignItems: "flex-start",
   },
   scoreDigital: {
@@ -221,15 +239,28 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  inlineLine: {
+    fontSize: 13,
+  },
   teamLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "600",
     color: ScoreBoardTheme.onSurface,
   },
   actionText: {
     fontSize: 12,
     color: ScoreBoardTheme.onSurfaceVariant,
-    marginTop: 1,
+  },
+  cardPill: {
+    width: 10,
+    height: 14,
+    borderRadius: 2,
+  },
+  cardYellow: {
+    backgroundColor: "#facc15",
+  },
+  cardRed: {
+    backgroundColor: "#ef4444",
   },
   rightCol: {
     alignItems: "flex-end",

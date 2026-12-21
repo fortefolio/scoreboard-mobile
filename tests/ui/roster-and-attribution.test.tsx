@@ -164,8 +164,8 @@ describe("Mobile RosterModal, ScoreAttributionBar, SubstitutionModal & PlayByPla
       />
     );
 
-    expect(screen.getByText("Benfica · Rafa (ast. Arthur)")).toBeTruthy();
-    expect(screen.getByText("Braga · Yellow Card")).toBeTruthy();
-    expect(screen.getByText("Benfica · SUB ↑ Neres ↓ Rafa")).toBeTruthy();
+    expect(screen.getByText((_, node) => node?.getAttribute("dir") === "auto" && node?.textContent === "Benfica · Rafa (ast. Arthur)")).toBeTruthy();
+    expect(screen.getByText((_, node) => node?.getAttribute("dir") === "auto" && node?.textContent === "Braga · Yellow Card")).toBeTruthy();
+    expect(screen.getByText((_, node) => node?.getAttribute("dir") === "auto" && node?.textContent === "Benfica · SUB ↑ Neres ↓ Rafa")).toBeTruthy();
   });
 });

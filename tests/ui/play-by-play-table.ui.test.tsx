@@ -37,8 +37,8 @@ describe("PlayByPlayTable undo reconciliation & formatting", () => {
     // Home goal at 2' was undone by e3, so only Away goal at 1' remains
     expect(screen.getByText("1'")).toBeInTheDocument();
     expect(screen.queryByText("2'")).not.toBeInTheDocument();
-    expect(screen.getByText("Goal by AAV")).toBeInTheDocument();
-    expect(screen.queryByText("Goal by AAC")).not.toBeInTheDocument();
+    expect(screen.getByText(/Goal by AAV/)).toBeInTheDocument();
+    expect(screen.queryByText(/Goal by AAC/)).not.toBeInTheDocument();
   });
 
   it("formats negative point deltas without a leading plus sign", () => {
@@ -89,8 +89,9 @@ describe("PlayByPlayTable undo reconciliation & formatting", () => {
     );
 
     expect(screen.getByText("14 - 7")).toBeInTheDocument();
-    expect(screen.getAllByText("Point recorded for Apple")).toHaveLength(2);
-    expect(screen.queryByText("Ponto ganho por Apple")).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Point/)).toHaveLength(2);
+    expect(screen.queryByText(/Point recorded for Apple/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ponto ganho por Apple/)).not.toBeInTheDocument();
     expect(screen.queryByText(/15:01:00|15:00:00/)).not.toBeInTheDocument();
   });
 });
