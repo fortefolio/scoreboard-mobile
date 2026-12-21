@@ -202,6 +202,8 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "column",
     backgroundColor: ScoreBoardTheme.surfaceContainer,
+    experimental_backgroundImage:
+      "linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 68%)",
     borderRadius: 10,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
@@ -213,17 +215,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
-    paddingVertical: 6,
+    paddingTop: 8,
+    paddingBottom: 4,
     paddingHorizontal: 12,
-    backgroundColor: "rgba(26, 32, 53, 0.45)",
-    borderBottomWidth: 1,
-    borderBottomColor: ScoreBoardTheme.borderSubtle,
   },
   mainRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingVertical: 10,
+    paddingTop: 4,
+    paddingBottom: 10,
     paddingHorizontal: 12,
   },
   containerGrouped: {
