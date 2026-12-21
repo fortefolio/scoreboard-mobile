@@ -42,7 +42,7 @@ describe("Mobile ReportModal", () => {
     );
 
     fireEvent.click(screen.getByText("Spam ou evento falso"));
-    fireEvent.change(screen.getByPlaceholderText("Detalhes (opcional)..."), {
+    fireEvent.change(screen.getByPlaceholderText("Adicionar contexto opcional"), {
       target: { value: "Spam tournament" },
     });
     fireEvent.click(screen.getByText("Enviar"));
@@ -56,8 +56,11 @@ describe("Mobile ReportModal", () => {
           details: "Spam tournament",
         },
       });
-      expect(onClose).toHaveBeenCalled();
+      expect(screen.getByText("Denúncia enviada")).toBeTruthy();
     });
+
+    fireEvent.click(screen.getByText("Feito"));
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("prompts guests to sign in", () => {
