@@ -244,7 +244,9 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
           side: winnerIdx === 0 ? "home" : "away",
           winner_index: winnerIdx,
           scoring_side: winnerIdx,
-          description: `Ponto ganho por ${winnerIdx === 0 ? teamA : teamB}`,
+          ...(nextScores.current
+            ? { score_after: `${nextScores.current.home ?? 0} - ${nextScores.current.away ?? 0}` }
+            : {}),
           ...(extraEventData || {}),
         },
       });

@@ -224,7 +224,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
           type: "point_won",
           side,
           scoring_side: teamIdx,
-          description: `Ponto ganho por ${teamIdx === 0 ? teamA : teamB}`,
+          score_after: `${nextPoints[0]} - ${nextPoints[1]}`,
         },
       });
     } catch (e: any) {

@@ -63,4 +63,33 @@ describe("PlayByPlayTable undo reconciliation & formatting", () => {
     expect(screen.getByText("-1")).toBeInTheDocument();
     expect(screen.queryByText("+-1")).not.toBeInTheDocument();
   });
+
+  it("renders score_after on the right and normalizes legacy Portuguese point descriptions", () => {
+    const events = [
+      {
+        id: "e2",
+        created_at: "2026-11-23T15:01:00Z",
+        event_data: { type: "point_won", scoring_side: 0, score_after: "14 - 7" },
+      },
+      {
+        id: "e1",
+        created_at: "2026-11-23T15:00:00Z",
+        event_data: { type: "point_won", scoring_side: 0, description: "Ponto ganho por Apple" },
+      },
+    ];
+
+    render(
+      <PlayByPlayTable
+        events={events}
+        teamAName="Apple"
+        teamBName="Google"
+        emptyText="No events"
+        formatFallback={(team) => `Point recorded for ${team}`}
+      />
+    );
+
+    expect(screen.getByText("14 - 7")).toBeInTheDocument();
+    expect(screen.getAllByText("Point recorded for Apple")).toHaveLength(2);
+    expect(screen.queryByText("Ponto ganho por Apple")).not.toBeInTheDocument();
+  });
 });

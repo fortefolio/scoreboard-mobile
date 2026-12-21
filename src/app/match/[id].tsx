@@ -732,8 +732,13 @@ export default function MatchDetailScreen() {
             style={[styles.tabBtn, activeTab === "progress" && styles.tabBtnActive]}
             onPress={() => setActiveTab("progress")}
           >
+            <Ionicons
+              name="analytics-outline"
+              size={14}
+              color={activeTab === "progress" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+            />
             <Text numberOfLines={1} style={[styles.tabText, activeTab === "progress" && styles.tabTextActive]}>
-              {t("match.scoreProgress") || "Evolução"}
+              {t("match.scoreProgress") || "Progress"}
             </Text>
           </TouchableOpacity>
 
@@ -742,6 +747,11 @@ export default function MatchDetailScreen() {
               style={[styles.tabBtn, activeTab === "lineups" && styles.tabBtnActive]}
               onPress={() => setActiveTab("lineups")}
             >
+              <Ionicons
+                name="people-outline"
+                size={14}
+                color={activeTab === "lineups" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+              />
               <Text numberOfLines={1} style={[styles.tabText, activeTab === "lineups" && styles.tabTextActive]}>
                 {locale === "pt" ? "Plantéis" : "Lineups"}
               </Text>
@@ -752,8 +762,13 @@ export default function MatchDetailScreen() {
             style={[styles.tabBtn, activeTab === "rules" && styles.tabBtnActive]}
             onPress={() => setActiveTab("rules")}
           >
+            <Ionicons
+              name="options-outline"
+              size={14}
+              color={activeTab === "rules" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+            />
             <Text numberOfLines={1} style={[styles.tabText, activeTab === "rules" && styles.tabTextActive]}>
-              {t("match.matchRules") || "Regras"}
+              {t("match.matchRules") || "Rules"}
             </Text>
           </TouchableOpacity>
 
@@ -761,8 +776,13 @@ export default function MatchDetailScreen() {
             style={[styles.tabBtn, activeTab === "official" && styles.tabBtnActive]}
             onPress={() => setActiveTab("official")}
           >
+            <Ionicons
+              name="shield-checkmark-outline"
+              size={14}
+              color={activeTab === "official" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+            />
             <Text numberOfLines={1} style={[styles.tabText, activeTab === "official" && styles.tabTextActive]}>
-              {t("match.matchOfficial") || "Árbitro"}
+              {t("match.matchOfficial") || "Official"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1890,8 +1910,12 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
+    flexDirection: "row",
     paddingVertical: 8,
+    paddingHorizontal: 6,
     alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
     borderRadius: 7,
   },
   tabBtnActive: {

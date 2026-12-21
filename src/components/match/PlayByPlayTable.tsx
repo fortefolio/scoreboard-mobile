@@ -87,7 +87,14 @@ export function PlayByPlayTable({
           second: "2-digit",
         });
 
-        const baseDescription = data.description || formatFallback(teamName);
+        const isGenericPointDesc =
+          typeof data.description === "string" &&
+          (data.description.startsWith("Ponto ganho por ") ||
+            data.description.startsWith("Point recorded for "));
+        const baseDescription =
+          data.description && !isGenericPointDesc
+            ? data.description
+            : formatFallback(teamName);
         const description = (() => {
           if (data.type === "substitution") {
             const parts: string[] = [];
@@ -103,9 +110,6 @@ export function PlayByPlayTable({
               data.assist_name ? ` (ast. ${data.assist_name})` : ""
             }`;
           }
-          if (scoreAfter) {
-            return `${teamAName} ${scoreAfter} ${teamBName}`;
-          }
           return baseDescription;
         })();
 
@@ -118,13 +122,9 @@ export function PlayByPlayTable({
               idx < reconciledEvents.length - 1 && styles.rowBorder,
             ]}
           >
-            {/* Score or Time Column */}
+            {/* Timestamp Column */}
             <View style={styles.leftCol}>
-              {scoreAfter ? (
-                <Text style={styles.scoreDigital}>{scoreAfter}</Text>
-              ) : (
-                <Text style={styles.timeMono}>{timeLabel}</Text>
-              )}
+              <Text style={styles.timeMono}>{timeLabel}</Text>
             </View>
 
             {/* Team + Action Description */}
@@ -138,18 +138,19 @@ export function PlayByPlayTable({
               </Text>
             </View>
 
-            {/* Delta / Minute Badge (only show timeLabel on right if left already shows scoreAfter) */}
+            {/* Score / Delta / Minute Badge */}
             {(canEditGoal || deltaBadge || scoreAfter) ? (
               <View style={[styles.rightCol, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
                 {canEditGoal && (
                   <Ionicons name="create-outline" size={14} color={ScoreBoardTheme.textMuted} />
                 )}
+                {scoreAfter ? (
+                  <Text style={styles.scoreDigital}>{scoreAfter}</Text>
+                ) : null}
                 {deltaBadge ? (
                   <View style={styles.deltaBadge}>
                     <Text style={styles.deltaText}>{deltaBadge}</Text>
                   </View>
-                ) : scoreAfter ? (
-                  <Text style={styles.timeSmall}>{timeLabel}</Text>
                 ) : null}
               </View>
             ) : null}
