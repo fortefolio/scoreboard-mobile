@@ -28,6 +28,16 @@ export function mapErrorToUserMessage(err: unknown, locale: string = "en", fallb
   if (msg.includes("rate limit") || msg.includes("too many requests") || code === "over_request_rate_limit") {
     return isPt ? "Demasiadas tentativas. Aguarda um momento." : "Too many attempts. Please wait a moment.";
   }
+  if (
+    (err as any)?.name === "TimeoutError" ||
+    (err as any)?.name === "AbortError" ||
+    msg.includes("timed out") ||
+    msg.includes("timeout")
+  ) {
+    return isPt
+      ? "O pedido demorou demasiado tempo. Verifica a tua ligação e tenta novamente."
+      : "Request timed out. Please check your connection and try again.";
+  }
   if (msg.includes("network") || msg.includes("fetch") || msg.includes("offline") || code === "econnrefused") {
     return isPt ? "Sem ligação à internet. Verifica a tua rede." : "Network error. Please check your connection.";
   }

@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
+import { createFetchWithTimeout } from "./fetchWithTimeout";
 
 const isDev = typeof __DEV__ !== "undefined" ? __DEV__ : false;
 const isLocalE2E = isDev && (process.env.EXPO_PUBLIC_E2E_LOCAL === "true" || (Platform.OS === "ios" && !Device.isDevice));
@@ -157,6 +158,9 @@ const supabaseAnonKey =
   (__DEV__ ? "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH" : "");
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: {
+    fetch: createFetchWithTimeout(),
+  },
   auth: {
     storage: ExpoSecureStoreAdapter,
     flowType: "pkce",
