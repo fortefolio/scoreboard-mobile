@@ -109,6 +109,7 @@
           "teamId": "Q5YCFNPSPJ"
         }
       ],
+      "./plugins/withAndroidSigning",
       [
         "expo-screen-orientation",
         {

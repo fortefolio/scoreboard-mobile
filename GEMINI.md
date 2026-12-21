@@ -267,7 +267,12 @@ Keep this list updated whenever routes or shared UI components are added or remo
 
 ## Zero-Downtime & Breaking Changes (Expand-and-Contract)
 - Mobile clients update asynchronously (App Store / Play Store review + delayed user updates). Never assume all users are on the latest binary.
-- When shipping breaking backend/API/Realtime changes, follow Expand-and-Contract: keep legacy backend contracts working while rolling out Mobile (`EAS Update` for JS-only changes on the same `runtimeVersion`, or a store build + `min_supported_version` gate for native/contract breaks), and only clean up legacy backend code after old mobile versions are retired (see `../scoreboard-backend/docs/04-zero-downtime-deployments.md`).
+- When shipping breaking backend/API/Realtime changes, follow Expand-and-Contract: keep legacy backend contracts working while rolling out Mobile (via local Android/iOS store builds + `min_supported_version` gate for native/contract breaks — **never suggest or use EAS / `eas build` / `EAS Update`**), and only clean up legacy backend code after old mobile versions are retired (see `../scoreboard-backend/docs/04-zero-downtime-deployments.md`).
+
+## Local Builds & Signing (No EAS)
+- **Never use or suggest EAS (`eas build`, `eas submit`, `eas credentials`, `EAS Update`)** — all Android and iOS builds are compiled and signed **locally** (`npm run build:android`, `npm run build:ios`, Xcode Archive).
+- Android release builds must be signed with the **local upload keystore** (via `MYAPP_UPLOAD_*` Gradle properties / `plugins/withAndroidSigning.js`), never `debug.keystore`.
+- iOS builds use `DEVELOPMENT_TEAM = Q5YCFNPSPJ` (preserved via `plugins/withIosSigning.js`).
 
 ## Cross-Platform Parity Verification (Mobile ↔ Web)
 - **Every feature or UI/behavior fix in `scoreboard-mobile` must be checked against `../scoreboard-web`** (`390×844` mobile viewport) so Mobile and Web stay in feature and visual parity.
