@@ -271,7 +271,7 @@ Keep this list updated whenever routes or shared UI components are added or remo
 
 ## Local Builds & Signing (No EAS)
 - **Never use or suggest EAS (`eas build`, `eas submit`, `eas credentials`, `EAS Update`)** — all Android and iOS builds are compiled and signed **locally** (`npm run build:android`, `npm run build:ios`, Xcode Archive).
-- Android release builds must be signed with the **local upload keystore** (via `MYAPP_UPLOAD_*` Gradle properties / `plugins/withAndroidSigning.js`), never `debug.keystore`.
+- Android release builds must be signed with the **local upload keystore** (`~/.android/keystores/upload.keystore`, configured via `MYAPP_UPLOAD_*` in `~/.gradle/gradle.properties` + `plugins/withAndroidSigning.js`), never `debug.keystore`.
 - iOS builds use `DEVELOPMENT_TEAM = Q5YCFNPSPJ` (preserved via `plugins/withIosSigning.js`).
 
 ## Cross-Platform Parity Verification (Mobile ↔ Web)

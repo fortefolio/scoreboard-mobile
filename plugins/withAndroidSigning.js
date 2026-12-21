@@ -28,7 +28,7 @@ module.exports = function withAndroidSigning(config) {
       contents = contents.replace(
         /release\s*\{\s*(?:\/\/[^\n]*\n\s*)*signingConfig\s+signingConfigs\.debug/,
         `release {
-            signingConfig (findProperty('MYAPP_UPLOAD_STORE_FILE') ?: System.getenv('MYAPP_UPLOAD_STORE_FILE')) ? signingConfigs.release : signingConfigs.debug`
+            signingConfig((findProperty('MYAPP_UPLOAD_STORE_FILE') ?: System.getenv('MYAPP_UPLOAD_STORE_FILE')) ? signingConfigs.release : signingConfigs.debug)`
       );
     }
 

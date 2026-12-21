@@ -10,4 +10,4 @@ See [GEMINI.md](./GEMINI.md) for full architecture, schema, and build directives
 
 ## Local Builds & Signing (No EAS)
 - **Never use or suggest EAS (`eas build`, `eas submit`, `eas credentials`, `EAS Update`)** — this project builds and signs **locally** (`npm run build:android`, `npm run build:ios`, Xcode Archive).
-- Android release signing uses the user's **local upload keystore** (never `debug.keystore`). Preserve `signingConfigs.release` across `expo prebuild` via `plugins/withAndroidSigning.js` and `DEVELOPMENT_TEAM` via `plugins/withIosSigning.js`.
+- Android release signing uses the user's **local upload keystore** (`~/.android/keystores/upload.keystore`, with `MYAPP_UPLOAD_*` credentials in `~/.gradle/gradle.properties` — never `debug.keystore`). Preserve `signingConfigs.release` across `expo prebuild` via `plugins/withAndroidSigning.js` and `DEVELOPMENT_TEAM` via `plugins/withIosSigning.js`.
