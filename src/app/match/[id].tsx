@@ -78,7 +78,7 @@ export default function MatchDetailScreen() {
       const [matchRes, eventsRes] = await Promise.all([
         supabase
           .from("matches")
-          .select("id, tournament_id, organizer_id, umpire_id, umpire_invite_status, sport_type, status, participants, scores, settings, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, updated_at, tournaments(name, organizer_id), organizer:users!organizer_id(id, username), umpire:users!umpire_id(id, username)")
+          .select("id, tournament_id, organizer_id, umpire_id, umpire_invite_status, sport_type, status, participants, scores, settings, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, updated_at, tournaments(name, organizer_id), organizer:users!organizer_id(id, username)")
           .eq("id", matchIdStr)
           .single(),
         supabase
@@ -87,6 +87,10 @@ export default function MatchDetailScreen() {
           .eq("match_id", matchIdStr)
           .order("created_at", { ascending: false }),
       ]);
+
+      if (matchRes.error) {
+        console.warn("Failed to fetch match:", matchRes.error);
+      }
 
       if (matchRes.data) {
         let organizerData: { id?: string; username?: string } | null =
@@ -101,7 +105,16 @@ export default function MatchDetailScreen() {
             .maybeSingle();
           organizerData = oData;
         }
-        setMatch({ ...matchRes.data, organizer: organizerData });
+        let umpireData: { id?: string; username?: string } | null = null;
+        if (matchRes.data.umpire_id) {
+          const { data: uData } = await supabase
+            .from("users")
+            .select("id, username")
+            .eq("id", matchRes.data.umpire_id)
+            .maybeSingle();
+          umpireData = uData;
+        }
+        setMatch({ ...matchRes.data, organizer: organizerData, umpire: umpireData });
       }
       if (eventsRes.data) {
         setEvents(eventsRes.data);
