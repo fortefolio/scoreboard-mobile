@@ -91,5 +91,6 @@ describe("PlayByPlayTable undo reconciliation & formatting", () => {
     expect(screen.getByText("14 - 7")).toBeInTheDocument();
     expect(screen.getAllByText("Point recorded for Apple")).toHaveLength(2);
     expect(screen.queryByText("Ponto ganho por Apple")).not.toBeInTheDocument();
+    expect(screen.queryByText(/15:01:00|15:00:00/)).not.toBeInTheDocument();
   });
 });

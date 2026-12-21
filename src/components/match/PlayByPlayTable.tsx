@@ -74,18 +74,15 @@ export function PlayByPlayTable({
             ? `${data.home_score} - ${data.away_score}`
             : null);
 
-        const deltaBadge =
-          data.points !== undefined
-            ? `${Number(data.points) > 0 ? "+" : ""}${data.points}`
-            : data.minute !== undefined
+        const minuteLabel =
+          data.minute !== undefined && data.minute !== null
             ? `${data.minute}'`
             : null;
 
-        const timeLabel = new Date(ev.created_at).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        });
+        const deltaBadge =
+          data.points !== undefined
+            ? `${Number(data.points) > 0 ? "+" : ""}${data.points}`
+            : null;
 
         const isGenericPointDesc =
           typeof data.description === "string" &&
@@ -122,10 +119,12 @@ export function PlayByPlayTable({
               idx < reconciledEvents.length - 1 && styles.rowBorder,
             ]}
           >
-            {/* Timestamp Column */}
-            <View style={styles.leftCol}>
-              <Text style={styles.timeMono}>{timeLabel}</Text>
-            </View>
+            {/* Match Minute Column (only for clocked events with minute) */}
+            {minuteLabel ? (
+              <View style={styles.leftCol}>
+                <Text style={styles.timeMono}>{minuteLabel}</Text>
+              </View>
+            ) : null}
 
             {/* Team + Action Description */}
             <View style={styles.centerCol}>
