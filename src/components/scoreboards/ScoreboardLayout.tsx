@@ -3,8 +3,11 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
-  TouchableOpacityProps,
+  PressableProps,
+  StyleProp,
+  ViewStyle,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -209,10 +212,11 @@ export function ScoreboardActionButton({
   icon,
   style,
   ...props
-}: TouchableOpacityProps & {
+}: Omit<PressableProps, "style"> & {
   variant?: ScoreboardActionVariant;
   label?: string;
   icon?: keyof typeof Ionicons.glyphMap;
+  style?: StyleProp<ViewStyle>;
 }) {
   const isTablet = useIsTablet();
   const variantStyle =
@@ -234,9 +238,14 @@ export function ScoreboardActionButton({
       : ScoreBoardTheme.onSurfaceVariant;
 
   return (
-    <TouchableOpacity
-      style={[styles.actionBtn, isTablet && styles.actionBtnTablet, variantStyle, style]}
-      activeOpacity={0.75}
+    <Pressable
+      style={({ pressed }) => [
+        styles.actionBtn,
+        isTablet && styles.actionBtnTablet,
+        variantStyle,
+        style,
+        pressed && !props.disabled && styles.actionBtnPressed,
+      ]}
       {...props}
     >
       {icon && <Ionicons name={icon} size={isTablet ? 18 : 14} color={textColor} />}
@@ -252,7 +261,7 @@ export function ScoreboardActionButton({
           {label}
         </Text>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -450,6 +459,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 1,
+  },
+  actionBtnPressed: {
+    transform: [{ scale: 0.94 }],
+    opacity: 0.78,
   },
   btnPrimary: {
     backgroundColor: ScoreBoardTheme.onSurface,
