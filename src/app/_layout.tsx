@@ -20,7 +20,12 @@ if (sentryDsn) {
 import { AuthProvider } from '@/components/AuthProvider';
 import { BottomTabBar } from '@/components/BottomTabBar';
 import { LanguageProvider } from '@/lib/i18n';
-import { parseNotificationDeepLink } from '@/lib/notifications/push';
+import {
+  MUTE_MATCH_ACTION,
+  muteMatchFromNotification,
+  parseNotificationDeepLink,
+  registerNotificationCategoriesAsync,
+} from '@/lib/notifications/push';
 import { supabase } from '@/lib/supabase/client';
 import { ScoreBoardTheme } from '@/constants/theme';
 
@@ -122,12 +127,24 @@ function RootLayout() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
 
+    registerNotificationCategoriesAsync().catch(() => {});
+
     const handleResponse = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
       const reqId = response.notification.request.identifier;
+      const data = response.notification.request.content.data as Record<string, unknown> | undefined;
+
+      if (response.actionIdentifier === MUTE_MATCH_ACTION) {
+        const matchId = typeof data?.match_id === 'string' ? data.match_id : null;
+        if (matchId) {
+          handledNotificationIdRef.current = reqId;
+          muteMatchFromNotification(matchId, reqId).catch(() => {});
+        }
+        return;
+      }
+
       if (handledNotificationIdRef.current === reqId) return;
 
-      const data = response.notification.request.content.data as Record<string, unknown> | undefined;
       const notificationId = typeof data?.notification_id === 'string' ? data.notification_id : null;
       const target = parseNotificationDeepLink(data);
       if (notificationId) {

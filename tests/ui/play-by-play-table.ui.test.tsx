@@ -94,4 +94,40 @@ describe("PlayByPlayTable undo reconciliation & formatting", () => {
     expect(screen.queryByText(/Ponto ganho por Apple/)).not.toBeInTheDocument();
     expect(screen.queryByText(/15:01:00|15:00:00/)).not.toBeInTheDocument();
   });
+
+  it("renders Football timeline events newest-first", () => {
+    const events = [
+      {
+        id: "e3",
+        created_at: "2026-12-21T18:04:00Z",
+        event_data: { type: "card", card: "red", side: "away", minute: 64 },
+      },
+      {
+        id: "e2",
+        created_at: "2026-12-21T17:46:00Z",
+        event_data: { type: "goal", side: "away", minute: 46, scorer_name: "Individuo" },
+      },
+      {
+        id: "e1",
+        created_at: "2026-12-21T17:13:00Z",
+        event_data: { type: "goal", side: "home", minute: 13, scorer_name: "Jogador" },
+      },
+    ];
+
+    render(
+      <PlayByPlayTable
+        events={events}
+        teamAName="Football Club"
+        teamBName="Clube de Futebol"
+        emptyText="No events"
+        formatFallback={(team) => `Goal by ${team}`}
+      />
+    );
+
+    const minute64 = screen.getByText("64'");
+    const minute46 = screen.getByText("46'");
+    const minute13 = screen.getByText("13'");
+    expect(minute64.compareDocumentPosition(minute46) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(minute46.compareDocumentPosition(minute13) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

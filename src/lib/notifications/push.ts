@@ -3,6 +3,9 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
 
+export const MATCH_NOTIFICATION_CATEGORY = "match_updates";
+export const MUTE_MATCH_ACTION = "mute_match";
+
 // Configure how notifications should be handled when app is open in foreground
 try {
   Notifications.setNotificationHandler?.({
@@ -17,9 +20,31 @@ try {
 } catch (_) {}
 
 /**
+ * Registers interactive notification action categories (e.g. "Mute match").
+ */
+export async function registerNotificationCategoriesAsync(muteLabel = "Mute match"): Promise<void> {
+  if (Platform.OS === "web") return;
+  try {
+    await Notifications.setNotificationCategoryAsync?.(MATCH_NOTIFICATION_CATEGORY, [
+      {
+        identifier: MUTE_MATCH_ACTION,
+        buttonTitle: muteLabel,
+        options: {
+          opensAppToForeground: false,
+          isDestructive: true,
+        },
+      },
+    ]);
+  } catch (e) {
+    console.warn("Could not register notification categories:", e);
+  }
+}
+
+/**
  * Registers device for push notifications and stores FCM token in Supabase
  */
 export async function registerForPushNotificationsAsync(userId?: string): Promise<string | null> {
+  await registerNotificationCategoriesAsync();
   if (!Device.isDevice) {
     return null;
   }
@@ -117,4 +142,45 @@ export function parseNotificationDeepLink(data: any): string | null {
   }
 
   return null;
+}
+
+/**
+ * Mutes future notifications for a match when the user taps the "Mute match" action.
+ */
+export async function muteMatchFromNotification(
+  matchId: string,
+  notificationIdentifier?: string
+): Promise<boolean> {
+  if (!UUID_RE.test(matchId)) return false;
+
+  try {
+    const { data: userData } = await supabase.auth.getUser();
+    const userId = userData?.user?.id;
+    if (!userId) return false;
+
+    const { error } = await supabase
+      .from("follows")
+      .upsert(
+        {
+          user_id: userId,
+          entity_id: matchId,
+          entity_type: "match",
+          notifications_muted: true,
+        },
+        { onConflict: "user_id,entity_id,entity_type" }
+      );
+
+    if (error) {
+      console.warn("Failed to mute match from notification:", error.message);
+      return false;
+    }
+
+    if (notificationIdentifier) {
+      await Notifications.dismissNotificationAsync?.(notificationIdentifier).catch(() => {});
+    }
+    return true;
+  } catch (e) {
+    console.warn("Error in muteMatchFromNotification:", e);
+    return false;
+  }
 }
