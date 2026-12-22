@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Modal, Platform } from "react
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Notifications from "expo-notifications";
 import { useAuth } from "./AuthProvider";
 import { useTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
@@ -23,6 +24,62 @@ export function TopBar({ onSearchPress }: TopBarProps) {
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [userMenuVisible, setUserMenuVisible] = useState(false);
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
+  const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setUnreadNotifications(0);
+      if (Platform.OS !== "web") {
+        Notifications.setBadgeCountAsync(0).catch(() => {});
+      }
+      return;
+    }
+
+    let active = true;
+    const checkUnread = async () => {
+      try {
+        const { count } = await supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .is("read_at", null);
+        if (!active) return;
+        const nextCount = count || 0;
+        setUnreadNotifications(nextCount);
+        if (Platform.OS !== "web") {
+          Notifications.setBadgeCountAsync(nextCount).catch(() => {});
+        }
+      } catch {
+        // Ignore network/test errors
+      }
+    };
+
+    checkUnread();
+
+    const channelId = `topbar-notifications-${user.id}-${Math.random().toString(36).slice(2, 9)}`;
+    const channel = supabase
+      .channel?.(channelId)
+      ?.on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => {
+          checkUnread();
+        }
+      )
+      ?.subscribe();
+
+    return () => {
+      active = false;
+      if (channel) {
+        supabase.removeChannel?.(channel);
+      }
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +130,30 @@ export function TopBar({ onSearchPress }: TopBarProps) {
           >
             <Text style={styles.langBadge}>{locale === "pt" ? "PT" : "EN"}</Text>
           </TouchableOpacity>
+
+          {/* Notifications Bell (signed-in users) */}
+          {user ? (
+            <TouchableOpacity
+              testID="topbar-notifications-btn"
+              style={styles.menuBtn}
+              onPress={() => router.push("/(tabs)/notifications" as any)}
+              activeOpacity={0.8}
+              accessibilityLabel={t("nav.notifications") || "Notifications"}
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={18}
+                color={ScoreBoardTheme.onSurface}
+              />
+              {unreadNotifications > 0 && (
+                <View style={styles.notifBadge}>
+                  <Text style={styles.notifBadgeText}>
+                    {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          ) : null}
 
           {/* Hamburger Menu or Sign In Button */}
           {user ? (
@@ -284,6 +365,7 @@ const styles = StyleSheet.create({
     color: ScoreBoardTheme.onSurfaceVariant,
   },
   menuBtn: {
+    position: "relative",
     width: 32,
     height: 32,
     borderRadius: 8,
@@ -292,6 +374,25 @@ const styles = StyleSheet.create({
     borderColor: ScoreBoardTheme.borderSubtle,
     justifyContent: "center",
     alignItems: "center",
+  },
+  notifBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: ScoreBoardTheme.error,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: ScoreBoardTheme.background,
+  },
+  notifBadgeText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#ffffff",
   },
   signInBtn: {
     backgroundColor: ScoreBoardTheme.onSurface,

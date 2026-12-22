@@ -78,7 +78,7 @@ export default function MatchDetailScreen() {
       const [matchRes, eventsRes] = await Promise.all([
         supabase
           .from("matches")
-          .select("id, tournament_id, organizer_id, umpire_id, umpire_invite_status, sport_type, status, participants, scores, settings, round_number, match_order, bracket_type, group_label, court, scheduled_at, created_at, updated_at, tournaments(name, organizer_id), organizer:users!organizer_id(id, username)")
+          .select("id, tournament_id, organizer_id, umpire_id, umpire_invite_status, sport_type, status, participants, scores, settings, round_number, match_order, bracket_type, group_label, court, location_city, location_country, scheduled_at, created_at, updated_at, tournaments(name, organizer_id, location_city, location_country), organizer:users!organizer_id(id, username)")
           .eq("id", matchIdStr)
           .single(),
         supabase
@@ -648,6 +648,20 @@ export default function MatchDetailScreen() {
               {formattedMatchDate && (
                 <Text style={styles.matchDateText}>{formattedMatchDate}</Text>
               )}
+              {(() => {
+                const locationText = [
+                  match.location_city || match.tournaments?.location_city || "",
+                  match.location_country || match.tournaments?.location_country || "",
+                ]
+                  .filter(Boolean)
+                  .join(", ");
+                if (!locationText) return null;
+                return (
+                  <Text style={styles.matchLocationText} numberOfLines={3}>
+                    {locationText}
+                  </Text>
+                );
+              })()}
             </View>
 
             <View style={styles.teamSide}>
@@ -742,6 +756,30 @@ export default function MatchDetailScreen() {
           )}
         </View>
 
+        {/* Start Scoreboard Handheld Button */}
+        {canStart && !isCompleted && (
+          <TouchableOpacity
+            testID="start-scoreboard-btn"
+            style={styles.startScoreboardBtn}
+            onPress={handleStartScoreboard}
+            disabled={startingMatch}
+            activeOpacity={0.85}
+          >
+            {startingMatch ? (
+              <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
+            ) : (
+              <>
+                <Ionicons name="play-circle" size={24} color={ScoreBoardTheme.surfaceContainerLowest} />
+                <Text style={styles.startScoreboardText}>
+                  {match.status === "scheduled"
+                    ? t("match.startScoreboard") || "Start Scoreboard"
+                    : t("match.openScoreboard") || "Open Referee Console"}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+        )}
+
         {/* Tab Navigation */}
         <View style={styles.tabsRow}>
           <TouchableOpacity
@@ -802,30 +840,6 @@ export default function MatchDetailScreen() {
             </Text>
           </TouchableOpacity>
         </View>
-
-        {/* Start Scoreboard Handheld Button */}
-        {canStart && !isCompleted && (
-          <TouchableOpacity
-            testID="start-scoreboard-btn"
-            style={styles.startScoreboardBtn}
-            onPress={handleStartScoreboard}
-            disabled={startingMatch}
-            activeOpacity={0.85}
-          >
-            {startingMatch ? (
-              <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
-            ) : (
-              <>
-                <Ionicons name="play-circle" size={24} color={ScoreBoardTheme.surfaceContainerLowest} />
-                <Text style={styles.startScoreboardText}>
-                  {match.status === "scheduled"
-                    ? t("match.startScoreboard") || "Start Scoreboard"
-                    : t("match.openScoreboard") || "Open Referee Console"}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-        )}
 
         {/* TAB 1: SCORE PROGRESS & EVENTS */}
         {activeTab === "progress" && (
@@ -1767,6 +1781,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
+    maxWidth: "38%",
+    flexShrink: 1,
   },
   scoreBox: {
     width: 72,
@@ -1794,6 +1810,20 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: ScoreBoardTheme.textMuted,
     fontVariant: ["tabular-nums"],
+  },
+  matchLocationRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "center",
+    gap: 3,
+    maxWidth: "100%",
+  },
+  matchLocationText: {
+    fontSize: 11,
+    lineHeight: 14,
+    color: ScoreBoardTheme.textMuted,
+    textAlign: "center",
+    flexShrink: 1,
   },
   heroDivider: {
     height: 1,

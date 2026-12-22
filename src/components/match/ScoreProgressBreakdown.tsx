@@ -27,6 +27,7 @@ export function ScoreProgressBreakdown({
   onEditGoalEvent,
 }: ScoreProgressBreakdownProps) {
   const { t, locale } = useLanguage();
+  const isPt = locale === "pt";
   const [expandedSets, setExpandedSets] = useState<Record<number, boolean>>({ 0: true });
 
   const sport = match?.sport_type;
@@ -68,10 +69,11 @@ export function ScoreProgressBreakdown({
     ];
 
     if (allSets.length > 0) {
-      const allExpanded = allSets.every((s) => expandedSets[s.index] !== false);
+      const orderedSets = [...allSets].reverse();
+      const allExpanded = orderedSets.every((s, idx) => expandedSets[s.index] ?? idx === 0);
       const toggleAll = () => {
         const next: Record<number, boolean> = {};
-        allSets.forEach((s) => {
+        orderedSets.forEach((s) => {
           next[s.index] = !allExpanded;
         });
         setExpandedSets(next);
@@ -81,19 +83,9 @@ export function ScoreProgressBreakdown({
         <View style={styles.container} testID="tennis-score-breakdown">
           <View style={styles.headerRow}>
             <View style={styles.headerLeft}>
-              <View style={styles.headerIconBox}>
-                <Ionicons name="stats-chart-outline" size={16} color={ScoreBoardTheme.onSurfaceVariant} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.headerTitle}>
-                  {t("match.setGameBreakdown") || "Set, Game & Point-by-Point Breakdown"}
-                </Text>
-                <Text style={styles.headerSubtitle}>
-                  {locale === "pt"
-                    ? "Toca num set para expandir a evolução de cada jogo"
-                    : "Tap a set to expand each game's progression"}
-                </Text>
-              </View>
+              <Text style={styles.headerTitle}>
+                {isPt ? "Resumo por Set e Jogo" : "Set & Game Breakdown"}
+              </Text>
             </View>
             <TouchableOpacity onPress={toggleAll} style={styles.collapseBtn}>
               <Text style={styles.collapseBtnText}>
@@ -102,8 +94,8 @@ export function ScoreProgressBreakdown({
             </TouchableOpacity>
           </View>
 
-          {allSets.map((setObj) => {
-            const isOpen = expandedSets[setObj.index] !== false;
+          {orderedSets.map((setObj, sIdx) => {
+            const isOpen = expandedSets[setObj.index] ?? sIdx === 0;
             return (
               <View key={setObj.index} style={styles.setCard}>
                 <TouchableOpacity
@@ -238,7 +230,14 @@ export function ScoreProgressBreakdown({
   }
 
   if (isVolley && scores?.volleyball) {
-    const completedSets: any[] = Array.isArray(scores.volleyball.sets) ? scores.volleyball.sets : [];
+    const completedSets: any[] =
+      Array.isArray(scores.sets) && scores.sets.length > 0
+        ? scores.sets
+        : Array.isArray(scores.volleyball.sets) && scores.volleyball.sets.length > 0
+        ? scores.volleyball.sets
+        : Array.isArray(scores.set_scores)
+        ? scores.set_scores
+        : [];
     const currentRallies: any[] = Array.isArray(scores.volleyball.current_set_rallies)
       ? scores.volleyball.current_set_rallies
       : [];
@@ -269,10 +268,20 @@ export function ScoreProgressBreakdown({
     ];
 
     if (allSets.length > 0) {
+      const orderedSets = [...allSets].reverse();
+      const timeoutEvents = (events || []).filter(
+        (ev: any) => ev?.event_data?.type === "timeout"
+      );
+
       return (
         <View style={styles.container} testID="volleyball-score-breakdown">
-          {allSets.map((setObj) => {
-            const isOpen = expandedSets[setObj.index] !== false;
+          {orderedSets.map((setObj, sIdx) => {
+            const isOpen = expandedSets[setObj.index] ?? sIdx === 0;
+            const matchingTimeouts = timeoutEvents.filter(
+              (ev: any) =>
+                ev.event_data?.set === setObj.index + 1 ||
+                (!ev.event_data?.set && orderedSets.length === 1)
+            );
             return (
               <View key={setObj.index} style={styles.setCard}>
                 <TouchableOpacity
@@ -285,36 +294,199 @@ export function ScoreProgressBreakdown({
                   }
                 >
                   <View style={styles.setHeaderLeft}>
-                    <View style={styles.setBadge}>
-                      <Text style={styles.setBadgeText}>SET {setObj.index + 1}</Text>
-                    </View>
+                    <Text style={styles.setTitleText}>Set {setObj.index + 1}</Text>
+                    <Text style={styles.setMetaDot}>·</Text>
                     <Text style={styles.setScoreText}>
                       {setObj.home} - {setObj.away}
                     </Text>
                     {setObj.isLive && (
-                      <View style={styles.livePill}>
-                        <View style={styles.liveDot} />
-                        <Text style={styles.livePillText}>{t("status.live") || "Live"}</Text>
-                      </View>
+                      <>
+                        <Text style={styles.setMetaDot}>·</Text>
+                        <View style={styles.liveInline}>
+                          <View style={styles.liveDot} />
+                          <Text style={styles.livePillText}>{t("status.live") || "Live"}</Text>
+                        </View>
+                      </>
                     )}
                   </View>
-                  <Ionicons
-                    name={isOpen ? "chevron-up" : "chevron-down"}
-                    size={18}
-                    color={ScoreBoardTheme.textMuted}
-                  />
-                </TouchableOpacity>
-                {isOpen && setObj.rallies.length > 0 && (
-                  <View style={styles.pointsWrap}>
-                    {setObj.rallies.map((r: any, rIdx: number) => (
-                      <View key={rIdx} style={styles.ptChip}>
-                        <Text style={styles.ptChipText}>
-                          {r.score_after?.home ?? 0}-{r.score_after?.away ?? 0}
-                        </Text>
-                      </View>
-                    ))}
+                  <View style={styles.setHeaderRight}>
+                    {setObj.rallies.length > 0 && (
+                      <Text style={styles.setCompactStats}>
+                        {setObj.rallies.length} {isPt ? "jogadas" : "rallies"} ·{" "}
+                        {setObj.rallies.filter((r: any) => !r.is_sideout).length} srv
+                      </Text>
+                    )}
+                    <Ionicons
+                      name={isOpen ? "chevron-up" : "chevron-down"}
+                      size={16}
+                      color={ScoreBoardTheme.textMuted}
+                    />
                   </View>
-                )}
+                </TouchableOpacity>
+                {isOpen && (setObj.rallies.length > 0 || matchingTimeouts.length > 0) && (() => {
+                  const tagCounts = setObj.rallies.reduce((acc: Record<string, number>, r: any) => {
+                    const tag = r?.stat_tag || r?.tag;
+                    if (tag) acc[tag] = (acc[tag] || 0) + 1;
+                    return acc;
+                  }, {});
+                  const tagEntries = Object.entries(tagCounts);
+
+                  const timelineItems: Array<
+                    | { kind: "rally"; rally: any; order: number }
+                    | { kind: "timeout"; side: string; scoreLabel: string; order: number }
+                  > = setObj.rallies.map((r: any, idx: number) => ({
+                    kind: "rally" as const,
+                    rally: r,
+                    order: idx,
+                  }));
+
+                  for (const ev of matchingTimeouts) {
+                    const d = ev?.event_data || {};
+                    const sa = d.score_after;
+                    const scoreLabel =
+                      sa && typeof sa === "object"
+                        ? `${sa.home ?? 0} - ${sa.away ?? 0}`
+                        : typeof sa === "string"
+                        ? sa
+                        : "";
+                    const matchIdx = scoreLabel
+                      ? setObj.rallies.findIndex(
+                          (r: any) =>
+                            `${r.score_after?.home ?? 0} - ${r.score_after?.away ?? 0}` ===
+                            scoreLabel
+                        )
+                      : -1;
+                    timelineItems.push({
+                      kind: "timeout",
+                      side: d.side || "home",
+                      scoreLabel: scoreLabel || "TO",
+                      order: matchIdx >= 0 ? matchIdx + 0.5 : setObj.rallies.length + 0.5,
+                    });
+                  }
+
+                  const orderedItems = [...timelineItems].sort((a, b) => b.order - a.order);
+
+                  return (
+                  <View style={styles.rallyTimelineWrap}>
+                    {tagEntries.length > 0 && (
+                      <View style={styles.statSummaryRow}>
+                        {tagEntries.map(([tag, count]) => (
+                          <View key={tag} style={styles.statSummaryChip}>
+                            <Text style={styles.statSummaryText}>
+                              {tag}: {count as number}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                    {orderedItems.map((item, rIdx, arr) => {
+                      if (item.kind === "timeout") {
+                        const toTeam = item.side === "away" ? teamBName : teamAName;
+                        return (
+                          <View key={`to-${rIdx}`} style={styles.rallyTimelineRow}>
+                            <View style={styles.rallyScoreCol}>
+                              <Text style={[styles.rallyScoreText, { color: ScoreBoardTheme.textMuted }]}>
+                                {item.scoreLabel}
+                              </Text>
+                            </View>
+                            <View style={styles.rallyRailCol}>
+                              <View
+                                style={[
+                                  styles.rallyRailLine,
+                                  rIdx === 0 && styles.rallyRailHidden,
+                                ]}
+                              />
+                              <View
+                                style={[
+                                  styles.rallyDot,
+                                  {
+                                    backgroundColor: ScoreBoardTheme.surfaceContainer,
+                                    borderWidth: 1.5,
+                                    borderColor: ScoreBoardTheme.onSurfaceVariant,
+                                  },
+                                ]}
+                              />
+                              <View
+                                style={[
+                                  styles.rallyRailLine,
+                                  rIdx === arr.length - 1 && styles.rallyRailHidden,
+                                ]}
+                              />
+                            </View>
+                            <View style={styles.rallyTextCol}>
+                              <Text
+                                style={[styles.rallyHeadline, { color: ScoreBoardTheme.onSurfaceVariant }]}
+                                numberOfLines={2}
+                              >
+                                {isPt ? "Desconto de tempo" : "Timeout"} · {toTeam}
+                              </Text>
+                            </View>
+                          </View>
+                        );
+                      }
+                      const r = item.rally;
+                      const h = Number(r.score_after?.home ?? 0);
+                      const a = Number(r.score_after?.away ?? 0);
+                      const winnerSide = r.winner ?? r.scoring_side ?? (r.side === "away" ? 1 : 0);
+                      const winnerName = winnerSide === 1 ? teamBName : teamAName;
+                      const isTied = h === a && h > 0;
+                      const isDeuce = isTied && h >= 24;
+                      const statTag = r.stat_tag || r.tag;
+                      const headlinePrefix = isDeuce
+                        ? isPt
+                          ? "Vantagens · "
+                          : "Deuce · "
+                        : isTied
+                        ? isPt
+                          ? "Empate · "
+                          : "Tied · "
+                        : "";
+                      const subLabel = r.is_sideout
+                        ? "Side-out"
+                        : isPt
+                        ? "Ponto de serviço"
+                        : "Service point";
+                      return (
+                        <View key={rIdx} style={styles.rallyTimelineRow}>
+                          <View style={styles.rallyScoreCol}>
+                            <Text style={styles.rallyScoreText}>
+                              {h} - {a}
+                            </Text>
+                          </View>
+                          <View style={styles.rallyRailCol}>
+                            <View
+                              style={[
+                                styles.rallyRailLine,
+                                rIdx === 0 && styles.rallyRailHidden,
+                              ]}
+                            />
+                            <View
+                              style={[
+                                styles.rallyDot,
+                                rIdx === 0 && styles.rallyDotActive,
+                              ]}
+                            />
+                            <View
+                              style={[
+                                styles.rallyRailLine,
+                                rIdx === arr.length - 1 && styles.rallyRailHidden,
+                              ]}
+                            />
+                          </View>
+                          <View style={styles.rallyTextCol}>
+                            <Text style={styles.rallyHeadline} numberOfLines={2}>
+                              {headlinePrefix}
+                              {winnerName}
+                              {statTag ? ` (${statTag})` : ""}
+                            </Text>
+                            <Text style={styles.rallySubtext}>{subLabel}</Text>
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                  );
+                })()}
               </View>
             );
           })}
@@ -405,6 +577,30 @@ const styles = StyleSheet.create({
     gap: 8,
     flexWrap: "wrap",
     flex: 1,
+  },
+  setTitleText: {
+    color: ScoreBoardTheme.onSurface,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  setMetaDot: {
+    color: ScoreBoardTheme.textMuted,
+    fontSize: 12,
+  },
+  liveInline: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  setHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  setCompactStats: {
+    fontSize: 11,
+    color: ScoreBoardTheme.textMuted,
+    fontVariant: ["tabular-nums"],
   },
   setBadge: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
@@ -544,6 +740,82 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     paddingTop: 2,
+  },
+  rallyTimelineWrap: {
+    paddingTop: 6,
+  },
+  statSummaryRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginBottom: 8,
+  },
+  statSummaryChip: {
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  statSummaryText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurfaceVariant,
+    fontVariant: ["tabular-nums"],
+  },
+  rallyTimelineRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    minHeight: 40,
+    gap: 8,
+  },
+  rallyScoreCol: {
+    minWidth: 46,
+    justifyContent: "center",
+    alignItems: "flex-end",
+  },
+  rallyScoreText: {
+    fontFamily: "Digital7Mono",
+    fontSize: 14,
+    color: ScoreBoardTheme.onSurface,
+    fontVariant: ["tabular-nums"],
+  },
+  rallyRailCol: {
+    width: 14,
+    alignItems: "center",
+  },
+  rallyRailLine: {
+    width: 1,
+    flex: 1,
+    backgroundColor: ScoreBoardTheme.borderSubtle,
+  },
+  rallyRailHidden: {
+    backgroundColor: "transparent",
+  },
+  rallyDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: ScoreBoardTheme.textMuted,
+  },
+  rallyDotActive: {
+    backgroundColor: ScoreBoardTheme.onSurface,
+  },
+  rallyTextCol: {
+    flex: 1,
+    justifyContent: "center",
+    paddingVertical: 5,
+  },
+  rallyHeadline: {
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+  },
+  rallySubtext: {
+    fontSize: 11,
+    color: ScoreBoardTheme.textMuted,
+    marginTop: 1,
   },
   pointsLabel: {
     color: ScoreBoardTheme.textMuted,

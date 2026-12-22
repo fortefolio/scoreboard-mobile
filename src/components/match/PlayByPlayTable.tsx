@@ -94,6 +94,9 @@ export function PlayByPlayTable({
             : formatFallback(teamName);
 
         const detail = (() => {
+          if (data.type === "timeout") {
+            return "Timeout";
+          }
           if (data.type === "substitution") {
             const parts: string[] = [];
             if (data.player_in) parts.push(`↑ ${data.player_in}`);
@@ -122,23 +125,44 @@ export function PlayByPlayTable({
 
         const canEditGoal = Boolean(canEdit && data.type === "goal" && ev.id && onEditGoalEvent);
 
+        const leftLabel = minuteLabel || scoreAfter;
+        const rightScore = minuteLabel && scoreAfter ? scoreAfter : null;
+
+        const dotStyle =
+          data.type === "card"
+            ? data.card === "red"
+              ? styles.dotRed
+              : styles.dotYellow
+            : idx === 0
+            ? styles.dotActive
+            : styles.dotDefault;
+
         const rowContent = (
-          <View
-            style={[
-              styles.row,
-              idx < reconciledEvents.length - 1 && styles.rowBorder,
-            ]}
-          >
-            {/* Match Minute Column (only for clocked events with minute) */}
-            {minuteLabel ? (
+          <View style={styles.timelineRow}>
+            {/* Left Column: Minute or Score */}
+            {leftLabel ? (
               <View style={styles.leftCol}>
-                <Text style={styles.timeMono}>{minuteLabel}</Text>
+                <Text style={minuteLabel ? styles.timeMono : styles.scoreLeftMono}>
+                  {leftLabel}
+                </Text>
               </View>
             ) : null}
 
-            {/* Single-line Team · Detail */}
+            {/* Timeline Rail: Dot + Vertical Connector */}
+            <View style={styles.railCol}>
+              <View style={[styles.railLineTop, idx === 0 && styles.railLineHidden]} />
+              <View style={[styles.dot, dotStyle]} />
+              <View
+                style={[
+                  styles.railLineBottom,
+                  idx === reconciledEvents.length - 1 && styles.railLineHidden,
+                ]}
+              />
+            </View>
+
+            {/* Event Description */}
             <View style={styles.centerCol}>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.inlineLine}>
+              <Text numberOfLines={2} ellipsizeMode="tail" style={styles.inlineLine}>
                 <Text style={styles.teamLabel}>{teamName}</Text>
                 <Text style={styles.actionText}>
                   {` · ${detail}`}
@@ -147,8 +171,8 @@ export function PlayByPlayTable({
               </Text>
             </View>
 
-            {/* Card / Score / Delta Badge */}
-            {(canEditGoal || data.type === "card" || deltaBadge || scoreAfter) ? (
+            {/* Edit / Card / Delta / Trailing Score */}
+            {(canEditGoal || data.type === "card" || deltaBadge || rightScore) ? (
               <View style={[styles.rightCol, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
                 {canEditGoal && (
                   <Ionicons name="create-outline" size={14} color={ScoreBoardTheme.textMuted} />
@@ -166,8 +190,8 @@ export function PlayByPlayTable({
                     <Text style={styles.deltaText}>{deltaBadge}</Text>
                   </View>
                 ) : null}
-                {scoreAfter ? (
-                  <Text style={styles.scoreDigital}>{scoreAfter}</Text>
+                {rightScore ? (
+                  <Text style={styles.scoreDigital}>{rightScore}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -207,22 +231,61 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
+    paddingVertical: 6,
     overflow: "hidden",
   },
-  row: {
+  timelineRow: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 9,
+    alignItems: "stretch",
     paddingHorizontal: 12,
-    gap: 10,
-  },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: ScoreBoardTheme.borderSubtle,
+    minHeight: 40,
+    gap: 8,
   },
   leftCol: {
-    minWidth: 30,
-    alignItems: "flex-start",
+    minWidth: 44,
+    justifyContent: "center",
+    alignItems: "flex-end",
+    paddingVertical: 6,
+  },
+  scoreLeftMono: {
+    fontFamily: "Digital7Mono",
+    fontSize: 15,
+    color: ScoreBoardTheme.onSurface,
+    fontVariant: ["tabular-nums"],
+  },
+  railCol: {
+    width: 14,
+    alignItems: "center",
+  },
+  railLineTop: {
+    width: 1,
+    flex: 1,
+    backgroundColor: ScoreBoardTheme.borderSubtle,
+  },
+  railLineBottom: {
+    width: 1,
+    flex: 1,
+    backgroundColor: ScoreBoardTheme.borderSubtle,
+  },
+  railLineHidden: {
+    backgroundColor: "transparent",
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  dotActive: {
+    backgroundColor: ScoreBoardTheme.onSurface,
+  },
+  dotDefault: {
+    backgroundColor: ScoreBoardTheme.textMuted,
+  },
+  dotYellow: {
+    backgroundColor: "#facc15",
+  },
+  dotRed: {
+    backgroundColor: "#ef4444",
   },
   scoreDigital: {
     fontFamily: "Digital7Mono",
@@ -231,13 +294,16 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   timeMono: {
-    fontSize: 11,
+    fontSize: 12,
+    fontWeight: "600",
     color: ScoreBoardTheme.textMuted,
     fontVariant: ["tabular-nums"],
   },
   centerCol: {
     flex: 1,
     minWidth: 0,
+    justifyContent: "center",
+    paddingVertical: 7,
   },
   inlineLine: {
     fontSize: 13,

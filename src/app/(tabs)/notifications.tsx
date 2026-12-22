@@ -369,18 +369,62 @@ export default function NotificationsScreen() {
                     ) : null}
                   </View>
 
-                  <Text
-                    style={[styles.itemTitle, isUnread && styles.itemTitleUnread]}
-                    numberOfLines={1}
-                  >
-                    {isInvitation && matchDetails.teams ? matchDetails.teams : item.title}
-                  </Text>
+                  {(() => {
+                    const latestEvent =
+                      Array.isArray(data.history) && typeof data.history[0] === "string"
+                        ? data.history[0].trim()
+                        : "";
+                    const headline = (() => {
+                      if (isInvitation && matchDetails.teams) return matchDetails.teams;
+                      if (!latestEvent) return item.title;
+                      if (data.type === "match_completed") {
+                        const colonIdx = latestEvent.indexOf(":");
+                        const scoresPart = colonIdx !== -1 ? latestEvent.slice(colonIdx + 1).trim() : "";
+                        const base = isPt ? "Fim do Jogo" : "Match Ended";
+                        return scoresPart ? `${base} · ${scoresPart}` : base;
+                      }
+                      if (data.type === "match_started") {
+                        return isPt ? "Jogo Iniciado" : "Match Started";
+                      }
+                      return latestEvent;
+                    })();
 
-                  {bodyText ? (
-                    <Text style={styles.itemBody} numberOfLines={2}>
-                      {bodyText}
-                    </Text>
-                  ) : null}
+                    const scores = data.scores;
+                    const rawS1 = scores?.current?.home ?? scores?.home ?? scores?.team1;
+                    const rawS2 = scores?.current?.away ?? scores?.away ?? scores?.team2;
+                    const hasFinalSets =
+                      Array.isArray(scores?.final_sets) &&
+                      scores.final_sets.length >= 2 &&
+                      typeof scores.final_sets[0] === "number" &&
+                      typeof scores.final_sets[1] === "number";
+                    const useFinalSets =
+                      hasFinalSets && (data.status === "completed" || (rawS1 === 0 && rawS2 === 0));
+                    const s1 = useFinalSets ? scores.final_sets[0] : rawS1;
+                    const s2 = useFinalSets ? scores.final_sets[1] : rawS2;
+                    const cleanSubline =
+                      latestEvent && data.team1_name && data.team2_name && typeof s1 === "number" && typeof s2 === "number"
+                        ? `${data.team1_name}  ${s1} - ${s2}  ${data.team2_name}`
+                        : latestEvent
+                        ? item.title
+                        : bodyText;
+
+                    return (
+                      <>
+                        <Text
+                          style={[styles.itemTitle, isUnread && styles.itemTitleUnread]}
+                          numberOfLines={1}
+                        >
+                          {headline}
+                        </Text>
+
+                        {cleanSubline ? (
+                          <Text style={styles.itemBody} numberOfLines={1}>
+                            {cleanSubline}
+                          </Text>
+                        ) : null}
+                      </>
+                    );
+                  })()}
                 </View>
 
                 {/* Right Side: Inline Accept/Decline OR Unread Dot + 3-Dot Menu */}

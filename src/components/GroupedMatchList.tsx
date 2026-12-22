@@ -130,7 +130,7 @@ export function GroupedMatchList({
                   <View style={styles.standaloneIconBox}>
                     <Ionicons
                       name="stopwatch-outline"
-                      size={16}
+                      size={14}
                       color={ScoreBoardTheme.onSurfaceVariant}
                     />
                   </View>
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: ScoreBoardTheme.borderSubtle,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 7,
     gap: 10,
   },
   groupHeaderCollapsed: {
@@ -211,14 +211,14 @@ const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     flex: 1,
     minWidth: 0,
   },
   standaloneIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 6,
     backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,

@@ -5,6 +5,7 @@ import {
   Linking,
   Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -36,18 +37,18 @@ export function ProUpgradeModal({
   const { locale } = useTranslation();
   const isPt = locale === "pt";
 
-  const [billingCycle, setBillingCycle] = useState<"annual" | "monthly">("annual");
   const [offerings, setOfferings] = useState<{ monthly: any | null; annual: any | null }>({
     monthly: null,
     annual: null,
   });
   const [loadingOfferings, setLoadingOfferings] = useState(false);
-  const [purchasing, setPurchasing] = useState(false);
+  const [purchasingCycle, setPurchasingCycle] = useState<"annual" | "monthly" | "restore" | null>(null);
   const [showVoucher, setShowVoucher] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [redeeming, setRedeeming] = useState(false);
 
   const iapAvailable = isIapConfigured();
+  const purchasing = purchasingCycle !== null;
 
   useEffect(() => {
     if (!visible || !iapAvailable) return;
@@ -65,14 +66,17 @@ export function ProUpgradeModal({
     };
   }, [visible, iapAvailable]);
 
-  const selectedPkg = billingCycle === "annual" ? offerings.annual : offerings.monthly;
-  const displayPrice = loadingOfferings
+  const annualPrice = loadingOfferings
     ? "..."
-    : selectedPkg?.product?.priceString ||
+    : offerings.annual?.product?.priceString ||
+      (isPt ? "Indisponível" : "Unavailable");
+  const monthlyPrice = loadingOfferings
+    ? "..."
+    : offerings.monthly?.product?.priceString ||
       (isPt ? "Indisponível" : "Unavailable");
 
-  const handlePurchase = async () => {
-    if (!selectedPkg) {
+  const handlePurchase = async (pkg: any, cycle: "annual" | "monthly") => {
+    if (!pkg) {
       Alert.alert(
         "ScoreBoard PRO",
         isPt
@@ -81,9 +85,9 @@ export function ProUpgradeModal({
       );
       return;
     }
-    setPurchasing(true);
-    const res = await purchaseProPackage(selectedPkg);
-    setPurchasing(false);
+    setPurchasingCycle(cycle);
+    const res = await purchaseProPackage(pkg);
+    setPurchasingCycle(null);
     if (res.active) {
       onUpgraded?.();
       onClose();
@@ -97,9 +101,9 @@ export function ProUpgradeModal({
   };
 
   const handleRestore = async () => {
-    setPurchasing(true);
+    setPurchasingCycle("restore");
     const res = await restoreProPurchases();
-    setPurchasing(false);
+    setPurchasingCycle(null);
     if (res.active) {
       onUpgraded?.();
       onClose();
@@ -139,6 +143,41 @@ export function ProUpgradeModal({
     }
   };
 
+  const comparisonRows = [
+    {
+      label: isPt ? "Jogos & marcadores ao vivo" : "Live matches & scoreboards",
+      free: true,
+      pro: true,
+    },
+    {
+      label: isPt ? "Seguir equipas & notificações" : "Follow teams & notifications",
+      free: true,
+      pro: true,
+    },
+    {
+      label: isPt ? "Torneios, grupos & quadros" : "Tournaments, groups & brackets",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Nomeação de árbitros oficiais" : "Official referee assignments",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Overlay OBS/vMix & exportação" : "Broadcast overlays & PDF/CSV",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt
+        ? "Estatísticas PRO & marcador/assistência"
+        : "PRO Stats & goal/assist attribution",
+      free: false,
+      pro: true,
+    },
+  ];
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
@@ -147,150 +186,184 @@ export function ProUpgradeModal({
             <Ionicons name="close" size={18} color={ScoreBoardTheme.textMuted} />
           </TouchableOpacity>
 
-          <Text style={styles.title}>
-            {isPt ? "Organiza os Teus Torneios" : "Host & Manage Your Tournaments"}
-          </Text>
-          <Text style={styles.subtitle}>
-            {isPt
-              ? "Desbloqueia quadros de eliminação, fases de grupos, árbitros e overlays de transmissão."
-              : "Unlock full tournament brackets, group stages, referee delegation, and broadcast overlays."}
-          </Text>
-
-          <View style={styles.toggleWrap}>
-            <TouchableOpacity
-              style={[styles.toggleBtn, billingCycle === "monthly" && styles.toggleBtnActive]}
-              onPress={() => setBillingCycle("monthly")}
-            >
-              <Text
-                style={[styles.toggleText, billingCycle === "monthly" && styles.toggleTextActive]}
-              >
-                {isPt ? "Mensal" : "Monthly"}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.toggleBtn, billingCycle === "annual" && styles.toggleBtnActive]}
-              onPress={() => setBillingCycle("annual")}
-            >
-              <Text
-                style={[styles.toggleText, billingCycle === "annual" && styles.toggleTextActive]}
-              >
-                {isPt ? "Anual" : "Annual"}
-              </Text>
-              <View style={styles.saveBadge}>
-                <Text style={styles.saveBadgeText}>-27%</Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.priceRow}>
-            <Text style={styles.priceValue}>{displayPrice}</Text>
-            <Text style={styles.pricePeriod}>
-              {billingCycle === "annual"
-                ? isPt ? "/ ano" : "/ year"
-                : isPt ? "/ mês" : "/ month"}
+          <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+            <Text style={styles.title}>
+              {isPt ? "Compara os Planos ScoreBoard" : "Compare ScoreBoard Plans"}
             </Text>
-          </View>
+            <Text style={styles.subtitle}>
+              {isPt
+                ? "Desbloqueia quadros de eliminação, fases de grupos, árbitros e overlays de transmissão."
+                : "Unlock full tournament brackets, group stages, referee delegation, and broadcast overlays."}
+            </Text>
 
-          <View style={styles.featuresBox}>
-            {[
-              isPt ? "Criação ilimitada de torneios e quadros" : "Unlimited tournament creation & brackets",
-              isPt ? "Fases de grupos e eliminação direta" : "Group stages & knockout brackets",
-              isPt ? "Atribuição de árbitros oficiais" : "Official referee & umpire assignments",
-              isPt ? "Overlay limpo para transmissões" : "Clean broadcast scoreboard overlay",
-            ].map((feat) => (
-              <View key={feat} style={styles.featureRow}>
-                <Ionicons name="checkmark" size={15} color={ScoreBoardTheme.onSurfaceVariant} />
-                <Text style={styles.featureText}>{feat}</Text>
-              </View>
-            ))}
-          </View>
-
-          {iapAvailable && (
-            <TouchableOpacity
-              style={[styles.ctaBtn, (purchasing || loadingOfferings || !selectedPkg) && { opacity: 0.7 }]}
-              disabled={purchasing || loadingOfferings || !selectedPkg}
-              onPress={handlePurchase}
-              activeOpacity={0.85}
-            >
-              {purchasing || loadingOfferings ? (
-                <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
-              ) : (
-                <Text style={styles.ctaText}>
-                  {isPt ? "Subscrever Pro" : "Subscribe to Pro"}
+            {/* Free vs PRO Comparison Table */}
+            <View style={styles.comparisonBox}>
+              <View style={styles.comparisonHeader}>
+                <Text style={[styles.comparisonHeaderLabel, { flex: 1 }]}>
+                  {isPt ? "Funcionalidade" : "Feature"}
                 </Text>
-              )}
-            </TouchableOpacity>
-          )}
+                <Text style={styles.comparisonColHeader}>FREE</Text>
+                <Text style={[styles.comparisonColHeader, styles.comparisonProHeader]}>PRO</Text>
+              </View>
+              {comparisonRows.map((row) => (
+                <View key={row.label} style={styles.comparisonRow}>
+                  <Text style={styles.comparisonLabel}>{row.label}</Text>
+                  <View style={styles.comparisonCell}>
+                    <Ionicons
+                      name={row.free ? "checkmark" : "remove"}
+                      size={14}
+                      color={row.free ? ScoreBoardTheme.onSurfaceVariant : ScoreBoardTheme.textMuted}
+                    />
+                  </View>
+                  <View style={styles.comparisonCell}>
+                    <Ionicons name="checkmark" size={15} color={ScoreBoardTheme.onSurface} />
+                  </View>
+                </View>
+              ))}
+            </View>
 
-          {iapAvailable && (
-            <TouchableOpacity
-              style={styles.linkBtn}
-              disabled={purchasing}
-              onPress={handleRestore}
-            >
-              <Text style={styles.linkText}>
-                {isPt ? "Restaurar Compras" : "Restore Purchases"}
-              </Text>
-            </TouchableOpacity>
-          )}
+            {/* Plan Cards with individual Subscribe buttons */}
+            {iapAvailable && (
+              <View style={styles.plansStack}>
+                {/* Annual Plan */}
+                <View style={[styles.planCard, styles.planCardFeatured]}>
+                  <View style={styles.planInfo}>
+                    <View style={styles.planTitleRow}>
+                      <Text style={styles.planName}>{isPt ? "PRO Anual" : "PRO Annual"}</Text>
+                      <View style={styles.saveBadge}>
+                        <Text style={styles.saveBadgeText}>-27%</Text>
+                      </View>
+                    </View>
+                    <View style={styles.planPriceRow}>
+                      <Text style={styles.planPrice}>{annualPrice}</Text>
+                      <Text style={styles.planPeriod}>{isPt ? "/ ano" : "/ year"}</Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    testID="subscribe-annual-btn"
+                    style={[
+                      styles.planSubscribeBtn,
+                      (purchasing || loadingOfferings || !offerings.annual) && { opacity: 0.6 },
+                    ]}
+                    disabled={purchasing || loadingOfferings || !offerings.annual}
+                    onPress={() => handlePurchase(offerings.annual, "annual")}
+                    activeOpacity={0.85}
+                  >
+                    {purchasingCycle === "annual" || loadingOfferings ? (
+                      <ActivityIndicator size="small" color={ScoreBoardTheme.surfaceContainerLowest} />
+                    ) : (
+                      <Text style={styles.planSubscribeText}>
+                        {isPt ? "Subscrever" : "Subscribe"}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
 
-          {iapAvailable && (
-            <View style={styles.legalBox}>
-              <Text style={styles.legalText}>
-                {isPt
-                  ? `Subscrição ScoreBoard PRO (${billingCycle === "annual" ? "Anual" : "Mensal"}). O pagamento será cobrado na tua conta ${Platform.OS === "ios" ? "Apple ID" : "Google Play"} na confirmação da compra. A subscrição renova-se automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período atual. Podes gerir ou cancelar nas definições da tua conta.`
-                  : `ScoreBoard PRO (${billingCycle === "annual" ? "Annual" : "Monthly"}) auto-renewable subscription. Payment will be charged to your ${Platform.OS === "ios" ? "Apple ID" : "Google Play"} account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in account settings.`}
-              </Text>
-              <View style={styles.legalLinksRow}>
-                <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
-                  <Text style={styles.legalLinkText}>
-                    {isPt ? "Termos de Utilização" : "Terms of Use"}
-                  </Text>
-                </TouchableOpacity>
-                <Text style={styles.legalDot}>·</Text>
-                <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
-                  <Text style={styles.legalLinkText}>
-                    {isPt ? "Política de Privacidade" : "Privacy Policy"}
-                  </Text>
+                {/* Monthly Plan */}
+                <View style={styles.planCard}>
+                  <View style={styles.planInfo}>
+                    <Text style={styles.planName}>{isPt ? "PRO Mensal" : "PRO Monthly"}</Text>
+                    <View style={styles.planPriceRow}>
+                      <Text style={styles.planPrice}>{monthlyPrice}</Text>
+                      <Text style={styles.planPeriod}>{isPt ? "/ mês" : "/ month"}</Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    testID="subscribe-monthly-btn"
+                    style={[
+                      styles.planSubscribeBtnSecondary,
+                      (purchasing || loadingOfferings || !offerings.monthly) && { opacity: 0.6 },
+                    ]}
+                    disabled={purchasing || loadingOfferings || !offerings.monthly}
+                    onPress={() => handlePurchase(offerings.monthly, "monthly")}
+                    activeOpacity={0.85}
+                  >
+                    {purchasingCycle === "monthly" || loadingOfferings ? (
+                      <ActivityIndicator size="small" color={ScoreBoardTheme.onSurface} />
+                    ) : (
+                      <Text style={styles.planSubscribeTextSecondary}>
+                        {isPt ? "Subscrever" : "Subscribe"}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
+            {iapAvailable && (
+              <TouchableOpacity
+                style={styles.linkBtn}
+                disabled={purchasing}
+                onPress={handleRestore}
+              >
+                <Text style={styles.linkText}>
+                  {purchasingCycle === "restore"
+                    ? "..."
+                    : isPt
+                    ? "Restaurar Compras"
+                    : "Restore Purchases"}
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            {iapAvailable && (
+              <View style={styles.legalBox}>
+                <Text style={styles.legalText}>
+                  {isPt
+                    ? `Subscrição ScoreBoard PRO com renovação automática. O pagamento será cobrado na tua conta ${Platform.OS === "ios" ? "Apple ID" : "Google Play"} na confirmação da compra. A subscrição renova-se automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período atual.`
+                    : `ScoreBoard PRO auto-renewable subscription. Payment will be charged to your ${Platform.OS === "ios" ? "Apple ID" : "Google Play"} account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period.`}
+                </Text>
+                <View style={styles.legalLinksRow}>
+                  <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
+                    <Text style={styles.legalLinkText}>
+                      {isPt ? "Termos de Utilização" : "Terms of Use"}
+                    </Text>
+                  </TouchableOpacity>
+                  <Text style={styles.legalDot}>·</Text>
+                  <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
+                    <Text style={styles.legalLinkText}>
+                      {isPt ? "Política de Privacidade" : "Privacy Policy"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
+            {!showVoucher ? (
+              <TouchableOpacity
+                style={styles.linkBtn}
+                onPress={() => setShowVoucher(true)}
+              >
+                <Text style={styles.linkText}>
+                  {isPt
+                    ? "Tens um código de clube? Resgatar aqui"
+                    : "Have a club voucher or beta code? Redeem here"}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.voucherRow}>
+                <TextInput
+                  style={styles.voucherInput}
+                  value={voucherCode}
+                  onChangeText={setVoucherCode}
+                  placeholder={isPt ? "Código" : "Voucher code"}
+                  placeholderTextColor={ScoreBoardTheme.textMuted}
+                  autoCapitalize="characters"
+                />
+                <TouchableOpacity
+                  style={styles.voucherBtn}
+                  onPress={handleRedeem}
+                  disabled={redeeming}
+                >
+                  {redeeming ? (
+                    <ActivityIndicator size="small" color={ScoreBoardTheme.surfaceContainerLowest} />
+                  ) : (
+                    <Text style={styles.voucherBtnText}>{isPt ? "Aplicar" : "Apply"}</Text>
+                  )}
                 </TouchableOpacity>
               </View>
-            </View>
-          )}
-
-          {!showVoucher ? (
-            <TouchableOpacity
-              style={styles.linkBtn}
-              onPress={() => setShowVoucher(true)}
-            >
-              <Text style={styles.linkText}>
-                {isPt
-                  ? "Tens um código de clube? Resgatar aqui"
-                  : "Have a club voucher or beta code? Redeem here"}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.voucherRow}>
-              <TextInput
-                style={styles.voucherInput}
-                value={voucherCode}
-                onChangeText={setVoucherCode}
-                placeholder={isPt ? "Código" : "Voucher code"}
-                placeholderTextColor={ScoreBoardTheme.textMuted}
-                autoCapitalize="characters"
-              />
-              <TouchableOpacity
-                style={styles.voucherBtn}
-                onPress={handleRedeem}
-                disabled={redeeming}
-              >
-                {redeeming ? (
-                  <ActivityIndicator size="small" color={ScoreBoardTheme.surfaceContainerLowest} />
-                ) : (
-                  <Text style={styles.voucherBtnText}>{isPt ? "Aplicar" : "Apply"}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          )}
+            )}
+          </ScrollView>
         </View>
       </TouchableOpacity>
     </Modal>
@@ -307,7 +380,8 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    maxWidth: 380,
+    maxWidth: 400,
+    maxHeight: "88%",
     backgroundColor: ScoreBoardTheme.surfaceContainer,
     borderRadius: 18,
     borderWidth: 1,
@@ -335,35 +409,135 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 17,
   },
-  toggleWrap: {
-    flexDirection: "row",
-    backgroundColor: "#07080d",
-    borderRadius: 10,
+  comparisonBox: {
+    backgroundColor: "#0b0d14",
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
-    padding: 3,
-    marginTop: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 14,
   },
-  toggleBtn: {
-    flex: 1,
-    height: 32,
-    borderRadius: 7,
+  comparisonHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: ScoreBoardTheme.borderSubtle,
   },
-  toggleBtnActive: {
+  comparisonHeaderLabel: {
+    fontSize: 10.5,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+  },
+  comparisonColHeader: {
+    width: 44,
+    textAlign: "center",
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: ScoreBoardTheme.textMuted,
+    letterSpacing: 0.5,
+  },
+  comparisonProHeader: {
+    color: ScoreBoardTheme.onSurface,
+  },
+  comparisonRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.04)",
+  },
+  comparisonLabel: {
+    flex: 1,
+    fontSize: 11.5,
+    color: ScoreBoardTheme.onSurfaceVariant,
+    paddingRight: 8,
+  },
+  comparisonCell: {
+    width: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  plansStack: {
+    gap: 10,
+    marginTop: 14,
+  },
+  planCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#0b0d14",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    padding: 12,
+    gap: 10,
+  },
+  planCardFeatured: {
+    borderColor: ScoreBoardTheme.onSurfaceVariant,
     backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
   },
-  toggleText: {
-    fontSize: 12,
-    fontWeight: "500",
+  planInfo: {
+    flex: 1,
+  },
+  planTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  planName: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+  },
+  planPriceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 4,
+    marginTop: 2,
+  },
+  planPrice: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: ScoreBoardTheme.onSurface,
+    fontVariant: ["tabular-nums"],
+  },
+  planPeriod: {
+    fontSize: 11.5,
     color: ScoreBoardTheme.textMuted,
   },
-  toggleTextActive: {
-    color: ScoreBoardTheme.onSurface,
+  planSubscribeBtn: {
+    height: 36,
+    minWidth: 96,
+    paddingHorizontal: 14,
+    borderRadius: 9,
+    backgroundColor: ScoreBoardTheme.onSurface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  planSubscribeText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: ScoreBoardTheme.surfaceContainerLowest,
+  },
+  planSubscribeBtnSecondary: {
+    height: 36,
+    minWidth: 96,
+    paddingHorizontal: 14,
+    borderRadius: 9,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  planSubscribeTextSecondary: {
+    fontSize: 12,
     fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
   },
   saveBadge: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHighest,
@@ -375,55 +549,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "600",
     color: ScoreBoardTheme.onSurfaceVariant,
-  },
-  priceRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: 16,
-  },
-  priceValue: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: ScoreBoardTheme.onSurface,
-    fontVariant: ["tabular-nums"],
-  },
-  pricePeriod: {
-    fontSize: 13,
-    color: ScoreBoardTheme.textMuted,
-  },
-  featuresBox: {
-    backgroundColor: "#0b0d14",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: ScoreBoardTheme.borderSubtle,
-    padding: 12,
-    gap: 8,
-    marginTop: 14,
-  },
-  featureRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  featureText: {
-    fontSize: 12,
-    color: ScoreBoardTheme.onSurfaceVariant,
-    flex: 1,
-  },
-  ctaBtn: {
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: ScoreBoardTheme.onSurface,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 16,
-  },
-  ctaText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: ScoreBoardTheme.surfaceContainerLowest,
   },
   linkBtn: {
     marginTop: 10,

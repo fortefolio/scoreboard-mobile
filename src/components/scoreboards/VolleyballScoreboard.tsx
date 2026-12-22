@@ -32,9 +32,10 @@ interface VolleyballScoreboardProps {
   matchData: any;
   rules?: any;
   canEdit: boolean;
+  isPro?: boolean;
 }
 
-export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballScoreboardProps) {
+export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false }: VolleyballScoreboardProps) {
   const { t, locale } = useLanguage();
   const { onBack } = useScoreboardChrome();
   const isBeachVolleyball = matchData.sport_type === "Beach Volleyball";
@@ -55,7 +56,12 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
     ]
   );
   const [sets, setSets] = useState<any[]>(
-    matchData.scores?.volleyball?.sets || matchData.scores?.set_scores || []
+    (Array.isArray(matchData.scores?.sets) && matchData.scores.sets.length > 0
+      ? matchData.scores.sets
+      : null) ||
+      matchData.scores?.volleyball?.sets ||
+      matchData.scores?.set_scores ||
+      []
   );
   const [serverIdx, setServerIdx] = useState<number | null>(
     matchData.scores?.serving_index ?? null
@@ -78,6 +84,28 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
   const [setSubsHistory, setSetSubsHistory] = useState<
     Record<number, { home: SetSubstitutionEntry[]; away: SetSubstitutionEntry[] }>
   >(matchData?.scores?.volleyball?.set_subs || {});
+  const [detailedStatsEnabled, setDetailedStatsEnabled] = useState(false);
+  const [lastScoresSnapshot, setLastScoresSnapshot] = useState<any>(null);
+  const [pendingStatTag, setPendingStatTag] = useState<{
+    teamName: string;
+    scoreLabel: string;
+    setAdvanced: boolean;
+  } | null>(null);
+
+  const isVolleySport = !isBadminton && !isTableTennis && !isPickleball;
+  const statTagOptions = isVolleySport
+    ? [
+        { key: "Spike", label: locale === "pt" ? "Ataque" : "Spike" },
+        { key: "Block", label: locale === "pt" ? "Bloco" : "Block" },
+        { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
+        { key: "Opp. Error", label: locale === "pt" ? "Erro Adv." : "Opp. Error" },
+      ]
+    : [
+        { key: "Winner", label: "Winner" },
+        { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
+        { key: "Forced Error", label: locale === "pt" ? "Erro Forçado" : "Forced Error" },
+        { key: "Unforced Error", label: locale === "pt" ? "Erro Não Forçado" : "Unforced Error" },
+      ];
 
   useEffect(() => {
     if (matchData.scores) {
@@ -86,7 +114,14 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
       } else if (matchData.scores.current) {
         setCurrentPoints([matchData.scores.current.home || 0, matchData.scores.current.away || 0]);
       }
-      setSets(matchData.scores.volleyball?.sets || matchData.scores.set_scores || []);
+      setSets(
+        (Array.isArray(matchData.scores.sets) && matchData.scores.sets.length > 0
+          ? matchData.scores.sets
+          : null) ||
+          matchData.scores.volleyball?.sets ||
+          matchData.scores.set_scores ||
+          []
+      );
       setServerIdx(matchData.scores.serving_index ?? null);
       if (matchData.scores.volleyball?.timeouts) {
         setTimeouts(matchData.scores.volleyball.timeouts);
@@ -115,16 +150,17 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
     currentPoints[0] === currentPoints[1] &&
     (!pointCap || currentPoints[0] < pointCap - 1);
 
+  const maxPoints = Math.max(currentPoints[0], currentPoints[1]);
   const isCourtSwitch =
     changeEndsAlert ||
     (isBeachVolleyball
       ? (currentPoints[0] + currentPoints[1]) > 0 &&
         (currentPoints[0] + currentPoints[1]) % (isDecidingSet ? 5 : 7) === 0
       : isBadminton
-      ? isDecidingSet && (currentPoints[0] === 11 || currentPoints[1] === 11)
+      ? isDecidingSet && maxPoints === 11 && currentPoints[0] !== currentPoints[1]
       : isTableTennis
-      ? isDecidingSet && (currentPoints[0] === 5 || currentPoints[1] === 5)
-      : !isPickleball && isDecidingSet && (currentPoints[0] === 8 || currentPoints[1] === 8));
+      ? isDecidingSet && maxPoints === 5 && currentPoints[0] !== currentPoints[1]
+      : !isPickleball && isDecidingSet && maxPoints === 8 && currentPoints[0] !== currentPoints[1]);
 
   const handleToss = async (selectedIdx: number) => {
     if (!canEdit) return;
@@ -218,6 +254,17 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
       },
     };
 
+    if (isPro && detailedStatsEnabled) {
+      setLastScoresSnapshot(newScores);
+      setPendingStatTag({
+        teamName: teamIdx === 0 ? teamA : teamB,
+        scoreLabel: `${nextPoints[0]}-${nextPoints[1]}`,
+        setAdvanced,
+      });
+    } else {
+      setPendingStatTag(null);
+    }
+
     try {
       await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
@@ -232,6 +279,60 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
       });
     } catch (e: any) {
       Alert.alert("Erro", "Falha ao registar ponto: " + e.message);
+    }
+  };
+
+  const handleTagLastRally = async (tagKey: string) => {
+    if (!canEdit || !isPro || !lastScoresSnapshot || !pendingStatTag) return;
+    triggerHaptic("light");
+    playSound("tap");
+
+    const vball = { ...(lastScoresSnapshot.volleyball || {}) };
+    const updatedSets = Array.isArray(vball.sets) ? [...vball.sets] : [];
+    const updatedCurrentRallies = Array.isArray(vball.current_set_rallies)
+      ? [...vball.current_set_rallies]
+      : [];
+
+    if (pendingStatTag.setAdvanced && updatedSets.length > 0) {
+      const lastSet = { ...updatedSets[updatedSets.length - 1] };
+      const rallies = Array.isArray(lastSet.rallies_history) ? [...lastSet.rallies_history] : [];
+      if (rallies.length > 0) {
+        rallies[rallies.length - 1] = { ...rallies[rallies.length - 1], stat_tag: tagKey };
+        lastSet.rallies_history = rallies;
+        updatedSets[updatedSets.length - 1] = lastSet;
+      }
+    } else if (updatedCurrentRallies.length > 0) {
+      updatedCurrentRallies[updatedCurrentRallies.length - 1] = {
+        ...updatedCurrentRallies[updatedCurrentRallies.length - 1],
+        stat_tag: tagKey,
+      };
+    }
+
+    const updatedScores = {
+      ...lastScoresSnapshot,
+      sets: updatedSets,
+      set_scores: updatedSets,
+      volleyball: {
+        ...vball,
+        sets: updatedSets,
+        current_set_rallies: updatedCurrentRallies,
+      },
+    };
+
+    setLastScoresSnapshot(updatedScores);
+    setPendingStatTag(null);
+
+    try {
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: updatedScores,
+        eventData: {
+          type: "stat_tag",
+          stat_tag: tagKey,
+        },
+      });
+    } catch (e: any) {
+      console.warn("Failed to tag rally stat:", e);
     }
   };
 
@@ -315,6 +416,8 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
       eventData: {
         type: "timeout",
         side,
+        set: currentSetNum,
+        score_after: { home: currentPoints[0], away: currentPoints[1] },
         timeouts: nextTimeouts,
       },
     });
@@ -612,6 +715,78 @@ export function VolleyballScoreboard({ matchData, rules, canEdit }: VolleyballSc
         }
       />
 
+      {canEdit && (
+        <View style={styles.statBarRow}>
+          <TouchableOpacity
+            testID="btn-toggle-detailed-stats"
+            style={[
+              styles.statModePill,
+              isPro && detailedStatsEnabled && styles.statModePillActive,
+            ]}
+            onPress={() => {
+              if (!isPro) {
+                Alert.alert(
+                  "ScoreBoard PRO",
+                  locale === "pt"
+                    ? "O modo de estatísticas detalhadas (Ataque, Bloco, Ás, Erro) está disponível no plano PRO."
+                    : "Detailed Stat Mode (Spike, Block, Ace, Error) is available on ScoreBoard PRO."
+                );
+                return;
+              }
+              setDetailedStatsEnabled((prev) => {
+                if (prev) setPendingStatTag(null);
+                return !prev;
+              });
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name={isPro ? "analytics-outline" : "lock-closed-outline"}
+              size={12}
+              color={isPro && detailedStatsEnabled ? ScoreBoardTheme.surfaceContainerLowest : ScoreBoardTheme.textMuted}
+            />
+            <Text
+              style={[
+                styles.statModePillText,
+                isPro && detailedStatsEnabled && styles.statModePillTextActive,
+              ]}
+            >
+              {isPro
+                ? detailedStatsEnabled
+                  ? "Stats: ON"
+                  : "Stats: OFF"
+                : "Stats · PRO"}
+            </Text>
+          </TouchableOpacity>
+
+          {isPro && detailedStatsEnabled && pendingStatTag && (
+            <View style={styles.quickTagRow}>
+              <Text style={styles.quickTagPrompt} numberOfLines={1}>
+                {pendingStatTag.scoreLabel}:
+              </Text>
+              {statTagOptions.map((opt) => (
+                <TouchableOpacity
+                  key={opt.key}
+                  testID={`stat-tag-${opt.key}`}
+                  style={styles.quickTagBtn}
+                  onPress={() => handleTagLastRally(opt.key)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.quickTagBtnText}>{opt.label}</Text>
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity
+                onPress={() => setPendingStatTag(null)}
+                hitSlop={6}
+                style={styles.quickTagDismiss}
+              >
+                <Ionicons name="close" size={13} color={ScoreBoardTheme.textMuted} />
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      )}
+
       {supportsSubstitutions(matchData?.sport_type) && (
         <SubstitutionModal
           visible={subModalVisible}
@@ -836,5 +1011,65 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: ScoreBoardTheme.onSurface,
     letterSpacing: 0.5,
+  },
+  statBarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 6,
+    paddingHorizontal: 4,
+  },
+  statModePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  statModePillActive: {
+    backgroundColor: ScoreBoardTheme.onSurface,
+    borderColor: ScoreBoardTheme.onSurface,
+  },
+  statModePillText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+  },
+  statModePillTextActive: {
+    color: ScoreBoardTheme.surfaceContainerLowest,
+  },
+  quickTagRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 5,
+  },
+  quickTagPrompt: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+    fontVariant: ["tabular-nums"],
+  },
+  quickTagBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 7,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  quickTagBtnText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+  },
+  quickTagDismiss: {
+    padding: 3,
   },
 });

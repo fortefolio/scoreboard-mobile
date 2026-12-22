@@ -40,9 +40,10 @@ interface FootballScoreboardProps {
   matchData: any;
   rules?: any;
   canEdit: boolean;
+  isPro?: boolean;
 }
 
-export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreboardProps) {
+export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }: FootballScoreboardProps) {
   const { t, locale } = useLanguage();
   const halfMinutes =
     rules?.half_minutes ??
@@ -191,11 +192,13 @@ export function FootballScoreboard({ matchData, rules, canEdit }: FootballScoreb
         },
         idempotencyKey
       );
-      setPendingAttribution({
-        idempotencyKey,
-        side,
-        label: `GOAL (${side === "home" ? teamA : teamB})`,
-      });
+      if (isPro) {
+        setPendingAttribution({
+          idempotencyKey,
+          side,
+          label: `GOAL (${side === "home" ? teamA : teamB})`,
+        });
+      }
     } catch (e: any) {
       Alert.alert("Erro", "Falha ao registar golo: " + e.message);
     }

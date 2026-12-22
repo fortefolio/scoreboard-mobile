@@ -115,9 +115,41 @@ export function MatchListItem({
     >
       {/* Small Header: @organizer · City, Country (left) + Live/Status (right) */}
       <View style={styles.headerRow}>
-        <Text style={styles.metaText} numberOfLines={1}>
-          {showMeta && metaParts.length > 0 ? metaParts.join(" · ") : ""}
-        </Text>
+        <View style={styles.metaRow}>
+          {showMeta && organizerUsername ? (
+            <Text
+              style={[styles.metaText, (city || country) ? styles.metaOwnerCap : null]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              @{organizerUsername}
+            </Text>
+          ) : null}
+          {showMeta && organizerUsername && (city || country) ? (
+            <Text style={styles.metaSep}> · </Text>
+          ) : null}
+          {showMeta && city ? (
+            <Text
+              style={[styles.metaText, country ? styles.metaCityCap : null]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {city}
+            </Text>
+          ) : null}
+          {showMeta && city && country ? (
+            <Text style={styles.metaSep}>, </Text>
+          ) : null}
+          {showMeta && country ? (
+            <Text
+              style={[styles.metaText, styles.metaCountryCap]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {country}
+            </Text>
+          ) : null}
+        </View>
         <View style={styles.statusCol}>
           {isLive && <View style={styles.liveDot} />}
           <Text style={[styles.statusText, isLive && styles.statusTextLive]} numberOfLines={1}>
@@ -219,6 +251,27 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     paddingHorizontal: 12,
   },
+  metaRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  metaOwnerCap: {
+    maxWidth: "38%",
+  },
+  metaCityCap: {
+    maxWidth: "42%",
+  },
+  metaCountryCap: {
+    maxWidth: "34%",
+    flexShrink: 0,
+  },
+  metaSep: {
+    fontSize: 11,
+    color: ScoreBoardTheme.textMuted,
+    flexShrink: 0,
+  },
   mainRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -260,7 +313,7 @@ const styles = StyleSheet.create({
     color: ScoreBoardTheme.onSurface,
   },
   metaText: {
-    flex: 1,
+    flexShrink: 1,
     fontSize: 11,
     color: ScoreBoardTheme.textMuted,
   },

@@ -36,6 +36,7 @@ export default function RefereeScoreboardScreen() {
 
   const [match, setMatch] = useState<any | null>(null);
   const [rules, setRules] = useState<any>({});
+  const [isPro, setIsPro] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const matchIdStr = (Array.isArray(id) ? id[0] : id) || "";
@@ -58,6 +59,25 @@ export default function RefereeScoreboardScreen() {
       ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
     };
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setIsPro(false);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from("users")
+      .select("subscription_tier")
+      .eq("id", user.id)
+      .single()
+      .then(({ data }) => {
+        if (!cancelled) setIsPro(data?.subscription_tier === "pro");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   // Fetch match details and subscribe
   useEffect(() => {
@@ -171,10 +191,10 @@ export default function RefereeScoreboardScreen() {
       case "Pickleball":
       case "Badminton":
       case "Table Tennis":
-        return <VolleyballScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
+        return <VolleyballScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
       case "Football":
       case "Futsal":
-        return <FootballScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
+        return <FootballScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
       case "Basketball":
         return <BasketballScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
       default:

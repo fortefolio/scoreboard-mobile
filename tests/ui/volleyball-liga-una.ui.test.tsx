@@ -171,4 +171,52 @@ describe("Mobile Volleyball UI Interaction Tests — FPV Liga UNA Seguros (Clube
     expect(screen.getAllByText("SET 5 (NEGRA)").length).toBeGreaterThan(0);
     expect(screen.getByText("15")).toBeInTheDocument();
   });
+
+  it("shows court switch in Set 5 only when the first team reaches 8, not when trailing team reaches 8", () => {
+    const fourCompletedSets = [
+      { home: 25, away: 20 },
+      { home: 20, away: 25 },
+      { home: 25, away: 20 },
+      { home: 20, away: 25 },
+    ];
+
+    const firstToEightMatch = {
+      id: "m-set5-switch-1",
+      sport_type: "Volleyball",
+      status: "ongoing",
+      participants: [{ name: "Team A" }, { name: "Team B" }],
+      scores: {
+        serving_index: 0,
+        current: { home: 8, away: 5 },
+        sets: fourCompletedSets,
+        volleyball: {
+          sets: fourCompletedSets,
+          current_points: [8, 5],
+          timeouts: { home: 2, away: 2 },
+        },
+      },
+    };
+
+    const { rerender } = render(
+      <VolleyballScoreboard matchData={firstToEightMatch} canEdit={true} />
+    );
+    expect(screen.getByText(/TROCA DE CAMPO|COURT SWITCH/i)).toBeInTheDocument();
+
+    const trailingReachesEightMatch = {
+      ...firstToEightMatch,
+      scores: {
+        serving_index: 0,
+        current: { home: 8, away: 12 },
+        sets: fourCompletedSets,
+        volleyball: {
+          sets: fourCompletedSets,
+          current_points: [8, 12],
+          timeouts: { home: 2, away: 2 },
+        },
+      },
+    };
+
+    rerender(<VolleyballScoreboard matchData={trailingReachesEightMatch} canEdit={true} />);
+    expect(screen.queryByText(/TROCA DE CAMPO|COURT SWITCH/i)).not.toBeInTheDocument();
+  });
 });

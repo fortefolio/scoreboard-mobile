@@ -45,11 +45,7 @@ import { redeemPromoVoucher } from "@/lib/subscriptions";
 import {
   isIapConfigured,
   initRevenueCat,
-  fetchProOfferings,
-  purchaseProPackage,
-  restoreProPurchases,
   openManageSubscriptions,
-  type ProOfferingsSummary,
 } from "@/lib/iap/revenuecat";
 
 const SPORTS_LIST = [
@@ -86,8 +82,6 @@ export default function ProfileScreen() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [redeemingVoucher, setRedeemingVoucher] = useState(false);
-  const [iapOfferings, setIapOfferings] = useState<ProOfferingsSummary>({ monthly: null, annual: null });
-  const [purchasingIap, setPurchasingIap] = useState(false);
   const [proModalVisible, setProModalVisible] = useState(false);
 
   // Preferences fields
@@ -155,10 +149,7 @@ export default function ProfileScreen() {
           setInitialDisplayName(userDisplay);
           setSubscriptionTier(data.subscription_tier || "free");
           if (isIapConfigured()) {
-            initRevenueCat(user.id)
-              .then(() => fetchProOfferings())
-              .then(setIapOfferings)
-              .catch(() => {});
+            initRevenueCat(user.id).catch(() => {});
           }
 
           const prefs = data.preferences || {};
@@ -726,126 +717,19 @@ export default function ProfileScreen() {
                       )}
                     </View>
                   )}
-                  {/* Upgrade to PRO fallback when inline IAP offerings haven't loaded */}
-                  {subscriptionTier !== "pro" &&
-                    (!isIapConfigured() || (!iapOfferings.monthly && !iapOfferings.annual)) && (
-                      <View style={[styles.fieldGroup, { paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }]}>
-                        <TouchableOpacity
-                          testID="upgrade-to-pro-btn"
-                          style={[styles.primaryButton, { marginTop: 4 }]}
-                          onPress={() => setProModalVisible(true)}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={styles.primaryButtonText}>
-                            {locale === "pt" ? "Atualizar para ScoreBoard PRO" : "Upgrade to ScoreBoard PRO"}
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-                    )}
-
-                  {/* Native In-App Purchase (App Store / Google Play via RevenueCat) */}
-                  {isIapConfigured() && (
+                  {/* Single Upgrade to PRO CTA (opens comparison & subscription modal) */}
+                  {subscriptionTier !== "pro" && (
                     <View style={[styles.fieldGroup, { paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }]}>
-                      <Text style={styles.fieldLabel}>
-                        {subscriptionTier === "pro"
-                          ? locale === "pt"
-                            ? "Subscrição ScoreBoard PRO Ativa"
-                            : "ScoreBoard PRO Subscription Active"
-                          : "ScoreBoard PRO"}
-                      </Text>
-
-                      {subscriptionTier !== "pro" && (
-                        <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
-                          {iapOfferings.monthly && (
-                            <TouchableOpacity
-                              style={[styles.primaryButton, { flex: 1, marginTop: 0, opacity: purchasingIap ? 0.6 : 1 }]}
-                              disabled={purchasingIap}
-                              onPress={async () => {
-                                setPurchasingIap(true);
-                                const res = await purchaseProPackage(iapOfferings.monthly);
-                                setPurchasingIap(false);
-                                if (res.active) {
-                                  setSubscriptionTier("pro");
-                                  Alert.alert("ScoreBoard PRO", locale === "pt" ? "Subscrição PRO ativada!" : "PRO subscription activated!");
-                                } else if (!res.cancelled && res.error) {
-                                  Alert.alert(locale === "pt" ? "Erro na Compra" : "Purchase Failed", res.error);
-                                }
-                              }}
-                            >
-                              <Text style={styles.primaryButtonText}>
-                                {iapOfferings.monthly.product?.priceString
-                                  ? `${locale === "pt" ? "Mensal" : "Monthly"} · ${iapOfferings.monthly.product.priceString}`
-                                  : locale === "pt" ? "Mensal" : "Monthly"}
-                              </Text>
-                            </TouchableOpacity>
-                          )}
-
-                          {iapOfferings.annual && (
-                            <TouchableOpacity
-                              style={[styles.primaryButton, { flex: 1, marginTop: 0, opacity: purchasingIap ? 0.6 : 1 }]}
-                              disabled={purchasingIap}
-                              onPress={async () => {
-                                setPurchasingIap(true);
-                                const res = await purchaseProPackage(iapOfferings.annual);
-                                setPurchasingIap(false);
-                                if (res.active) {
-                                  setSubscriptionTier("pro");
-                                  Alert.alert("ScoreBoard PRO", locale === "pt" ? "Subscrição PRO ativada!" : "PRO subscription activated!");
-                                } else if (!res.cancelled && res.error) {
-                                  Alert.alert(locale === "pt" ? "Erro na Compra" : "Purchase Failed", res.error);
-                                }
-                              }}
-                            >
-                              <Text style={styles.primaryButtonText}>
-                                {iapOfferings.annual.product?.priceString
-                                  ? `${locale === "pt" ? "Anual" : "Annual"} · ${iapOfferings.annual.product.priceString}`
-                                  : locale === "pt" ? "Anual" : "Annual"}
-                              </Text>
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                      )}
-
                       <TouchableOpacity
-                        style={{ marginTop: 10, alignSelf: "flex-start" }}
-                        disabled={purchasingIap}
-                        onPress={async () => {
-                          setPurchasingIap(true);
-                          const res = await restoreProPurchases();
-                          setPurchasingIap(false);
-                          if (res.active) {
-                            setSubscriptionTier("pro");
-                            Alert.alert("ScoreBoard PRO", locale === "pt" ? "Compras restauradas!" : "Purchases restored!");
-                          } else {
-                            Alert.alert(
-                              locale === "pt" ? "Restaurar Compras" : "Restore Purchases",
-                              res.error || (locale === "pt" ? "Nenhuma subscrição ativa encontrada." : "No active subscription found.")
-                            );
-                          }
-                        }}
+                        testID="upgrade-to-pro-btn"
+                        style={[styles.primaryButton, { marginTop: 4 }]}
+                        onPress={() => setProModalVisible(true)}
+                        activeOpacity={0.8}
                       >
-                        <Text style={[styles.fieldHint, { textDecorationLine: "underline" }]}>
-                          {locale === "pt" ? "Restaurar Compras" : "Restore Purchases"}
+                        <Text style={styles.primaryButtonText}>
+                          {locale === "pt" ? "Atualizar para ScoreBoard PRO" : "Upgrade to ScoreBoard PRO"}
                         </Text>
                       </TouchableOpacity>
-
-                      <Text style={[styles.fieldHint, { marginTop: 8, fontSize: 10.5, lineHeight: 14 }]}>
-                        {locale === "pt"
-                          ? "Subscrição ScoreBoard PRO com renovação automática. Cobrança na confirmação da compra; cancela até 24h antes da renovação nas definições da loja."
-                          : "ScoreBoard PRO auto-renewable subscription. Charged at purchase confirmation; cancel at least 24h before renewal in store account settings."}
-                      </Text>
-                      <View style={{ flexDirection: "row", gap: 12, marginTop: 4 }}>
-                        <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
-                          <Text style={[styles.fieldHint, { fontSize: 11, textDecorationLine: "underline" }]}>
-                            {locale === "pt" ? "Termos de Utilização" : "Terms of Use"}
-                          </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
-                          <Text style={[styles.fieldHint, { fontSize: 11, textDecorationLine: "underline" }]}>
-                            {locale === "pt" ? "Privacidade" : "Privacy Policy"}
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
                     </View>
                   )}
 
