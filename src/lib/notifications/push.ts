@@ -145,6 +145,51 @@ export function parseNotificationDeepLink(data: any): string | null {
 }
 
 /**
+ * Dismisses older presented notifications for the same match so Android/iOS
+ * keep one up-to-date card per match instead of stacking duplicates.
+ */
+export async function dedupeMatchNotifications(
+  incoming: Notifications.Notification
+): Promise<number> {
+  if (Platform.OS === "web") return 0;
+  try {
+    const incomingId = incoming.request.identifier;
+    const data = (incoming.request.content.data ?? {}) as Record<string, any>;
+    const key =
+      (typeof data.collapse_key === "string" && data.collapse_key.trim()) ||
+      (typeof data.match_id === "string" && data.match_id.trim()
+        ? `match_${data.match_id.trim()}`
+        : typeof data.matchId === "string" && data.matchId.trim()
+        ? `match_${data.matchId.trim()}`
+        : null);
+    if (!key) return 0;
+
+    const presented = await Notifications.getPresentedNotificationsAsync?.();
+    if (!Array.isArray(presented)) return 0;
+
+    let dismissed = 0;
+    for (const item of presented) {
+      if (item.request.identifier === incomingId) continue;
+      const itemData = (item.request.content.data ?? {}) as Record<string, any>;
+      const itemKey =
+        (typeof itemData.collapse_key === "string" && itemData.collapse_key.trim()) ||
+        (typeof itemData.match_id === "string" && itemData.match_id.trim()
+          ? `match_${itemData.match_id.trim()}`
+          : typeof itemData.matchId === "string" && itemData.matchId.trim()
+          ? `match_${itemData.matchId.trim()}`
+          : null);
+      if (itemKey === key) {
+        await Notifications.dismissNotificationAsync?.(item.request.identifier).catch(() => {});
+        dismissed += 1;
+      }
+    }
+    return dismissed;
+  } catch {
+    return 0;
+  }
+}
+
+/**
  * Mutes future notifications for a match when the user taps the "Mute match" action.
  */
 export async function muteMatchFromNotification(

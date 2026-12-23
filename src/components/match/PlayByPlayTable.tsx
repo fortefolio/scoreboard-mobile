@@ -128,14 +128,34 @@ export function PlayByPlayTable({
         const leftLabel = minuteLabel || scoreAfter;
         const rightScore = minuteLabel && scoreAfter ? scoreAfter : null;
 
-        const dotStyle =
-          data.type === "card"
-            ? data.card === "red"
-              ? styles.dotRed
-              : styles.dotYellow
-            : idx === 0
-            ? styles.dotActive
-            : styles.dotDefault;
+        const iconColor =
+          idx === 0 ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant;
+
+        const renderRailIcon = () => {
+          if (data.type === "card") {
+            return (
+              <View
+                style={[
+                  styles.cardGlyph,
+                  data.card === "red" ? styles.cardRed : styles.cardYellow,
+                ]}
+              />
+            );
+          }
+          if (data.type === "substitution") {
+            return <Ionicons name="swap-horizontal" size={12} color={iconColor} />;
+          }
+          if (data.type === "timeout") {
+            return <Ionicons name="pause" size={11} color={iconColor} />;
+          }
+          if (data.type === "period_change") {
+            return <Ionicons name="flag-outline" size={11} color={iconColor} />;
+          }
+          if (data.type === "turnover") {
+            return <Ionicons name="repeat" size={11} color={iconColor} />;
+          }
+          return <Ionicons name="football-outline" size={12} color={iconColor} />;
+        };
 
         const rowContent = (
           <View style={styles.timelineRow}>
@@ -148,10 +168,17 @@ export function PlayByPlayTable({
               </View>
             ) : null}
 
-            {/* Timeline Rail: Dot + Vertical Connector */}
+            {/* Timeline Rail: Icon Badge + Vertical Connector */}
             <View style={styles.railCol}>
               <View style={[styles.railLineTop, idx === 0 && styles.railLineHidden]} />
-              <View style={[styles.dot, dotStyle]} />
+              <View
+                style={[
+                  styles.iconBadge,
+                  idx === 0 && styles.iconBadgeActive,
+                ]}
+              >
+                {renderRailIcon()}
+              </View>
               <View
                 style={[
                   styles.railLineBottom,
@@ -171,19 +198,11 @@ export function PlayByPlayTable({
               </Text>
             </View>
 
-            {/* Edit / Card / Delta / Trailing Score */}
-            {(canEditGoal || data.type === "card" || deltaBadge || rightScore) ? (
+            {/* Edit / Delta / Trailing Score */}
+            {(canEditGoal || deltaBadge || rightScore) ? (
               <View style={[styles.rightCol, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
                 {canEditGoal && (
                   <Ionicons name="create-outline" size={14} color={ScoreBoardTheme.textMuted} />
-                )}
-                {data.type === "card" && (
-                  <View
-                    style={[
-                      styles.cardPill,
-                      data.card === "red" ? styles.cardRed : styles.cardYellow,
-                    ]}
-                  />
                 )}
                 {deltaBadge ? (
                   <View style={styles.deltaBadge}>
@@ -254,7 +273,7 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   railCol: {
-    width: 14,
+    width: 24,
     alignItems: "center",
   },
   railLineTop: {
@@ -270,22 +289,24 @@ const styles = StyleSheet.create({
   railLineHidden: {
     backgroundColor: "transparent",
   },
-  dot: {
+  iconBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  iconBadgeActive: {
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderColor: ScoreBoardTheme.onSurfaceVariant,
+  },
+  cardGlyph: {
     width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  dotActive: {
-    backgroundColor: ScoreBoardTheme.onSurface,
-  },
-  dotDefault: {
-    backgroundColor: ScoreBoardTheme.textMuted,
-  },
-  dotYellow: {
-    backgroundColor: "#facc15",
-  },
-  dotRed: {
-    backgroundColor: "#ef4444",
+    height: 10,
+    borderRadius: 1.5,
   },
   scoreDigital: {
     fontFamily: "Digital7Mono",

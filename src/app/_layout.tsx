@@ -21,6 +21,7 @@ import { AuthProvider } from '@/components/AuthProvider';
 import { BottomTabBar } from '@/components/BottomTabBar';
 import { LanguageProvider } from '@/lib/i18n';
 import {
+  dedupeMatchNotifications,
   MUTE_MATCH_ACTION,
   muteMatchFromNotification,
   parseNotificationDeepLink,
@@ -164,8 +165,14 @@ function RootLayout() {
       .then(handleResponse)
       .catch(() => {});
 
-    const subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
-    return () => subscription.remove();
+    const responseSub = Notifications.addNotificationResponseReceivedListener(handleResponse);
+    const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
+      void dedupeMatchNotifications(notification);
+    });
+    return () => {
+      responseSub.remove();
+      receivedSub.remove();
+    };
   }, [router]);
 
   if (!fontsLoaded && !fontError) {

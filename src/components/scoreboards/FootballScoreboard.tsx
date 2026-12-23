@@ -201,10 +201,14 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
   ) => {
     const currentScores = matchData?.scores || {};
     const fb = currentScores.football || {};
-    const resolvedElapsed =
-      typeof updates.elapsed_seconds === "number" ? updates.elapsed_seconds : elapsedSeconds;
     const resolvedRunning =
       typeof updates.is_clock_running === "boolean" ? updates.is_clock_running : isClockRunning;
+    const resolvedElapsed =
+      typeof updates.elapsed_seconds === "number"
+        ? updates.elapsed_seconds
+        : resolvedRunning && clockStartedAt !== null
+        ? clockBaseElapsedRef.current
+        : elapsedSeconds;
     const resolvedStartedAt =
       updates.clock_started_at !== undefined
         ? updates.clock_started_at
