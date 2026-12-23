@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/lib/i18n";
 import { mapErrorToUserMessage } from "@/lib/errors/mapError";
@@ -359,13 +359,23 @@ export default function MatchDetailScreen() {
   };
 
   // Save Rules
-  const handleSaveRules = async (rules: Record<string, any>, court: string | null) => {
+  const handleSaveRules = async (
+    rules: Record<string, any>,
+    court: string | null,
+    location?: { city: string | null; country: string | null }
+  ) => {
     if (!isOrganizer) return;
     const { error } = await supabase
       .from("matches")
       .update({
         settings: rules,
         court: court,
+        ...(location
+          ? {
+              location_city: location.city,
+              location_country: location.country,
+            }
+          : {}),
       })
       .eq("id", matchIdStr);
     if (error) throw error;
@@ -813,80 +823,86 @@ export default function MatchDetailScreen() {
 
         {/* Tab Navigation */}
         <View style={styles.tabsRow}>
-          <TouchableOpacity
-            style={[styles.tabBtn, activeTab === "progress" && styles.tabBtnActive]}
-            onPress={() => setActiveTab("progress")}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabsScrollContent}
           >
-            <Ionicons
-              name="analytics-outline"
-              size={14}
-              color={activeTab === "progress" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
-            />
-            <Text numberOfLines={1} style={[styles.tabText, activeTab === "progress" && styles.tabTextActive]}>
-              {t("match.scoreProgress") || "Progress"}
-            </Text>
-          </TouchableOpacity>
-
-          {isTeamRosterSport(match?.sport_type) && (
             <TouchableOpacity
-              style={[styles.tabBtn, activeTab === "lineups" && styles.tabBtnActive]}
-              onPress={() => setActiveTab("lineups")}
+              style={[styles.tabBtn, activeTab === "progress" && styles.tabBtnActive]}
+              onPress={() => setActiveTab("progress")}
             >
               <Ionicons
-                name="people-outline"
+                name="analytics-outline"
                 size={14}
-                color={activeTab === "lineups" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+                color={activeTab === "progress" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
               />
-              <Text numberOfLines={1} style={[styles.tabText, activeTab === "lineups" && styles.tabTextActive]}>
-                {locale === "pt" ? "Plantéis" : "Lineups"}
+              <Text numberOfLines={1} style={[styles.tabText, activeTab === "progress" && styles.tabTextActive]}>
+                {t("match.scoreProgress") || "Progress"}
               </Text>
             </TouchableOpacity>
-          )}
 
-          <TouchableOpacity
-            style={[styles.tabBtn, activeTab === "rules" && styles.tabBtnActive]}
-            onPress={() => setActiveTab("rules")}
-          >
-            <Ionicons
-              name="options-outline"
-              size={14}
-              color={activeTab === "rules" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
-            />
-            <Text numberOfLines={1} style={[styles.tabText, activeTab === "rules" && styles.tabTextActive]}>
-              {t("match.matchRules") || "Rules"}
-            </Text>
-          </TouchableOpacity>
+            {match?.sport_type === "Ultimate Frisbee" &&
+              (canStart || Boolean(match?.scores?.spirit?.home || match?.scores?.spirit?.away)) && (
+                <TouchableOpacity
+                  style={[styles.tabBtn, activeTab === "spirit" && styles.tabBtnActive]}
+                  onPress={() => setActiveTab("spirit")}
+                >
+                  <MaterialCommunityIcons
+                    name="handshake-outline"
+                    size={15}
+                    color={activeTab === "spirit" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+                  />
+                  <Text numberOfLines={1} style={[styles.tabText, activeTab === "spirit" && styles.tabTextActive]}>
+                    Spirit
+                  </Text>
+                </TouchableOpacity>
+              )}
 
-          <TouchableOpacity
-            style={[styles.tabBtn, activeTab === "official" && styles.tabBtnActive]}
-            onPress={() => setActiveTab("official")}
-          >
-            <Ionicons
-              name="shield-checkmark-outline"
-              size={14}
-              color={activeTab === "official" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
-            />
-            <Text numberOfLines={1} style={[styles.tabText, activeTab === "official" && styles.tabTextActive]}>
-              {t("match.matchOfficial") || "Official"}
-            </Text>
-          </TouchableOpacity>
-
-          {match?.sport_type === "Ultimate Frisbee" &&
-            (canStart || Boolean(match?.scores?.spirit?.home || match?.scores?.spirit?.away)) && (
+            {isTeamRosterSport(match?.sport_type) && (
               <TouchableOpacity
-                style={[styles.tabBtn, activeTab === "spirit" && styles.tabBtnActive]}
-                onPress={() => setActiveTab("spirit")}
+                style={[styles.tabBtn, activeTab === "lineups" && styles.tabBtnActive]}
+                onPress={() => setActiveTab("lineups")}
               >
                 <Ionicons
-                  name="heart-outline"
+                  name="people-outline"
                   size={14}
-                  color={activeTab === "spirit" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+                  color={activeTab === "lineups" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
                 />
-                <Text numberOfLines={1} style={[styles.tabText, activeTab === "spirit" && styles.tabTextActive]}>
-                  Spirit
+                <Text numberOfLines={1} style={[styles.tabText, activeTab === "lineups" && styles.tabTextActive]}>
+                  {locale === "pt" ? "Plantéis" : "Lineups"}
                 </Text>
               </TouchableOpacity>
             )}
+
+            <TouchableOpacity
+              style={[styles.tabBtn, activeTab === "rules" && styles.tabBtnActive]}
+              onPress={() => setActiveTab("rules")}
+            >
+              <Ionicons
+                name="options-outline"
+                size={14}
+                color={activeTab === "rules" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+              />
+              <Text numberOfLines={1} style={[styles.tabText, activeTab === "rules" && styles.tabTextActive]}>
+                {t("match.matchRules") || "Rules"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabBtn, activeTab === "official" && styles.tabBtnActive]}
+              onPress={() => setActiveTab("official")}
+            >
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={14}
+                color={activeTab === "official" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+              />
+              <Text numberOfLines={1} style={[styles.tabText, activeTab === "official" && styles.tabTextActive]}>
+                {t("match.matchOfficial") || "Official"}
+              </Text>
+            </TouchableOpacity>
+          </ScrollView>
         </View>
 
         {/* TAB 1: SCORE PROGRESS & EVENTS */}
@@ -1294,6 +1310,9 @@ export default function MatchDetailScreen() {
           sportType={match.sport_type}
           initialRules={match.settings}
           initialCourt={match.court}
+          initialCity={match.location_city}
+          initialCountry={match.location_country}
+          canEditLocation={!match.tournament_id}
         />
       )}
 
@@ -2046,7 +2065,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   tabsRow: {
-    flexDirection: "row",
     backgroundColor: ScoreBoardTheme.surfaceContainerLow,
     borderRadius: 10,
     padding: 3,
@@ -2054,21 +2072,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
   },
+  tabsScrollContent: {
+    flexGrow: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   tabBtn: {
-    flex: 1,
+    flexGrow: 1,
     flexDirection: "row",
     paddingVertical: 8,
-    paddingHorizontal: 6,
+    paddingHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
-    gap: 5,
+    gap: 6,
     borderRadius: 7,
   },
   tabBtnActive: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHighest,
   },
   tabText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "500",
     color: ScoreBoardTheme.onSurfaceVariant,
   },

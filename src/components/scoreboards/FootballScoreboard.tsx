@@ -103,8 +103,22 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
   const [substitutionsUsed, setSubstitutionsUsed] = useState<{ home: number; away: number }>(
     matchData.scores?.football?.substitutions_used || { home: 0, away: 0 }
   );
+  const isUltimate = matchData?.sport_type === "Ultimate Frisbee";
+  const ultimateTarget =
+    rules?.points_per_set ?? matchData?.settings?.points_per_set ?? 15;
+  const ultimateHalftime = Math.ceil(ultimateTarget / 2);
+
   const [enteredSubs, setEnteredSubs] = useState<{ home: string[]; away: string[] }>(
     matchData.scores?.football?.entered_subs || { home: [], away: [] }
+  );
+  const [timeouts, setTimeouts] = useState<{ home: number; away: number }>(
+    matchData.scores?.football?.timeouts || { home: 2, away: 2 }
+  );
+  const [pullingTeam, setPullingTeam] = useState<"home" | "away">(
+    matchData.scores?.football?.pulling_team === "away" ? "away" : "home"
+  );
+  const [turnovers, setTurnovers] = useState<{ home: number; away: number }>(
+    matchData.scores?.football?.turnovers || { home: 0, away: 0 }
   );
 
   const timerRef = useRef<any>(null);
@@ -136,6 +150,11 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
       if (fb.red_cards) setRedCards(fb.red_cards);
       if (fb.corners) setCorners(fb.corners);
       if (fb.fouls) setFouls(fb.fouls);
+      if (fb.timeouts) setTimeouts(fb.timeouts);
+      if (fb.pulling_team === "home" || fb.pulling_team === "away") {
+        setPullingTeam(fb.pulling_team);
+      }
+      if (fb.turnovers) setTurnovers(fb.turnovers);
     }
   }, [matchData.scores]);
 
@@ -234,15 +253,25 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     const minute = Math.floor(elapsedSeconds / 60) + 1;
     const idempotencyKey = createIdempotencyKey();
 
+    const nextPullingTeam = isUltimate ? side : pullingTeam;
+    if (isUltimate) {
+      setPullingTeam(nextPullingTeam);
+    }
+
     try {
       await persistFootballState(
-        { goals: [updatedGoals.home, updatedGoals.away] },
+        {
+          goals: [updatedGoals.home, updatedGoals.away],
+          ...(isUltimate ? { pulling_team: nextPullingTeam } : {}),
+        },
         {
           type: "goal",
           side,
           period,
           minute,
-          description: `Golo de ${side === "home" ? teamA : teamB}!`,
+          description: isUltimate
+            ? `Score by ${side === "home" ? teamA : teamB}`
+            : `Golo de ${side === "home" ? teamA : teamB}!`,
         },
         idempotencyKey
       );
@@ -250,7 +279,9 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         setPendingAttribution({
           idempotencyKey,
           side,
-          label: `GOAL (${side === "home" ? teamA : teamB})`,
+          label: isUltimate
+            ? `Score (${side === "home" ? teamA : teamB})`
+            : `GOAL (${side === "home" ? teamA : teamB})`,
         });
       }
     } catch (e: any) {
@@ -444,6 +475,40 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     t("match.singleMatch") ||
     "Single Match";
 
+  const handleTurnover = async (side: "home" | "away") => {
+    if (!canEdit || !isUltimate) return;
+    triggerHaptic("light");
+    const updated = { ...turnovers, [side]: turnovers[side] + 1 };
+    setTurnovers(updated);
+    const minute = Math.floor(elapsedSeconds / 60) + 1;
+    await persistFootballState(
+      { turnovers: updated },
+      { type: "turnover", side, period, minute }
+    );
+  };
+
+  const handleUltimateTimeout = async (side: "home" | "away") => {
+    if (!canEdit || !isUltimate || timeouts[side] <= 0) return;
+    triggerHaptic("medium");
+    const updated = { ...timeouts, [side]: Math.max(0, timeouts[side] - 1) };
+    setTimeouts(updated);
+    const minute = Math.floor(elapsedSeconds / 60) + 1;
+    await persistFootballState(
+      { timeouts: updated },
+      { type: "timeout", side, period, minute }
+    );
+  };
+
+  const handleTogglePull = async (side: "home" | "away") => {
+    if (!canEdit || !isUltimate) return;
+    triggerHaptic("light");
+    setPullingTeam(side);
+    await persistFootballState(
+      { pulling_team: side },
+      { type: "pull_change", side, period }
+    );
+  };
+
   const renderSideActions = (side: "home" | "away") =>
     canEdit ? (
       <>
@@ -451,7 +516,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           testID={`btn-goal-${side}`}
           variant="primary"
           icon="add"
-          label={(locale === "pt" ? "Golo" : "Goal")}
+          label={isUltimate ? (locale === "pt" ? "Pt" : "Score") : (locale === "pt" ? "Golo" : "Goal")}
           onPress={() => handleGoal(side)}
           style={styles.railBtnCompact}
         />
@@ -463,67 +528,124 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           onPress={() => handleCorrectGoal(side)}
           style={styles.railBtnCompact}
         />
-        <ScoreboardActionButton
-          testID={`btn-yc-${side}`}
-          variant="warning"
-          label={(locale === "pt" ? "CA" : "YC")}
-          onPress={() => handleCard(side, "yellow")}
-          style={styles.railBtnCompact}
-        />
-        <ScoreboardActionButton
-          testID={`btn-rc-${side}`}
-          variant="danger"
-          label={(locale === "pt" ? "CV" : "RC")}
-          onPress={() => handleCard(side, "red")}
-          style={styles.railBtnCompact}
-        />
-        <ScoreboardActionButton
-          testID={`btn-corner-${side}`}
-          variant="secondary"
-          label={"+C"}
-          onPress={() => handleStat(side, "corner")}
-          style={styles.railBtnCompact}
-        />
-        <ScoreboardActionButton
-          testID={`btn-foul-${side}`}
-          variant="secondary"
-          label={"+F"}
-          onPress={() => handleStat(side, "foul")}
-          style={styles.railBtnCompact}
-        />
+        {isUltimate ? (
+          <>
+            <ScoreboardActionButton
+              testID={`btn-turnover-${side}`}
+              variant="secondary"
+              label={"+TO"}
+              onPress={() => handleTurnover(side)}
+              style={styles.railBtnCompact}
+            />
+            <ScoreboardActionButton
+              testID={`btn-timeout-${side}`}
+              variant="secondary"
+              label={`TO`}
+              onPress={() => handleUltimateTimeout(side)}
+              style={styles.railBtnCompact}
+            />
+          </>
+        ) : (
+          <>
+            <ScoreboardActionButton
+              testID={`btn-yc-${side}`}
+              variant="warning"
+              label={(locale === "pt" ? "CA" : "YC")}
+              onPress={() => handleCard(side, "yellow")}
+              style={styles.railBtnCompact}
+            />
+            <ScoreboardActionButton
+              testID={`btn-rc-${side}`}
+              variant="danger"
+              label={(locale === "pt" ? "CV" : "RC")}
+              onPress={() => handleCard(side, "red")}
+              style={styles.railBtnCompact}
+            />
+            <ScoreboardActionButton
+              testID={`btn-corner-${side}`}
+              variant="secondary"
+              label={"+C"}
+              onPress={() => handleStat(side, "corner")}
+              style={styles.railBtnCompact}
+            />
+            <ScoreboardActionButton
+              testID={`btn-foul-${side}`}
+              variant="secondary"
+              label={"+F"}
+              onPress={() => handleStat(side, "foul")}
+              style={styles.railBtnCompact}
+            />
+          </>
+        )}
       </>
     ) : undefined;
 
-  const renderTeamPills = (side: "home" | "away") => (
-    <>
-      {yellowCards[side] > 0 && (
-        <View style={[styles.badgePill, styles.yellowPill]}>
-          <Text style={styles.yellowText}>
-            YC: <Text style={styles.digitalBadgeNum}>{yellowCards[side]}</Text>
+  const renderTeamPills = (side: "home" | "away") =>
+    isUltimate ? (
+      <>
+        <TouchableOpacity
+          testID={`btn-pull-${side}`}
+          style={[
+            styles.badgePill,
+            pullingTeam === side && styles.pullActivePill,
+          ]}
+          onPress={() => handleTogglePull(side)}
+          disabled={!canEdit}
+          activeOpacity={0.75}
+        >
+          <Text
+            style={[
+              styles.badgeText,
+              pullingTeam === side && styles.pullActiveText,
+            ]}
+          >
+            {pullingTeam === side
+              ? (locale === "pt" ? "Pull" : "Pulling")
+              : (locale === "pt" ? "Recebe" : "Receiving")}
+          </Text>
+        </TouchableOpacity>
+        <View style={styles.badgePill}>
+          <Text style={styles.badgeText}>
+            TO: <Text style={styles.digitalBadgeNum}>{timeouts[side]}/2</Text>
           </Text>
         </View>
-      )}
-      {redCards[side] > 0 && (
-        <View style={[styles.badgePill, styles.redPill]}>
-          <Text style={styles.redText}>
-            RC: <Text style={styles.digitalBadgeNum}>{redCards[side]}</Text>
+        <View style={styles.badgePill}>
+          <Text style={styles.badgeText}>
+            {(locale === "pt" ? "Turnovers" : "TOV")}:{" "}
+            <Text style={styles.digitalBadgeNum}>{turnovers[side]}</Text>
           </Text>
         </View>
-      )}
-      <View style={styles.badgePill}>
-        <Text style={styles.badgeText}>
-          {(locale === "pt" ? "Cantos" : "Corners")}:{" "}
-          <Text style={styles.digitalBadgeNum}>{corners[side]}</Text>
-        </Text>
-      </View>
-      <View style={styles.badgePill}>
-        <Text style={styles.badgeText}>
-          {(locale === "pt" ? "Faltas" : "Fouls")}:{" "}
-          <Text style={styles.digitalBadgeNum}>{fouls[side]}</Text>
-        </Text>
-      </View>
-    </>
-  );
+      </>
+    ) : (
+      <>
+        {yellowCards[side] > 0 && (
+          <View style={[styles.badgePill, styles.yellowPill]}>
+            <Text style={styles.yellowText}>
+              YC: <Text style={styles.digitalBadgeNum}>{yellowCards[side]}</Text>
+            </Text>
+          </View>
+        )}
+        {redCards[side] > 0 && (
+          <View style={[styles.badgePill, styles.redPill]}>
+            <Text style={styles.redText}>
+              RC: <Text style={styles.digitalBadgeNum}>{redCards[side]}</Text>
+            </Text>
+          </View>
+        )}
+        <View style={styles.badgePill}>
+          <Text style={styles.badgeText}>
+            {(locale === "pt" ? "Cantos" : "Corners")}:{" "}
+            <Text style={styles.digitalBadgeNum}>{corners[side]}</Text>
+          </Text>
+        </View>
+        <View style={styles.badgePill}>
+          <Text style={styles.badgeText}>
+            {(locale === "pt" ? "Faltas" : "Fouls")}:{" "}
+            <Text style={styles.digitalBadgeNum}>{fouls[side]}</Text>
+          </Text>
+        </View>
+      </>
+    );
 
   return (
     <View style={{ flex: 1 }}>
@@ -561,6 +683,16 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
               color={ScoreBoardTheme.onSurfaceVariant}
             />
           </TouchableOpacity>
+
+          {isUltimate && (
+            <View style={styles.targetBadge}>
+              <Text style={styles.targetBadgeText}>
+                {locale === "pt"
+                  ? `Até ${ultimateTarget} · Int ${ultimateHalftime}`
+                  : `First to ${ultimateTarget} · HT ${ultimateHalftime}`}
+              </Text>
+            </View>
+          )}
 
           <TouchableOpacity
             style={[styles.clockBox, isClockRunning && styles.clockBoxRunning]}
@@ -810,5 +942,27 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "600",
     color: ScoreBoardTheme.onSurfaceVariant,
+  },
+  pullActivePill: {
+    backgroundColor: ScoreBoardTheme.onSurface,
+    borderColor: ScoreBoardTheme.onSurface,
+  },
+  pullActiveText: {
+    color: ScoreBoardTheme.surfaceContainerLowest,
+    fontWeight: "600",
+  },
+  targetBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: ScoreBoardTheme.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  targetBadgeText: {
+    fontSize: 10,
+    fontWeight: "500",
+    color: ScoreBoardTheme.onSurfaceVariant,
+    fontVariant: ["tabular-nums"],
   },
 });

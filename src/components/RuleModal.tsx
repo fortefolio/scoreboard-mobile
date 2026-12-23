@@ -20,10 +20,17 @@ import { Colors, ScoreBoardTheme, Spacing } from "@/constants/theme";
 interface RuleModalProps {
   visible: boolean;
   onClose: () => void;
-  onSave: (rules: Record<string, any>, court: string | null) => Promise<void>;
+  onSave: (
+    rules: Record<string, any>,
+    court: string | null,
+    location?: { city: string | null; country: string | null }
+  ) => Promise<void>;
   sportType: string;
   initialRules?: Record<string, any>;
   initialCourt?: string | null;
+  initialCity?: string | null;
+  initialCountry?: string | null;
+  canEditLocation?: boolean;
 }
 
 export function RuleModal({
@@ -33,11 +40,16 @@ export function RuleModal({
   sportType,
   initialRules = {},
   initialCourt,
+  initialCity,
+  initialCountry,
+  canEditLocation = true,
 }: RuleModalProps) {
   const { t, locale } = useLanguage();
+  const isPt = locale === "pt";
 
   const isBasketball = sportType === "Basketball";
   const isFootball = isGoalBasedSport(sportType);
+  const isUltimate = sportType === "Ultimate Frisbee";
   const isStrictFootball = sportType === "Football";
   const isVolleyball = sportType === "Volleyball";
   const isTennis = sportType === "Tennis";
@@ -47,6 +59,8 @@ export function RuleModal({
   const sportDefaults = getDefaultTournamentRules(sportType);
 
   const [court, setCourt] = useState<string>(initialCourt || "");
+  const [city, setCity] = useState<string>(initialCity || "");
+  const [country, setCountry] = useState<string>(initialCountry || "");
   const [sets, setSets] = useState<number>(
     initialRules?.max_sets || sportDefaults.max_sets || 3
   );
@@ -94,6 +108,7 @@ export function RuleModal({
           ...payload,
           half_minutes: halfMinutes,
           max_substitutions: isStrictFootball ? maxSubstitutions : null,
+          ...(isUltimate ? { points_per_set: points } : {}),
         };
       } else if (isPadel) {
         payload = {
@@ -111,7 +126,13 @@ export function RuleModal({
         };
       }
 
-      await onSave(payload, trimmedCourt);
+      const location = canEditLocation
+        ? {
+            city: city.trim() === "" ? null : city.trim(),
+            country: country.trim() === "" ? null : country.trim(),
+          }
+        : undefined;
+      await onSave(payload, trimmedCourt, location);
       onClose();
     } catch (e) {
       console.warn("Failed to save rules:", e);
@@ -153,6 +174,37 @@ export function RuleModal({
                   onChangeText={setCourt}
                 />
               </View>
+
+              {canEditLocation && (
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <View style={[styles.fieldGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>
+                      {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                      placeholderTextColor="#64748b"
+                      value={city}
+                      onChangeText={setCity}
+                      maxLength={80}
+                    />
+                  </View>
+                  <View style={[styles.fieldGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>
+                      {isPt ? "País (Opcional)" : "Country (Optional)"}
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                      placeholderTextColor="#64748b"
+                      value={country}
+                      onChangeText={setCountry}
+                      maxLength={80}
+                    />
+                  </View>
+                </View>
+              )}
 
               {/* Basketball Options */}
               {isBasketball && (
@@ -203,26 +255,65 @@ export function RuleModal({
                 </>
               )}
 
-              {/* Football Options */}
+              {/* Football / Futsal / Ultimate Options */}
               {isFootball && (
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>{t("match.halfDurationMinutes") || "Duração de cada Parte (minutos)"}</Text>
-                  <View style={styles.pillRow}>
-                    {[20, 25, 45].map((mins) => (
-                      <TouchableOpacity
-                        key={mins}
-                        style={[styles.pill, halfMinutes === mins && styles.pillActive]}
-                        onPress={() => setHalfMinutes(mins)}
-                      >
-                        <Text
-                          style={[styles.pillText, halfMinutes === mins && styles.pillTextActive]}
+                <>
+                  {isUltimate && (
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.label}>
+                        {isPt
+                          ? "Meta de Pontos (Intervalo automático a metade)"
+                          : "Point Target (Halftime at half)"}
+                      </Text>
+                      <TextInput
+                        style={[styles.input, { marginBottom: 8 }]}
+                        keyboardType="number-pad"
+                        value={String(points)}
+                        onChangeText={(val) =>
+                          setPoints(Math.max(1, Math.min(99, parseInt(val, 10) || 15)))
+                        }
+                        maxLength={2}
+                      />
+                      <View style={styles.pillRow}>
+                        {[11, 13, 15, 22].map((target) => (
+                          <TouchableOpacity
+                            key={target}
+                            style={[styles.pill, points === target && styles.pillActive]}
+                            onPress={() => setPoints(target)}
+                          >
+                            <Text
+                              style={[
+                                styles.pillText,
+                                points === target && styles.pillTextActive,
+                              ]}
+                            >
+                              {target}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.label}>{t("match.halfDurationMinutes") || "Duração de cada Parte (minutos)"}</Text>
+                    <View style={styles.pillRow}>
+                      {[20, 25, 45].map((mins) => (
+                        <TouchableOpacity
+                          key={mins}
+                          style={[styles.pill, halfMinutes === mins && styles.pillActive]}
+                          onPress={() => setHalfMinutes(mins)}
                         >
-                          {mins} min
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
+                          <Text
+                            style={[styles.pillText, halfMinutes === mins && styles.pillTextActive]}
+                          >
+                            {mins} min
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
                   </View>
-                </View>
+                </>
               )}
 
               {isStrictFootball && (

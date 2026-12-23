@@ -46,6 +46,7 @@ export function ProUpgradeModal({
   const [showVoucher, setShowVoucher] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [redeeming, setRedeeming] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const iapAvailable = isIapConfigured();
   const purchasing = purchasingCycle !== null;
@@ -90,10 +91,8 @@ export function ProUpgradeModal({
     setPurchasingCycle(null);
     if (res.active) {
       onUpgraded?.();
-      onClose();
-      Alert.alert(
-        "ScoreBoard PRO",
-        isPt ? "Subscrição PRO ativada!" : "PRO subscription activated!"
+      setSuccessMessage(
+        isPt ? "A sua subscrição PRO está ativa." : "Your PRO subscription is now active."
       );
     } else if (!res.cancelled && res.error) {
       Alert.alert(isPt ? "Erro na Compra" : "Purchase Failed", res.error);
@@ -106,10 +105,8 @@ export function ProUpgradeModal({
     setPurchasingCycle(null);
     if (res.active) {
       onUpgraded?.();
-      onClose();
-      Alert.alert(
-        "ScoreBoard PRO",
-        isPt ? "Compras restauradas!" : "Purchases restored!"
+      setSuccessMessage(
+        isPt ? "As suas compras foram restauradas." : "Your purchases have been restored."
       );
     } else {
       Alert.alert(
@@ -130,10 +127,9 @@ export function ProUpgradeModal({
     if (res.success) {
       setVoucherCode("");
       onUpgraded?.();
-      onClose();
-      Alert.alert(
-        "ScoreBoard PRO",
-        res.message || (isPt ? "Código resgatado!" : "Voucher redeemed!")
+      setSuccessMessage(
+        res.message ||
+          (isPt ? "Código resgatado com sucesso." : "Voucher redeemed. Your PRO plan is now active.")
       );
     } else {
       Alert.alert(
@@ -193,14 +189,36 @@ export function ProUpgradeModal({
     },
   ];
 
+  const handleClose = () => {
+    setSuccessMessage(null);
+    onClose();
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose}>
+      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={handleClose}>
         <View style={styles.card} onStartShouldSetResponder={() => true}>
-          <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={8}>
+          <TouchableOpacity style={styles.closeBtn} onPress={handleClose} hitSlop={8}>
             <Ionicons name="close" size={18} color={ScoreBoardTheme.textMuted} />
           </TouchableOpacity>
 
+          {successMessage ? (
+            <View style={styles.successWrap}>
+              <View style={styles.successIconWrap}>
+                <Ionicons name="checkmark" size={22} color={ScoreBoardTheme.surfaceContainerLowest} />
+              </View>
+              <Text style={styles.successTitle}>ScoreBoard PRO</Text>
+              <Text style={styles.successBody}>{successMessage}</Text>
+              <TouchableOpacity
+                testID="pro-success-done-btn"
+                style={styles.successBtn}
+                onPress={handleClose}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.successBtnText}>{isPt ? "Concluir" : "Done"}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
           <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
             <Text style={styles.title}>
               {isPt ? "Compara os Planos ScoreBoard" : "Compare ScoreBoard Plans"}
@@ -384,6 +402,7 @@ export function ProUpgradeModal({
               </View>
             )}
           </ScrollView>
+          )}
         </View>
       </TouchableOpacity>
     </Modal>
@@ -638,6 +657,47 @@ const styles = StyleSheet.create({
   },
   voucherBtnText: {
     fontSize: 12,
+    fontWeight: "600",
+    color: ScoreBoardTheme.surfaceContainerLowest,
+  },
+  successWrap: {
+    alignItems: "center",
+    paddingVertical: 20,
+    paddingHorizontal: 12,
+    gap: 10,
+  },
+  successIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: ScoreBoardTheme.onSurface,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  successTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+  },
+  successBody: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: ScoreBoardTheme.onSurfaceVariant,
+    textAlign: "center",
+    maxWidth: 280,
+  },
+  successBtn: {
+    marginTop: 10,
+    backgroundColor: ScoreBoardTheme.onSurface,
+    borderRadius: 12,
+    paddingHorizontal: 28,
+    paddingVertical: 11,
+    minWidth: 140,
+    alignItems: "center",
+  },
+  successBtnText: {
+    fontSize: 13,
     fontWeight: "600",
     color: ScoreBoardTheme.surfaceContainerLowest,
   },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Modal,
   View,
@@ -58,6 +58,11 @@ export function CreateMatchModal({
   const [submitting, setSubmitting] = useState(false);
   const [feedbackModalVisible, setFeedbackModalVisible] = useState(false);
   const [createdMatchId, setCreatedMatchId] = useState<string | null>(null);
+  const scrollRef = useRef<any>(null);
+
+  const scrollToBottom = () => {
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
+  };
 
   const resetForm = () => {
     setTeam1("");
@@ -164,7 +169,7 @@ export function CreateMatchModal({
         onRequestClose={handleClose}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
           style={styles.overlay}
         >
           <View style={styles.modalContainer}>
@@ -198,10 +203,12 @@ export function CreateMatchModal({
             </TouchableOpacity>
 
             <ScrollView
+              ref={scrollRef}
               style={styles.body}
               contentContainerStyle={styles.bodyContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
+              automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
             >
               {/* Team 1 & Team 2 */}
               <View style={styles.teamsRow}>
@@ -335,6 +342,7 @@ export function CreateMatchModal({
                   placeholderTextColor="#64748b"
                   value={locationCity}
                   onChangeText={setLocationCity}
+                  onFocus={scrollToBottom}
                   editable={!submitting}
                   maxLength={80}
                 />
@@ -349,6 +357,7 @@ export function CreateMatchModal({
                   placeholderTextColor="#64748b"
                   value={locationCountry}
                   onChangeText={setLocationCountry}
+                  onFocus={scrollToBottom}
                   editable={!submitting}
                   maxLength={80}
                 />
@@ -424,9 +433,13 @@ export function CreateMatchModal({
         inline
         visible={feedbackModalVisible}
         type="success"
-        title={isPt ? "Sucesso" : "Success"}
-        message={isPt ? "Jogo criado com sucesso!" : "Match created successfully!"}
-        confirmText="OK"
+        title={isPt ? "Jogo criado" : "Match created"}
+        message={
+          isPt
+            ? "O seu jogo está agendado e pronto a pontuar."
+            : "Your match is scheduled and ready to score."
+        }
+        confirmText={isPt ? "Concluir" : "Done"}
         testID="success-modal-confirm-btn"
         onConfirm={() => {
           setFeedbackModalVisible(false);
@@ -495,12 +508,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   body: {
-    maxHeight: 520,
+    flexShrink: 1,
   },
   bodyContent: {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 12,
+    paddingBottom: 24,
   },
   teamsRow: {
     flexDirection: "row",
@@ -511,11 +524,9 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
     color: ScoreBoardTheme.onSurfaceVariant,
     marginBottom: 8,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   input: {
     backgroundColor: ScoreBoardTheme.surfaceContainerLowest,

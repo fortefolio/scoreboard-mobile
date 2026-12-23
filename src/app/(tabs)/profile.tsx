@@ -537,7 +537,7 @@ export default function ProfileScreen() {
       <TopBar />
 
       {/* Sticky Settings Header & Tabs Bar */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, width: "100%", maxWidth: 680, alignSelf: "center" }}>
         <View style={styles.settingsHeader}>
           <Text style={styles.settingsTitle}>{t("settings.title")}</Text>
           <Text style={styles.settingsSubtitle}>
@@ -1279,7 +1279,6 @@ export default function ProfileScreen() {
                   {t("footer.terms")}
                 </Text>
               </TouchableOpacity>
-              <Text style={styles.footerTagline}>{t("footer.tagline")}</Text>
               <Text style={styles.footerCopyright}>
                 © {new Date().getFullYear()} ScoreBoard. {t("footer.allRightsReserved")} · v
                 {appConfig.expo.version}
@@ -1488,6 +1487,9 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: 90,
+    width: "100%",
+    maxWidth: 680,
+    alignSelf: "center",
   },
   loadingContainer: {
     padding: 40,
@@ -1597,11 +1599,9 @@ const styles = StyleSheet.create({
     borderRadius: 3.5,
   },
   userRole: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "rgba(220, 225, 251, 0.65)",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontSize: 12,
+    fontWeight: "500",
+    color: "rgba(220, 225, 251, 0.7)",
   },
   loginCardBtn: {
     backgroundColor: ScoreBoardTheme.onSurface,
@@ -1611,19 +1611,16 @@ const styles = StyleSheet.create({
   },
   loginCardBtnText: {
     color: ScoreBoardTheme.surfaceContainerLowest,
-    fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
+    fontSize: 13,
+    fontWeight: "600",
   },
   sectionHeader: {
-    fontSize: 11,
-    fontWeight: "800",
-    color: "rgba(220, 225, 251, 0.5)",
-    textTransform: "uppercase",
-    letterSpacing: 1,
+    fontSize: 13,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurfaceVariant,
     marginBottom: 8,
     marginLeft: 4,
-    marginTop: 12,
+    marginTop: 16,
   },
   sectionCard: {
     backgroundColor: ScoreBoardTheme.surfaceContainerLow,
@@ -1637,11 +1634,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   fieldLabel: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "rgba(220, 225, 251, 0.6)",
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
+    fontSize: 12,
+    fontWeight: "500",
+    color: ScoreBoardTheme.onSurfaceVariant,
     marginBottom: 6,
   },
   fieldHint: {
@@ -1672,15 +1667,13 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: ScoreBoardTheme.surfaceContainerLowest,
-    fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontSize: 13,
+    fontWeight: "600",
   },
   savePrefsButton: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHighest,
     borderWidth: 1,
-    borderColor: ScoreBoardTheme.onSurfaceVariant,
+    borderColor: ScoreBoardTheme.borderSubtle,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: "center",
@@ -1688,10 +1681,8 @@ const styles = StyleSheet.create({
   },
   savePrefsButtonText: {
     color: ScoreBoardTheme.onSurface,
-    fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontSize: 13,
+    fontWeight: "600",
   },
   buttonDisabled: {
     opacity: 0.5,
@@ -1785,10 +1776,8 @@ const styles = StyleSheet.create({
   },
   dangerButtonText: {
     color: "#ffffff",
-    fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontSize: 13,
+    fontWeight: "600",
   },
   signOutBtn: {
     flexDirection: "row",
@@ -1824,13 +1813,11 @@ const styles = StyleSheet.create({
     borderColor: ScoreBoardTheme.borderGhost,
   },
   pickerModalTitle: {
-    fontSize: 14,
-    fontWeight: "800",
+    fontSize: 15,
+    fontWeight: "600",
     color: ScoreBoardTheme.onSurface,
     marginBottom: 12,
     marginLeft: 4,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   pickerItem: {
     flexDirection: "row",
@@ -1917,10 +1904,8 @@ const styles = StyleSheet.create({
   },
   deleteExecuteButtonText: {
     color: "#ffffff",
-    fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontSize: 13,
+    fontWeight: "600",
   },
   footerSection: {
     marginTop: 28,
@@ -1971,11 +1956,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   notifSubHeader: {
-    fontSize: 11,
-    fontWeight: "700",
+    fontSize: 12,
+    fontWeight: "600",
     color: ScoreBoardTheme.textMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.7,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 4,
@@ -1994,11 +1977,9 @@ const styles = StyleSheet.create({
     borderBottomColor: ScoreBoardTheme.borderSubtle,
   },
   sportCardHeaderTitle: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "600",
     color: ScoreBoardTheme.onSurface,
-    textTransform: "uppercase",
-    letterSpacing: 0.7,
   },
   granularityRow: {
     flexDirection: "row",

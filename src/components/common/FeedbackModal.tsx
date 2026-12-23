@@ -29,23 +29,27 @@ export function FeedbackModal({
   const isError = type === "error";
 
   const iconName = isSuccess
-    ? "checkmark-circle"
+    ? "checkmark"
     : isError
-    ? "alert-circle"
-    : "information-circle";
+    ? "alert-circle-outline"
+    : "information-outline";
 
-  const iconColor = isSuccess ? "#22c55e" : isError ? "#ef4444" : ScoreBoardTheme.onSurface;
-  const iconBg = isSuccess
-    ? "rgba(34, 197, 94, 0.15)"
+  const iconColor = isSuccess
+    ? ScoreBoardTheme.surfaceContainerLowest
     : isError
-    ? "rgba(239, 68, 68, 0.15)"
-    : ScoreBoardTheme.surfaceContainerHighest;
+    ? "#f87171"
+    : ScoreBoardTheme.onSurface;
+  const iconBg = isSuccess
+    ? ScoreBoardTheme.onSurface
+    : isError
+    ? "rgba(239, 68, 68, 0.14)"
+    : ScoreBoardTheme.surfaceContainerHigh;
 
   const content = (
     <View style={styles.overlay}>
       <View style={styles.dialogCard}>
         <View style={[styles.iconWrapper, { backgroundColor: iconBg }]}>
-          <Ionicons name={iconName} size={36} color={iconColor} />
+          <Ionicons name={iconName} size={22} color={iconColor} />
         </View>
 
         <Text style={styles.title}>{title}</Text>
@@ -98,52 +102,49 @@ const styles = StyleSheet.create({
   },
   dialogCard: {
     width: "100%",
-    maxWidth: 360,
+    maxWidth: 320,
     backgroundColor: ScoreBoardTheme.surfaceContainer,
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
-    padding: 24,
+    paddingVertical: 22,
+    paddingHorizontal: 20,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 10,
   },
   iconWrapper: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 14,
   },
   title: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 17,
+    fontWeight: "600",
     color: ScoreBoardTheme.onSurface,
-    marginBottom: 8,
+    marginBottom: 6,
     textAlign: "center",
   },
   message: {
-    fontSize: 14,
+    fontSize: 13,
     color: ScoreBoardTheme.onSurfaceVariant,
     textAlign: "center",
-    lineHeight: 20,
-    marginBottom: 24,
+    lineHeight: 19,
+    marginBottom: 20,
   },
   confirmBtn: {
-    width: "100%",
-    height: 48,
+    minWidth: 132,
+    height: 40,
+    paddingHorizontal: 24,
     backgroundColor: ScoreBoardTheme.onSurface,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },
   confirmBtnText: {
-    fontSize: 15,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "600",
     color: ScoreBoardTheme.surfaceContainerLowest,
   },
 });

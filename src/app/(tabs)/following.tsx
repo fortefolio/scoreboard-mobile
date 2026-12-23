@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TopBar } from "@/components/TopBar";
@@ -30,7 +31,7 @@ const ITEMS_PER_PAGE = 10;
 export default function FollowingFeedScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { followedMatchIds, followedTournamentIds } = useFollow();
+  const { followedMatchIds, followedTournamentIds, refetchFollows } = useFollow();
   const flatListRef = useRef<FlatList>(null);
 
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
@@ -82,9 +83,16 @@ export default function FollowingFeedScreen() {
     fetchFollowedData();
   }, [fetchFollowedData]);
 
-  const onRefresh = () => {
+  useFocusEffect(
+    useCallback(() => {
+      void refetchFollows();
+    }, [refetchFollows])
+  );
+
+  const onRefresh = async () => {
     setRefreshing(true);
-    fetchFollowedData();
+    await refetchFollows();
+    await fetchFollowedData();
   };
 
   const clearFilters = () => {

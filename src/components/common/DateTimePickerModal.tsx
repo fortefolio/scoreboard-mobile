@@ -98,6 +98,10 @@ export function DateTimePickerModal({
     if (selectedDay > maxDay) setSelectedDay(maxDay);
   };
 
+  const today = useMemo(() => new Date(), []);
+  const isTodayMonth =
+    calYear === today.getFullYear() && calMonth === today.getMonth();
+
   const handleConfirm = () => {
     const formatted = `${calYear}-${pad2(calMonth + 1)}-${pad2(selectedDay)} ${pad2(hour)}:${pad2(minute)}`;
     onConfirm(formatted);
@@ -132,17 +136,33 @@ export function DateTimePickerModal({
           <View style={styles.grid}>
             {cells.map((dayNum, idx) => {
               const isSelected = dayNum === selectedDay;
+              const isToday = isTodayMonth && dayNum === today.getDate();
               return (
                 <TouchableOpacity
                   key={idx}
                   disabled={!dayNum}
-                  style={[styles.dayCell, isSelected && styles.dayCellSelected]}
+                  style={styles.dayCell}
                   onPress={() => dayNum && setSelectedDay(dayNum)}
+                  activeOpacity={0.75}
                 >
                   {dayNum ? (
-                    <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>
-                      {dayNum}
-                    </Text>
+                    <View
+                      style={[
+                        styles.dayPill,
+                        isToday && !isSelected && styles.dayPillToday,
+                        isSelected && styles.dayPillSelected,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.dayText,
+                          isToday && !isSelected && styles.dayTextToday,
+                          isSelected && styles.dayTextSelected,
+                        ]}
+                      >
+                        {dayNum}
+                      </Text>
+                    </View>
                   ) : null}
                 </TouchableOpacity>
               );
@@ -157,15 +177,17 @@ export function DateTimePickerModal({
                 <TouchableOpacity
                   style={styles.stepBtn}
                   onPress={() => setHour((h) => (h + 23) % 24)}
+                  hitSlop={4}
                 >
-                  <Ionicons name="chevron-down" size={15} color={ScoreBoardTheme.onSurface} />
+                  <Ionicons name="chevron-down" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
                 </TouchableOpacity>
                 <Text style={styles.timeValue}>{pad2(hour)}</Text>
                 <TouchableOpacity
                   style={styles.stepBtn}
                   onPress={() => setHour((h) => (h + 1) % 24)}
+                  hitSlop={4}
                 >
-                  <Ionicons name="chevron-up" size={15} color={ScoreBoardTheme.onSurface} />
+                  <Ionicons name="chevron-up" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
                 </TouchableOpacity>
               </View>
               <Text style={styles.colon}>:</Text>
@@ -173,15 +195,17 @@ export function DateTimePickerModal({
                 <TouchableOpacity
                   style={styles.stepBtn}
                   onPress={() => setMinute((m) => (m + 55) % 60)}
+                  hitSlop={4}
                 >
-                  <Ionicons name="chevron-down" size={15} color={ScoreBoardTheme.onSurface} />
+                  <Ionicons name="chevron-down" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
                 </TouchableOpacity>
                 <Text style={styles.timeValue}>{pad2(minute)}</Text>
                 <TouchableOpacity
                   style={styles.stepBtn}
                   onPress={() => setMinute((m) => (m + 5) % 60)}
+                  hitSlop={4}
                 >
-                  <Ionicons name="chevron-up" size={15} color={ScoreBoardTheme.onSurface} />
+                  <Ionicons name="chevron-up" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -241,14 +265,19 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   navBtn: {
-    padding: 6,
+    width: 32,
+    height: 32,
     borderRadius: 8,
-    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ScoreBoardTheme.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
   },
   monthTitle: {
     color: ScoreBoardTheme.onSurface,
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     textTransform: "capitalize",
   },
   weekRow: {
@@ -259,8 +288,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: ScoreBoardTheme.textMuted,
     fontSize: 11,
-    fontWeight: "600",
-    textTransform: "uppercase",
+    fontWeight: "500",
   },
   grid: {
     flexDirection: "row",
@@ -268,22 +296,38 @@ const styles = StyleSheet.create({
   },
   dayCell: {
     width: "14.2857%",
-    aspectRatio: 1,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
   },
-  dayCellSelected: {
-    backgroundColor: ScoreBoardTheme.primary,
+  dayPill: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dayPillToday: {
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    backgroundColor: ScoreBoardTheme.surfaceContainerLow,
+  },
+  dayPillSelected: {
+    backgroundColor: ScoreBoardTheme.onSurface,
   },
   dayText: {
     color: ScoreBoardTheme.onSurface,
     fontSize: 13,
     fontWeight: "500",
+    fontVariant: ["tabular-nums"],
+  },
+  dayTextToday: {
+    color: ScoreBoardTheme.onSurface,
+    fontWeight: "600",
   },
   dayTextSelected: {
     color: ScoreBoardTheme.surfaceContainerLowest,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   timeRow: {
     flexDirection: "row",
@@ -296,22 +340,22 @@ const styles = StyleSheet.create({
   timeLabel: {
     color: ScoreBoardTheme.onSurfaceVariant,
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   timeControls: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
   stepper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    backgroundColor: ScoreBoardTheme.surfaceContainerLow,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
     paddingHorizontal: 6,
-    paddingVertical: 4,
+    paddingVertical: 5,
     gap: 6,
   },
   stepBtn: {
@@ -319,15 +363,16 @@ const styles = StyleSheet.create({
   },
   timeValue: {
     color: ScoreBoardTheme.onSurface,
-    fontSize: 15,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     minWidth: 22,
     textAlign: "center",
+    fontVariant: ["tabular-nums"],
   },
   colon: {
-    color: ScoreBoardTheme.onSurface,
-    fontSize: 16,
-    fontWeight: "700",
+    color: ScoreBoardTheme.textMuted,
+    fontSize: 14,
+    fontWeight: "500",
   },
   footer: {
     flexDirection: "row",
@@ -359,7 +404,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   confirmBtn: {
-    backgroundColor: ScoreBoardTheme.primary,
+    backgroundColor: ScoreBoardTheme.onSurface,
     borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -367,6 +412,6 @@ const styles = StyleSheet.create({
   confirmBtnText: {
     color: ScoreBoardTheme.surfaceContainerLowest,
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
   },
 });

@@ -194,6 +194,7 @@ export default function RefereeScoreboardScreen() {
         return <VolleyballScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
       case "Football":
       case "Futsal":
+      case "Ultimate Frisbee":
         return <FootballScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
       case "Basketball":
         return <BasketballScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
