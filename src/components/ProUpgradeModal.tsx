@@ -143,7 +143,7 @@ export function ProUpgradeModal({
     }
   };
 
-  const comparisonRows = [
+  const comparisonRows: Array<{ label: string; description?: string; free: boolean; pro: boolean }> = [
     {
       label: isPt ? "Jogos & marcadores ao vivo" : "Live matches & scoreboards",
       free: true,
@@ -161,18 +161,33 @@ export function ProUpgradeModal({
     },
     {
       label: isPt ? "Nomeação de árbitros oficiais" : "Official referee assignments",
+      description: isPt
+        ? "Convida e delega o marcador a árbitros"
+        : "Invite and delegate live scoring to officials",
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Overlay OBS/vMix & exportação" : "Broadcast overlays & PDF/CSV",
+      label: isPt ? "Overlay OBS/vMix & exportação" : "Broadcast overlays & exports",
+      description: isPt
+        ? "Overlay limpo + PDF/CSV de classificações"
+        : "Clean OBS/vMix overlay + PDF/CSV standings",
       free: false,
       pro: true,
     },
     {
-      label: isPt
-        ? "Estatísticas PRO & marcador/assistência"
-        : "PRO Stats & goal/assist attribution",
+      label: isPt ? "Plantéis & equipas guardadas" : "Team lineups & saved rosters",
+      description: isPt
+        ? "Cria plantéis, dorsais e equipas reutilizáveis"
+        : "Create match lineups, squad numbers & reusable rosters",
+      free: false,
+      pro: true,
+    },
+    {
+      label: isPt ? "Estatísticas detalhadas de jogo" : "Detailed match stats",
+      description: isPt
+        ? "Ataques, blocos, ases, winners, duplas faltas, erros, marcadores e assistências"
+        : "Tag spikes, blocks, aces, winners, double faults, errors, scorers & assists",
       free: false,
       pro: true,
     },
@@ -207,7 +222,12 @@ export function ProUpgradeModal({
               </View>
               {comparisonRows.map((row) => (
                 <View key={row.label} style={styles.comparisonRow}>
-                  <Text style={styles.comparisonLabel}>{row.label}</Text>
+                  <View style={styles.comparisonLabelWrap}>
+                    <Text style={styles.comparisonLabel}>{row.label}</Text>
+                    {row.description ? (
+                      <Text style={styles.comparisonDescription}>{row.description}</Text>
+                    ) : null}
+                  </View>
                   <View style={styles.comparisonCell}>
                     <Ionicons
                       name={row.free ? "checkmark" : "remove"}
@@ -450,11 +470,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.04)",
   },
-  comparisonLabel: {
+  comparisonLabelWrap: {
     flex: 1,
+    paddingRight: 8,
+  },
+  comparisonLabel: {
     fontSize: 11.5,
     color: ScoreBoardTheme.onSurfaceVariant,
-    paddingRight: 8,
+  },
+  comparisonDescription: {
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: ScoreBoardTheme.textMuted,
+    marginTop: 2,
   },
   comparisonCell: {
     width: 44,

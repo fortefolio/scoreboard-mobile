@@ -185,7 +185,7 @@ export default function RefereeScoreboardScreen() {
     switch (match.sport_type) {
       case "Tennis":
       case "Padel":
-        return <TennisScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
+        return <TennisScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
       case "Volleyball":
       case "Beach Volleyball":
       case "Pickleball":
@@ -198,7 +198,7 @@ export default function RefereeScoreboardScreen() {
       case "Basketball":
         return <BasketballScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
       default:
-        return <TennisScoreboard matchData={match} rules={rules} canEdit={canEdit} />;
+        return <TennisScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
     }
   };
 

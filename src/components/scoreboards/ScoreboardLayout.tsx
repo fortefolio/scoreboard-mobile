@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   teamName: {
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: "600",
     color: ScoreBoardTheme.onSurface,
     textAlign: "center",
@@ -440,8 +440,8 @@ const styles = StyleSheet.create({
   },
   scoreDigital: {
     fontFamily: "Digital7Mono",
-    fontSize: 64,
-    lineHeight: 68,
+    fontSize: 84,
+    lineHeight: 88,
     color: ScoreBoardTheme.onSurface,
     fontVariant: ["tabular-nums"],
   },
@@ -521,15 +521,15 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   teamNameTablet: {
-    fontSize: 22,
+    fontSize: 26,
     marginBottom: 6,
   },
   scoreWrapTablet: {
     marginVertical: 10,
   },
   scoreDigitalTablet: {
-    fontSize: 120,
-    lineHeight: 126,
+    fontSize: 144,
+    lineHeight: 150,
   },
   pillsRowTablet: {
     gap: 8,

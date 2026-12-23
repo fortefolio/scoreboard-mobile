@@ -54,12 +54,24 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
   const [currentPeriod, setCurrentPeriod] = useState(
     matchData.scores?.basketball?.period || "Q1"
   );
-  const [quarterSeconds, setQuarterSeconds] = useState(
-    matchData.scores?.basketball?.quarter_seconds ?? defaultQuarterMinutes * 60
-  );
-  const [isClockRunning, setIsClockRunning] = useState(
-    matchData.scores?.basketball?.is_clock_running || false
-  );
+  const initialQuarterSeconds =
+    typeof matchData.scores?.basketball?.quarter_seconds === "number"
+      ? matchData.scores.basketball.quarter_seconds
+      : defaultQuarterMinutes * 60;
+  const initialStartedAt =
+    typeof matchData.scores?.basketball?.clock_started_at === "number"
+      ? matchData.scores.basketball.clock_started_at
+      : null;
+  const initialRunning = Boolean(matchData.scores?.basketball?.is_clock_running);
+
+  const [quarterSeconds, setQuarterSeconds] = useState(() => {
+    if (initialRunning && initialStartedAt !== null) {
+      return Math.max(0, initialQuarterSeconds - Math.max(0, Math.floor((Date.now() - initialStartedAt) / 1000)));
+    }
+    return initialQuarterSeconds;
+  });
+  const [isClockRunning, setIsClockRunning] = useState(initialRunning);
+  const [clockStartedAt, setClockStartedAt] = useState<number | null>(initialStartedAt);
   const [shotClock, setShotClock] = useState(defaultShotClock);
   const [possession, setPossession] = useState<"home" | "away" | null>(
     matchData.scores?.basketball?.possession ?? null
@@ -83,6 +95,7 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
   );
 
   const clockTimerRef = useRef<any>(null);
+  const clockBaseSecondsRef = useRef<number>(initialQuarterSeconds);
 
   useEffect(() => {
     if (matchData.scores) {
@@ -92,18 +105,41 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
       });
       const bb = matchData.scores.basketball || {};
       if (bb.period) setCurrentPeriod(bb.period);
-      if (typeof bb.quarter_seconds === "number") setQuarterSeconds(bb.quarter_seconds);
-      if (typeof bb.is_clock_running === "boolean") setIsClockRunning(bb.is_clock_running);
+      const running = typeof bb.is_clock_running === "boolean" ? bb.is_clock_running : false;
+      const startedAt = typeof bb.clock_started_at === "number" ? bb.clock_started_at : null;
+      if (typeof bb.is_clock_running === "boolean") setIsClockRunning(running);
+      setClockStartedAt(startedAt);
+      if (typeof bb.quarter_seconds === "number") {
+        clockBaseSecondsRef.current = bb.quarter_seconds;
+        const remaining =
+          running && startedAt !== null
+            ? Math.max(0, bb.quarter_seconds - Math.max(0, Math.floor((Date.now() - startedAt) / 1000)))
+            : bb.quarter_seconds;
+        setQuarterSeconds(remaining);
+      }
       if (bb.fouls) setTeamFouls(bb.fouls);
       if (bb.timeouts) setTimeouts(bb.timeouts);
       if (bb.possession) setPossession(bb.possession);
     }
   }, [matchData.scores]);
 
-  // Local Clock Interval
+  // Local Clock Interval (wall-clock based so app backgrounding/reload never resets or drifts)
   useEffect(() => {
-    if (isClockRunning) {
-      clockTimerRef.current = setInterval(() => {
+    if (!isClockRunning) {
+      if (clockTimerRef.current) clearInterval(clockTimerRef.current);
+      return;
+    }
+
+    const syncFromWallClock = () => {
+      if (typeof clockStartedAt === "number") {
+        const elapsed = Math.max(0, Math.floor((Date.now() - clockStartedAt) / 1000));
+        const next = Math.max(0, clockBaseSecondsRef.current - elapsed);
+        setQuarterSeconds(next);
+        if (next <= 0) {
+          setIsClockRunning(false);
+          setClockStartedAt(null);
+        }
+      } else {
         setQuarterSeconds((prev: number) => {
           if (prev <= 1) {
             setIsClockRunning(false);
@@ -111,18 +147,18 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
           }
           return prev - 1;
         });
-        setShotClock((prev: number) => {
-          if (prev <= 1) return 0;
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      if (clockTimerRef.current) clearInterval(clockTimerRef.current);
+      }
+      setShotClock((prev: number) => (prev <= 1 ? 0 : prev - 1));
+    };
+
+    if (typeof clockStartedAt === "number") {
+      syncFromWallClock();
     }
+    clockTimerRef.current = setInterval(syncFromWallClock, 1000);
     return () => {
       if (clockTimerRef.current) clearInterval(clockTimerRef.current);
     };
-  }, [isClockRunning]);
+  }, [isClockRunning, clockStartedAt]);
 
   const teamA = matchData.participants?.[0]?.name || "Equipa A";
   const teamB = matchData.participants?.[1]?.name || "Equipa B";
@@ -252,7 +288,9 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
     triggerHaptic("medium");
     playSound("tap");
 
+    clockBaseSecondsRef.current = quarterSeconds;
     setIsClockRunning(false);
+    setClockStartedAt(null);
     const nextTimeouts = { ...timeouts, [side]: timeouts[side] - 1 };
     setTimeouts(nextTimeouts);
 
@@ -262,7 +300,9 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
       basketball: {
         ...(currentScores.basketball || {}),
         timeouts: nextTimeouts,
+        quarter_seconds: quarterSeconds,
         is_clock_running: false,
+        clock_started_at: null,
       },
     };
 
@@ -283,7 +323,10 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
     playSound("tap");
 
     const nextRunning = !isClockRunning;
+    const nextStartedAt = nextRunning ? Date.now() : null;
+    clockBaseSecondsRef.current = quarterSeconds;
     setIsClockRunning(nextRunning);
+    setClockStartedAt(nextStartedAt);
 
     try {
       const currentScores = matchData?.scores || {};
@@ -293,14 +336,17 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
           ...(currentScores.basketball || {}),
           is_clock_running: nextRunning,
           quarter_seconds: quarterSeconds,
+          clock_started_at: nextStartedAt,
         },
       };
       await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
         newScores: updated,
+        ...(nextRunning && matchData?.status === "scheduled" ? { newStatus: "ongoing" } : {}),
         eventData: {
           type: nextRunning ? "start_clock" : "pause_clock",
           quarter_seconds: quarterSeconds,
+          timer_started_at: nextStartedAt,
         },
       });
     } catch (e: any) {
@@ -348,10 +394,12 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
 
     const nextQuarterSeconds = nextPeriod === "OT" ? 5 * 60 : defaultQuarterMinutes * 60;
     const resetFouls = { home: 0, away: 0 };
+    clockBaseSecondsRef.current = nextQuarterSeconds;
     setCurrentPeriod(nextPeriod);
     setQuarterSeconds(nextQuarterSeconds);
     setShotClock(defaultShotClock);
     setIsClockRunning(false);
+    setClockStartedAt(null);
     setTeamFouls(resetFouls);
 
     try {
@@ -363,6 +411,7 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
           period: nextPeriod,
           quarter_seconds: nextQuarterSeconds,
           is_clock_running: false,
+          clock_started_at: null,
           fouls: resetFouls,
         },
       };

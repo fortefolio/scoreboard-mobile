@@ -35,6 +35,9 @@ export function SportIcon({
   if (normalized.includes("football") || normalized.includes("futsal") || normalized.includes("soccer")) {
     return <Ionicons name="football" size={size} color={color} />;
   }
+  if (normalized.includes("ultimate") || normalized.includes("frisbee")) {
+    return <Ionicons name="disc-outline" size={size} color={color} />;
+  }
   if (normalized.includes("basketball")) {
     return <Ionicons name="basketball" size={size} color={color} />;
   }

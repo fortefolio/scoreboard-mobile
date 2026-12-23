@@ -23,7 +23,7 @@ import {
   SubstitutionModal,
   type PendingAttribution,
 } from "@/components/scoreboard/ScoreAttributionBar";
-import type { RosterPlayer } from "@/lib/rosters/roster";
+import { getEligibleScorerPlayers, type RosterPlayer } from "@/lib/rosters/roster";
 
 function createIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -55,12 +55,24 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     away: matchData.scores?.football?.goals?.[1] ?? matchData.scores?.current?.away ?? 0,
   });
   const [period, setPeriod] = useState(matchData.scores?.football?.period || "1ª Parte");
-  const [elapsedSeconds, setElapsedSeconds] = useState(
-    matchData.scores?.football?.elapsed_seconds || 0
-  );
-  const [isClockRunning, setIsClockRunning] = useState(
-    matchData.scores?.football?.is_clock_running || false
-  );
+  const initialElapsed =
+    typeof matchData.scores?.football?.elapsed_seconds === "number"
+      ? matchData.scores.football.elapsed_seconds
+      : 0;
+  const initialStartedAt =
+    typeof matchData.scores?.football?.clock_started_at === "number"
+      ? matchData.scores.football.clock_started_at
+      : null;
+  const initialRunning = Boolean(matchData.scores?.football?.is_clock_running);
+
+  const [elapsedSeconds, setElapsedSeconds] = useState(() => {
+    if (initialRunning && initialStartedAt !== null) {
+      return initialElapsed + Math.max(0, Math.floor((Date.now() - initialStartedAt) / 1000));
+    }
+    return initialElapsed;
+  });
+  const [isClockRunning, setIsClockRunning] = useState(initialRunning);
+  const [clockStartedAt, setClockStartedAt] = useState<number | null>(initialStartedAt);
   const [stoppageMinutes, setStoppageMinutes] = useState(
     matchData.scores?.football?.stoppage_minutes || 0
   );
@@ -91,8 +103,12 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
   const [substitutionsUsed, setSubstitutionsUsed] = useState<{ home: number; away: number }>(
     matchData.scores?.football?.substitutions_used || { home: 0, away: 0 }
   );
+  const [enteredSubs, setEnteredSubs] = useState<{ home: string[]; away: string[] }>(
+    matchData.scores?.football?.entered_subs || { home: [], away: [] }
+  );
 
   const timerRef = useRef<any>(null);
+  const clockBaseElapsedRef = useRef<number>(initialElapsed);
 
   useEffect(() => {
     if (matchData.scores) {
@@ -102,8 +118,19 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
       });
       const fb = matchData.scores.football || {};
       if (fb.period) setPeriod(fb.period);
-      if (typeof fb.elapsed_seconds === "number") setElapsedSeconds(fb.elapsed_seconds);
-      if (typeof fb.is_clock_running === "boolean") setIsClockRunning(fb.is_clock_running);
+      const running = typeof fb.is_clock_running === "boolean" ? fb.is_clock_running : false;
+      const startedAt = typeof fb.clock_started_at === "number" ? fb.clock_started_at : null;
+      if (typeof fb.is_clock_running === "boolean") setIsClockRunning(running);
+      setClockStartedAt(startedAt);
+      if (typeof fb.elapsed_seconds === "number" || (running && startedAt !== null)) {
+        const base = typeof fb.elapsed_seconds === "number" ? fb.elapsed_seconds : 0;
+        clockBaseElapsedRef.current = base;
+        const computed =
+          running && startedAt !== null
+            ? base + Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+            : base;
+        setElapsedSeconds(computed);
+      }
       if (typeof fb.stoppage_minutes === "number") setStoppageMinutes(fb.stoppage_minutes);
       if (fb.yellow_cards) setYellowCards(fb.yellow_cards);
       if (fb.red_cards) setRedCards(fb.red_cards);
@@ -112,19 +139,31 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     }
   }, [matchData.scores]);
 
-  // Local Clock Interval
+  // Local Clock Interval (wall-clock based so app backgrounding/reload never resets or drifts)
   useEffect(() => {
-    if (isClockRunning) {
-      timerRef.current = setInterval(() => {
-        setElapsedSeconds((prev: number) => prev + 1);
-      }, 1000);
-    } else {
+    if (!isClockRunning) {
       if (timerRef.current) clearInterval(timerRef.current);
+      return;
     }
+
+    const syncFromWallClock = () => {
+      if (typeof clockStartedAt !== "number") {
+        setElapsedSeconds((prev: number) => prev + 1);
+        return;
+      }
+      const next =
+        clockBaseElapsedRef.current + Math.max(0, Math.floor((Date.now() - clockStartedAt) / 1000));
+      setElapsedSeconds(next);
+    };
+
+    if (typeof clockStartedAt === "number") {
+      syncFromWallClock();
+    }
+    timerRef.current = setInterval(syncFromWallClock, 1000);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isClockRunning]);
+  }, [isClockRunning, clockStartedAt]);
 
   const teamA = matchData.participants?.[0]?.name || "Equipa A";
   const teamB = matchData.participants?.[1]?.name || "Equipa B";
@@ -138,10 +177,21 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
   const persistFootballState = async (
     updates: any,
     eventData?: Record<string, any>,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    newStatus?: string
   ) => {
     const currentScores = matchData?.scores || {};
     const fb = currentScores.football || {};
+    const resolvedElapsed =
+      typeof updates.elapsed_seconds === "number" ? updates.elapsed_seconds : elapsedSeconds;
+    const resolvedRunning =
+      typeof updates.is_clock_running === "boolean" ? updates.is_clock_running : isClockRunning;
+    const resolvedStartedAt =
+      updates.clock_started_at !== undefined
+        ? updates.clock_started_at
+        : resolvedRunning
+        ? clockStartedAt
+        : null;
     const updated = {
       ...currentScores,
       ...(Array.isArray(updates.goals)
@@ -152,6 +202,9 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         : {}),
       football: {
         ...fb,
+        elapsed_seconds: resolvedElapsed,
+        is_clock_running: resolvedRunning,
+        clock_started_at: resolvedStartedAt,
         ...updates,
       },
     };
@@ -159,6 +212,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
       await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
         newScores: updated,
+        ...(newStatus ? { newStatus } : {}),
         eventData,
         idempotencyKey,
       });
@@ -261,15 +315,22 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
   const handleStat = async (side: "home" | "away", statType: "corner" | "foul") => {
     if (!canEdit) return;
     triggerHaptic("light");
+    const minute = Math.floor(elapsedSeconds / 60) + 1;
 
     if (statType === "corner") {
       const updated = { ...corners, [side]: corners[side] + 1 };
       setCorners(updated);
-      await persistFootballState({ corners: updated });
+      await persistFootballState(
+        { corners: updated },
+        { type: "corner", side, period, minute }
+      );
     } else {
       const updated = { ...fouls, [side]: fouls[side] + 1 };
       setFouls(updated);
-      await persistFootballState({ fouls: updated });
+      await persistFootballState(
+        { fouls: updated },
+        { type: "foul", side, period, minute }
+      );
     }
   };
 
@@ -279,26 +340,25 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     playSound("chime");
 
     const nextRunning = !isClockRunning;
+    const nextStartedAt = nextRunning ? Date.now() : null;
+    clockBaseElapsedRef.current = elapsedSeconds;
     setIsClockRunning(nextRunning);
-    await persistFootballState({
-      is_clock_running: nextRunning,
-      elapsed_seconds: elapsedSeconds,
-      clock_started_at: nextRunning ? Date.now() : null,
-    });
-
-    try {
-      await supabase.from("match_events").insert([
-        {
-          match_id: matchData.id,
-          event_data: {
-            type: nextRunning ? "start_clock" : "pause_clock",
-            elapsed_seconds: elapsedSeconds,
-          },
-        },
-      ]);
-    } catch (e: any) {
-      console.warn("Clock event error:", e);
-    }
+    setClockStartedAt(nextStartedAt);
+    await persistFootballState(
+      {
+        is_clock_running: nextRunning,
+        elapsed_seconds: elapsedSeconds,
+        clock_started_at: nextStartedAt,
+      },
+      {
+        type: "clock_toggle",
+        is_running: nextRunning,
+        elapsed_seconds: elapsedSeconds,
+        timer_started_at: nextStartedAt,
+      },
+      undefined,
+      nextRunning && matchData?.status === "scheduled" ? "ongoing" : undefined
+    );
   };
 
   const addStoppage = async () => {
@@ -306,7 +366,10 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     triggerHaptic("light");
     const next = stoppageMinutes + 1;
     setStoppageMinutes(next);
-    await persistFootballState({ stoppage_minutes: next });
+    await persistFootballState(
+      { stoppage_minutes: next },
+      { type: "stoppage_update", stoppage_minutes: next }
+    );
   };
 
   const handlePeriodCycle = async () => {
@@ -333,27 +396,22 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
       setElapsedSeconds(nextElapsed);
       setStoppageMinutes(0);
     }
-    await persistFootballState({
-      period: nextPeriod,
-      elapsed_seconds: nextElapsed,
-      stoppage_minutes: nextStoppage,
-      is_clock_running: nextRunning,
-      clock_started_at: nextClockStartedAt,
-    });
-
-    try {
-      await supabase.from("match_events").insert([
-        {
-          match_id: matchData.id,
-          event_data: {
-            type: "period_change",
-            period: nextPeriod,
-          },
-        },
-      ]);
-    } catch (e: any) {
-      console.warn("Period change error:", e);
-    }
+    clockBaseElapsedRef.current = nextElapsed;
+    setClockStartedAt(nextClockStartedAt);
+    await persistFootballState(
+      {
+        period: nextPeriod,
+        elapsed_seconds: nextElapsed,
+        stoppage_minutes: nextStoppage,
+        is_clock_running: nextRunning,
+        clock_started_at: nextClockStartedAt,
+      },
+      {
+        type: "period_change",
+        period: nextPeriod,
+        elapsed_seconds: nextElapsed,
+      }
+    );
   };
 
   const handleFinalizeMatch = () => {
@@ -583,7 +641,10 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           pending={pendingAttribution}
           players={
             pendingAttribution
-              ? rosters[pendingAttribution.side === "home" ? 0 : 1]
+              ? getEligibleScorerPlayers(
+                  rosters[pendingAttribution.side === "home" ? 0 : 1],
+                  enteredSubs[pendingAttribution.side]
+                )
               : []
           }
           onDismiss={() => setPendingAttribution(null)}
@@ -610,9 +671,14 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         onSubmit={(side, playerOut, playerIn) => {
           const minute = Math.floor(elapsedSeconds / 60) + 1;
           const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };
+          const nextEntered = {
+            ...enteredSubs,
+            [side]: Array.from(new Set([...enteredSubs[side], playerIn])),
+          };
           setSubstitutionsUsed(nextSubs);
+          setEnteredSubs(nextEntered);
           void persistFootballState(
-            { substitutions_used: nextSubs },
+            { substitutions_used: nextSubs, entered_subs: nextEntered },
             {
               type: "substitution",
               side,

@@ -25,11 +25,19 @@ import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
 import { ShareQrModal } from "@/components/ShareQrModal";
 import { ReportModal } from "@/components/ReportModal";
 import { RosterModal } from "@/components/RosterModal";
+import { ProUpgradeModal } from "@/components/ProUpgradeModal";
 import { EventAttributionModal, type EditableGoalEvent } from "@/components/scoreboard/ScoreAttributionBar";
-import { isTeamRosterSport, splitRosterByRole, type RosterPlayer } from "@/lib/rosters/roster";
+import {
+  extractEnteredSubNames,
+  getEligibleScorerPlayers,
+  isTeamRosterSport,
+  splitRosterByRole,
+  type RosterPlayer,
+} from "@/lib/rosters/roster";
 import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
+import { SpiritScoreCard } from "@/components/match/SpiritScoreCard";
 import { findMatchScheduleConflicts } from "@/lib/tournaments/scheduleConflicts";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { formatVersusTitle } from "@/lib/utils/formatName";
@@ -52,7 +60,30 @@ export default function MatchDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Tabs: progress, rules, official
-  const [activeTab, setActiveTab] = useState<"progress" | "lineups" | "rules" | "official">("progress");
+  const [activeTab, setActiveTab] = useState<"progress" | "lineups" | "rules" | "official" | "spirit">("progress");
+  const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
+  const [proModalVisible, setProModalVisible] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setSubscriptionTier("free");
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from("users")
+      .select("subscription_tier")
+      .eq("id", user.id)
+      .single()
+      .then(({ data }) => {
+        if (!cancelled && data?.subscription_tier) {
+          setSubscriptionTier(data.subscription_tier);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   // Modals & Tools
   const [ruleModalVisible, setRuleModalVisible] = useState(false);
@@ -839,6 +870,23 @@ export default function MatchDetailScreen() {
               {t("match.matchOfficial") || "Official"}
             </Text>
           </TouchableOpacity>
+
+          {match?.sport_type === "Ultimate Frisbee" &&
+            (canStart || Boolean(match?.scores?.spirit?.home || match?.scores?.spirit?.away)) && (
+              <TouchableOpacity
+                style={[styles.tabBtn, activeTab === "spirit" && styles.tabBtnActive]}
+                onPress={() => setActiveTab("spirit")}
+              >
+                <Ionicons
+                  name="heart-outline"
+                  size={14}
+                  color={activeTab === "spirit" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+                />
+                <Text numberOfLines={1} style={[styles.tabText, activeTab === "spirit" && styles.tabTextActive]}>
+                  Spirit
+                </Text>
+              </TouchableOpacity>
+            )}
         </View>
 
         {/* TAB 1: SCORE PROGRESS & EVENTS */}
@@ -892,11 +940,24 @@ export default function MatchDetailScreen() {
                     </Text>
                   </View>
                   {canStart && (
-                    <TouchableOpacity onPress={() => setRosterModalVisible(true)}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        if (subscriptionTier !== "pro") {
+                          setProModalVisible(true);
+                          return;
+                        }
+                        setRosterModalVisible(true);
+                      }}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+                    >
+                      {subscriptionTier !== "pro" && (
+                        <Ionicons name="lock-closed-outline" size={12} color={ScoreBoardTheme.textMuted} />
+                      )}
                       <Text style={{ fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurfaceVariant }}>
                         {homeRoster.length === 0 && awayRoster.length === 0
                           ? isPt ? "Adicionar plantel" : "Add roster"
                           : isPt ? "Editar" : "Edit"}
+                        {subscriptionTier !== "pro" ? " · PRO" : ""}
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -1139,21 +1200,36 @@ export default function MatchDetailScreen() {
                   </TouchableOpacity>
                 )}
 
-                <TextInput
-                  style={styles.searchInput}
-                  placeholder={t("match.searchUmpirePlaceholder")}
-                  placeholderTextColor="#64748b"
-                  value={umpireSearch}
-                  onChangeText={searchUmpires}
-                  onFocus={() => {
-                    setTimeout(() => {
-                      scrollViewRef.current?.scrollToEnd({ animated: true });
-                    }, 150);
-                  }}
-                />
+                {subscriptionTier !== "pro" ? (
+                  <TouchableOpacity
+                    style={[styles.selfAssignBtn, { borderColor: ScoreBoardTheme.borderSubtle, backgroundColor: ScoreBoardTheme.surfaceContainerHigh }]}
+                    onPress={() => setProModalVisible(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="lock-closed-outline" size={16} color={ScoreBoardTheme.textMuted} />
+                    <Text style={[styles.selfAssignBtnText, { color: ScoreBoardTheme.onSurfaceVariant }]}>
+                      {locale === "pt" ? "Nomear outro árbitro · PRO" : "Appoint another official · PRO"}
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <>
+                    <TextInput
+                      style={styles.searchInput}
+                      placeholder={t("match.searchUmpirePlaceholder")}
+                      placeholderTextColor="#64748b"
+                      value={umpireSearch}
+                      onChangeText={searchUmpires}
+                      onFocus={() => {
+                        setTimeout(() => {
+                          scrollViewRef.current?.scrollToEnd({ animated: true });
+                        }, 150);
+                      }}
+                    />
 
-                {searchingUmpire && (
-                  <ActivityIndicator color={ScoreBoardTheme.onSurfaceVariant} style={{ margin: 8 }} />
+                    {searchingUmpire && (
+                      <ActivityIndicator color={ScoreBoardTheme.onSurfaceVariant} style={{ margin: 8 }} />
+                    )}
+                  </>
                 )}
 
                 {umpireSearchResults.map((u) => (
@@ -1189,6 +1265,21 @@ export default function MatchDetailScreen() {
                 )}
               </View>
             )}
+          </View>
+        )}
+
+        {/* TAB 4: SPIRIT OF THE GAME (ULTIMATE FRISBEE) */}
+        {activeTab === "spirit" && match?.sport_type === "Ultimate Frisbee" && (
+          <View style={styles.tabContent}>
+            <SpiritScoreCard
+              matchId={match.id}
+              matchScores={match.scores}
+              teamNames={[teamAName, teamBName]}
+              canEdit={canStart}
+              onSaved={(nextScores) =>
+                setMatch((prev: any) => (prev ? { ...prev, scores: nextScores } : prev))
+              }
+            />
           </View>
         )}
         </ScrollView>
@@ -1430,6 +1521,12 @@ export default function MatchDetailScreen() {
         entityLabel={`${match?.participants?.[0]?.name || "Team A"} vs ${match?.participants?.[1]?.name || "Team B"}`}
       />
 
+      <ProUpgradeModal
+        visible={proModalVisible}
+        onClose={() => setProModalVisible(false)}
+        onUpgraded={() => setSubscriptionTier("pro")}
+      />
+
       <RosterModal
         visible={rosterModalVisible}
         onClose={() => setRosterModalVisible(false)}
@@ -1468,7 +1565,10 @@ export default function MatchDetailScreen() {
         }
         players={
           editingGoalEvent
-            ? ((match?.participants?.[editingGoalEvent.side === "home" ? 0 : 1]?.players as RosterPlayer[]) || [])
+            ? getEligibleScorerPlayers(
+                (match?.participants?.[editingGoalEvent.side === "home" ? 0 : 1]?.players as RosterPlayer[]) || [],
+                extractEnteredSubNames(events, editingGoalEvent.side)
+              )
             : []
         }
         onSaved={(eventId, attribution) => {

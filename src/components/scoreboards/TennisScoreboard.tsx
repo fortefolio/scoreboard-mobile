@@ -32,11 +32,17 @@ interface TennisScoreboardProps {
   matchData: any;
   rules?: any;
   canEdit: boolean;
+  isPro?: boolean;
 }
 
-export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboardProps) {
+export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: TennisScoreboardProps) {
   const { t, locale } = useLanguage();
   const { onBack } = useScoreboardChrome();
+  const [detailedStatsEnabled, setDetailedStatsEnabled] = useState(false);
+  const [pendingStatTag, setPendingStatTag] = useState<{
+    side: "home" | "away";
+    scoreLabel: string;
+  } | null>(null);
   const isPadel = matchData.sport_type === "Padel";
   const isAmericano = rules?.scoring_mode === "americano";
   const pointsPerMatch = Math.max(8, Number(rules?.points_per_match) || 24);
@@ -238,6 +244,21 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
     setServerIdx(nextScores.serving_index);
     setIsTiebreakState(nextScores.tennis.is_tiebreak);
 
+    if (isPro && detailedStatsEnabled && !isAmericano) {
+      const p0 = nextScores.tennis.is_tiebreak
+        ? String(nextScores.tennis.points[0])
+        : TENNIS_PTS[nextScores.tennis.points[0]] ?? "AD";
+      const p1 = nextScores.tennis.is_tiebreak
+        ? String(nextScores.tennis.points[1])
+        : TENNIS_PTS[nextScores.tennis.points[1]] ?? "AD";
+      setPendingStatTag({
+        side: winnerIdx === 1 ? "away" : "home",
+        scoreLabel: `${p0}-${p1}`,
+      });
+    } else {
+      setPendingStatTag(null);
+    }
+
     try {
       const { error } = await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
@@ -257,6 +278,54 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
       if (error) throw error;
     } catch (e: any) {
       Alert.alert("Erro", "Falha ao registar ponto: " + e.message);
+    }
+  };
+
+  const tennisStatOptions = [
+    { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
+    { key: "Winner", label: "Winner" },
+    { key: "Double Fault", label: locale === "pt" ? "Dupla Falta" : "Double Fault" },
+    { key: "Unforced Error", label: locale === "pt" ? "Erro Não Forçado" : "Unforced Error" },
+  ];
+
+  const handleTagLastPoint = async (tagKey: string) => {
+    if (!canEdit || !isPro || !pendingStatTag) return;
+    triggerHaptic("light");
+    playSound("tap");
+
+    const prev = scoresRef.current;
+    const side = pendingStatTag.side;
+    const existingDetailed = (prev.tennis as any)?.detailed_stats || { home: {}, away: {} };
+    const nextDetailed = {
+      ...existingDetailed,
+      [side]: {
+        ...(existingDetailed[side] || {}),
+        [tagKey]: (existingDetailed[side]?.[tagKey] || 0) + 1,
+      },
+    };
+    const updatedScores = {
+      ...prev,
+      tennis: {
+        ...prev.tennis,
+        detailed_stats: nextDetailed,
+      },
+    } as TennisScoresState;
+
+    scoresRef.current = updatedScores;
+    setPendingStatTag(null);
+
+    try {
+      await recordMatchEventAtomic(supabase, {
+        matchId: matchData.id,
+        newScores: updatedScores,
+        eventData: {
+          type: "stat_tag",
+          side,
+          stat_tag: tagKey,
+        },
+      });
+    } catch (e: any) {
+      console.warn("Failed to tag tennis point stat:", e);
     }
   };
 
@@ -735,6 +804,78 @@ export function TennisScoreboard({ matchData, rules, canEdit }: TennisScoreboard
           ) : undefined
         }
       />
+
+      {canEdit && !isAmericano && (
+        <View style={styles.statBarRow}>
+          <TouchableOpacity
+            testID="btn-toggle-detailed-stats"
+            style={[
+              styles.statModePill,
+              isPro && detailedStatsEnabled && styles.statModePillActive,
+            ]}
+            onPress={() => {
+              if (!isPro) {
+                Alert.alert(
+                  "ScoreBoard PRO",
+                  locale === "pt"
+                    ? "O modo de estatísticas detalhadas (Ás, Winner, Dupla Falta, Erro) está disponível no plano PRO."
+                    : "Detailed Stat Mode (Ace, Winner, Double Fault, Error) is available on ScoreBoard PRO."
+                );
+                return;
+              }
+              setDetailedStatsEnabled((prev) => {
+                if (prev) setPendingStatTag(null);
+                return !prev;
+              });
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name={isPro ? "analytics-outline" : "lock-closed-outline"}
+              size={12}
+              color={isPro && detailedStatsEnabled ? ScoreBoardTheme.surfaceContainerLowest : ScoreBoardTheme.textMuted}
+            />
+            <Text
+              style={[
+                styles.statModePillText,
+                isPro && detailedStatsEnabled && styles.statModePillTextActive,
+              ]}
+            >
+              {isPro
+                ? detailedStatsEnabled
+                  ? "Stats: ON"
+                  : "Stats: OFF"
+                : "Stats · PRO"}
+            </Text>
+          </TouchableOpacity>
+
+          {isPro && detailedStatsEnabled && pendingStatTag && (
+            <View style={styles.quickTagRow}>
+              <Text style={styles.quickTagPrompt} numberOfLines={1}>
+                {pendingStatTag.scoreLabel}:
+              </Text>
+              {tennisStatOptions.map((opt) => (
+                <TouchableOpacity
+                  key={opt.key}
+                  testID={`stat-tag-${opt.key}`}
+                  style={styles.quickTagBtn}
+                  onPress={() => handleTagLastPoint(opt.key)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.quickTagBtnText}>{opt.label}</Text>
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity
+                onPress={() => setPendingStatTag(null)}
+                hitSlop={6}
+                style={styles.quickTagDismiss}
+              >
+                <Ionicons name="close" size={13} color={ScoreBoardTheme.textMuted} />
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -931,5 +1072,65 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: ScoreBoardTheme.onSurfaceVariant,
+  },
+  statBarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 6,
+    paddingHorizontal: 4,
+  },
+  statModePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  statModePillActive: {
+    backgroundColor: ScoreBoardTheme.onSurface,
+    borderColor: ScoreBoardTheme.onSurface,
+  },
+  statModePillText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+  },
+  statModePillTextActive: {
+    color: ScoreBoardTheme.surfaceContainerLowest,
+  },
+  quickTagRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 5,
+  },
+  quickTagPrompt: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+    fontVariant: ["tabular-nums"],
+  },
+  quickTagBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 7,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  quickTagBtnText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
+  },
+  quickTagDismiss: {
+    padding: 3,
   },
 });

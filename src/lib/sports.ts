@@ -14,6 +14,7 @@ export interface SportDefinition {
     | "Pickleball"
     | "Table Tennis"
     | "Tennis"
+    | "Ultimate Frisbee"
     | "Volleyball";
   /** Lowercase snake_case slug used for background assets and user preferences. */
   slug:
@@ -26,6 +27,7 @@ export interface SportDefinition {
     | "pickleball"
     | "table_tennis"
     | "tennis"
+    | "ultimate_frisbee"
     | "volleyball";
   /** Key under `t("sports.<key>")`. */
   i18nKey: Exclude<keyof Translations["sports"], "all">;
@@ -46,6 +48,7 @@ export const SUPPORTED_SPORTS: readonly SportDefinition[] = [
   { value: "Pickleball", slug: "pickleball", i18nKey: "pickleball", scoringModel: "rally_sets" },
   { value: "Table Tennis", slug: "table_tennis", i18nKey: "tableTennis", scoringModel: "rally_sets" },
   { value: "Tennis", slug: "tennis", i18nKey: "tennis", scoringModel: "racket_games" },
+  { value: "Ultimate Frisbee", slug: "ultimate_frisbee", i18nKey: "ultimateFrisbee", scoringModel: "goals" },
   { value: "Volleyball", slug: "volleyball", i18nKey: "volleyball", scoringModel: "rally_sets" },
 ] as const;
 
@@ -74,7 +77,15 @@ export function getSportScoringModel(sport?: string | null): SportScoringModel {
   const found = findSport(sport);
   if (found) return found.scoringModel;
   const s = (sport || "").toLowerCase();
-  if (s.includes("futsal") || s.includes("football") || s.includes("soccer")) return "goals";
+  if (
+    s.includes("futsal") ||
+    s.includes("football") ||
+    s.includes("soccer") ||
+    s.includes("ultimate") ||
+    s.includes("frisbee")
+  ) {
+    return "goals";
+  }
   if (s.includes("basket")) return "basketball";
   if (s.includes("tennis") && !s.includes("table")) return "racket_games";
   if (s.includes("padel")) return "racket_games";
@@ -96,7 +107,15 @@ export function getBackgroundSportSlug(sport?: string | null): BackgroundSportSl
   if (s.includes("padel") || s.includes("pickleball") || s.includes("table")) return "padel";
   if (s.includes("badminton") || s.includes("tennis") || s.includes("ténis")) return "tennis";
   if (s.includes("basket")) return "basketball";
-  if (s.includes("futsal") || s.includes("foot") || s.includes("futebol")) return "football";
+  if (
+    s.includes("futsal") ||
+    s.includes("foot") ||
+    s.includes("futebol") ||
+    s.includes("ultimate") ||
+    s.includes("frisbee")
+  ) {
+    return "football";
+  }
   return "tennis";
 }
 
@@ -131,6 +150,8 @@ export function getDefaultTournamentRules(sport: string): {
       return { period_duration: 45, half_minutes: 45 };
     case "Futsal":
       return { period_duration: 20, half_minutes: 20 };
+    case "Ultimate Frisbee":
+      return { period_duration: 50, half_minutes: 50, points_per_set: 15 };
     case "Basketball":
       return {
         period_duration: 10,
