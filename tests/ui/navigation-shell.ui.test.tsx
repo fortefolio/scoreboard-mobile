@@ -90,7 +90,7 @@ describe("Navigation & Shell (TopBar + BottomTabBar)", () => {
       const menuBtn = screen.getByTestId("topbar-avatar-btn");
       expect(menuBtn).toBeInTheDocument();
       expect(screen.getByTestId("icon-menu")).toBeInTheDocument();
-      expect(screen.queryByTestId("icon-notifications-outline")).not.toBeInTheDocument();
+      expect(screen.getByTestId("icon-notifications-outline")).toBeInTheDocument();
 
       fireEvent.click(menuBtn);
 
@@ -157,7 +157,7 @@ describe("Navigation & Shell (TopBar + BottomTabBar)", () => {
       });
       expect(screen.getByText("Tournaments")).toBeInTheDocument();
       expect(screen.getByText("Following")).toBeInTheDocument();
-      expect(screen.getByText("Notifications")).toBeInTheDocument();
+      expect(screen.getByText("My Events")).toBeInTheDocument();
       expect(screen.getByText("Settings")).toBeInTheDocument();
     });
   });

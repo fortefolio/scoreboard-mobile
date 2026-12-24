@@ -30,6 +30,8 @@ vi.mock("@/lib/hooks/useFollow", () => ({
   useFollow: () => ({
     isFollowing: () => false,
     toggleFollow: vi.fn(),
+    isMuted: () => false,
+    toggleMute: vi.fn(),
     updatingIds: new Set(),
   }),
 }));

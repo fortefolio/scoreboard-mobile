@@ -24,6 +24,8 @@ vi.mock("@/lib/hooks/useFollow", () => ({
   useFollow: () => ({
     isFollowing: () => false,
     toggleFollow: vi.fn(),
+    isMuted: () => false,
+    toggleMute: vi.fn(),
     updatingIds: new Set(),
   }),
 }));
@@ -61,6 +63,11 @@ vi.mock("@/lib/supabase/client", () => ({
           select: () => ({
             eq: () => ({
               maybeSingle: () =>
+                Promise.resolve({
+                  data: { id: "org-1", username: "gjoforte", subscription_tier: "pro" },
+                  error: null,
+                }),
+              single: () =>
                 Promise.resolve({
                   data: { id: "org-1", username: "gjoforte", subscription_tier: "pro" },
                   error: null,

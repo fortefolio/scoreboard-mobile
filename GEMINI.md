@@ -274,6 +274,10 @@ Keep this list updated whenever routes or shared UI components are added or remo
 - Android release builds must be signed with the **local upload keystore** (`~/.android/keystores/upload.keystore`, configured via `MYAPP_UPLOAD_*` in `~/.gradle/gradle.properties` + `plugins/withAndroidSigning.js`), never `debug.keystore`.
 - iOS builds use `DEVELOPMENT_TEAM = Q5YCFNPSPJ` (preserved via `plugins/withIosSigning.js`).
 
+## Pre-Commit Test Verification
+- **Before committing, make sure all tests are passing** so we don't waste GHA resources on failed CI/CD.
+- **If tests fail, do NOT fix them automatically.** Report the failing tests and root cause to the user and wait for their decision on what to do.
+
 ## Cross-Platform Parity Verification (Mobile ↔ Web)
 - **Every feature or UI/behavior fix in `scoreboard-mobile` must be checked against `../scoreboard-web`** (`390×844` mobile viewport) so Mobile and Web stay in feature and visual parity.
 - Before finishing a feature or fix:
