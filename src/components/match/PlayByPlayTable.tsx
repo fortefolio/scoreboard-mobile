@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { SportIcon } from "@/components/SportIcon";
 import { ScoreBoardTheme } from "@/constants/theme";
 
 interface PlayByPlayTableProps {
@@ -11,6 +12,7 @@ interface PlayByPlayTableProps {
   formatFallback: (teamName: string) => string;
   canEdit?: boolean;
   onEditGoalEvent?: (event: any) => void;
+  sportType?: string | null;
 }
 
 export function PlayByPlayTable({
@@ -21,6 +23,7 @@ export function PlayByPlayTable({
   formatFallback,
   canEdit = false,
   onEditGoalEvent,
+  sportType,
 }: PlayByPlayTableProps) {
   if (!events || events.length === 0) {
     return (
@@ -154,7 +157,7 @@ export function PlayByPlayTable({
           if (data.type === "turnover") {
             return <Ionicons name="repeat" size={11} color={iconColor} />;
           }
-          return <Ionicons name="football-outline" size={12} color={iconColor} />;
+          return <SportIcon sport={sportType || "Football"} size={12} color={iconColor} />;
         };
 
         const rowContent = (

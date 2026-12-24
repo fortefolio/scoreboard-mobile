@@ -54,13 +54,7 @@ export const SUPPORTED_SPORTS: readonly SportDefinition[] = [
 
 export type SportValue = (typeof SUPPORTED_SPORTS)[number]["value"];
 export type SportSlug = (typeof SUPPORTED_SPORTS)[number]["slug"];
-export type BackgroundSportSlug =
-  | "basketball"
-  | "beach_volleyball"
-  | "football"
-  | "padel"
-  | "tennis"
-  | "volleyball";
+export type BackgroundSportSlug = SportSlug;
 
 export const SUPPORTED_SPORT_VALUES: SportValue[] = SUPPORTED_SPORTS.map((s) => s.value);
 export const SUPPORTED_SPORT_SLUGS: SportSlug[] = SUPPORTED_SPORTS.map((s) => s.slug);
@@ -104,18 +98,17 @@ export function getBackgroundSportSlug(sport?: string | null): BackgroundSportSl
   const s = (sport || "").toLowerCase().trim();
   if (s.includes("beach")) return "beach_volleyball";
   if (s.includes("volley")) return "volleyball";
-  if (s.includes("padel") || s.includes("pickleball") || s.includes("table")) return "padel";
-  if (s.includes("badminton") || s.includes("tennis") || s.includes("ténis")) return "tennis";
-  if (s.includes("basket")) return "basketball";
-  if (
-    s.includes("futsal") ||
-    s.includes("foot") ||
-    s.includes("futebol") ||
-    s.includes("ultimate") ||
-    s.includes("frisbee")
-  ) {
-    return "football";
+  if (s.includes("padel")) return "padel";
+  if (s.includes("pickleball")) return "pickleball";
+  if (s.includes("table tennis") || s.includes("table_tennis") || s.includes("ténis de mesa") || s.includes("table")) {
+    return "table_tennis";
   }
+  if (s.includes("badminton")) return "badminton";
+  if (s.includes("tennis") || s.includes("ténis")) return "tennis";
+  if (s.includes("basket")) return "basketball";
+  if (s.includes("futsal")) return "futsal";
+  if (s.includes("ultimate") || s.includes("frisbee")) return "ultimate_frisbee";
+  if (s.includes("foot") || s.includes("futebol") || s.includes("soccer")) return "football";
   return "tennis";
 }
 

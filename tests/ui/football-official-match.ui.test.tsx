@@ -178,6 +178,8 @@ describe("Mobile Football UI Interaction Tests — Official Match (Sporting CP v
 
     const periodBtn = screen.getByTestId("period-cycle-btn");
     fireEvent.click(periodBtn);
+    const intervalOption = await screen.findByText("Intervalo");
+    fireEvent.click(intervalOption);
 
     await waitFor(() => {
       expect(insertMock).toHaveBeenCalledWith(

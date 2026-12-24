@@ -6,11 +6,16 @@ import { getBackgroundSportSlug, type BackgroundSportSlug } from "@/lib/sports";
 export type AtmosphereSportType = BackgroundSportSlug;
 
 const ALL_SPORTS: readonly AtmosphereSportType[] = [
+  "badminton",
   "basketball",
   "beach_volleyball",
   "football",
+  "futsal",
   "padel",
+  "pickleball",
+  "table_tennis",
   "tennis",
+  "ultimate_frisbee",
   "volleyball",
 ];
 
@@ -18,13 +23,33 @@ const BACKGROUND_ASSETS: Record<
   AtmosphereSportType,
   { portrait: any; landscape: any }
 > = {
+  badminton: {
+    portrait: require("../../../assets/backgrounds/badminton-portrait.webp"),
+    landscape: require("../../../assets/backgrounds/badminton-landscape.webp"),
+  },
   football: {
     portrait: require("../../../assets/backgrounds/football-portrait.webp"),
     landscape: require("../../../assets/backgrounds/football-landscape.webp"),
   },
+  futsal: {
+    portrait: require("../../../assets/backgrounds/futsal-portrait.webp"),
+    landscape: require("../../../assets/backgrounds/futsal-landscape.webp"),
+  },
+  pickleball: {
+    portrait: require("../../../assets/backgrounds/pickleball-portrait.webp"),
+    landscape: require("../../../assets/backgrounds/pickleball-landscape.webp"),
+  },
+  table_tennis: {
+    portrait: require("../../../assets/backgrounds/table_tennis-portrait.webp"),
+    landscape: require("../../../assets/backgrounds/table_tennis-landscape.webp"),
+  },
   tennis: {
     portrait: require("../../../assets/backgrounds/tennis-portrait.webp"),
     landscape: require("../../../assets/backgrounds/tennis-landscape.webp"),
+  },
+  ultimate_frisbee: {
+    portrait: require("../../../assets/backgrounds/ultimate_frisbee-portrait.webp"),
+    landscape: require("../../../assets/backgrounds/ultimate_frisbee-landscape.webp"),
   },
   beach_volleyball: {
     portrait: require("../../../assets/backgrounds/beach_volleyball-portrait.webp"),

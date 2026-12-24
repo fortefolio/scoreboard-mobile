@@ -622,30 +622,22 @@ export default function MatchDetailScreen() {
                 sport={match.sport_type}
                 size="sm"
               />
-              {user && isFollowing(matchIdStr, "match") && (
+              {user && isMuted(matchIdStr, "match") && (
                 <TouchableOpacity
                   testID="match-detail-mute-btn"
                   style={styles.navIconBtn}
                   onPress={() => toggleMute(matchIdStr, "match")}
                   activeOpacity={0.75}
                   accessibilityLabel={
-                    isMuted(matchIdStr, "match")
-                      ? locale === "pt"
-                        ? "Ativar notificações"
-                        : "Unmute notifications"
-                      : locale === "pt"
-                      ? "Silenciar notificações"
-                      : "Mute notifications"
+                    locale === "pt"
+                      ? "Ativar notificações"
+                      : "Unmute notifications"
                   }
                 >
                   <Ionicons
-                    name={isMuted(matchIdStr, "match") ? "notifications-off-outline" : "notifications-outline"}
-                    size={17}
-                    color={
-                      isMuted(matchIdStr, "match")
-                        ? ScoreBoardTheme.textMuted
-                        : ScoreBoardTheme.onSurfaceVariant
-                    }
+                    name="notifications-off-outline"
+                    size={16}
+                    color={ScoreBoardTheme.textMuted}
                   />
                 </TouchableOpacity>
               )}
@@ -681,7 +673,9 @@ export default function MatchDetailScreen() {
                 </View>
               ) : (
                 <Text style={styles.statusBadge}>
-                  {isCompleted
+                  {match.scores?.completion_reason === "expired"
+                    ? (locale === "pt" ? "Expirado" : "Expired")
+                    : isCompleted
                     ? t("status.completed") || "Completed"
                     : t("status.scheduled") || "Scheduled"}
                 </Text>

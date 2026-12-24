@@ -504,6 +504,7 @@ export function ScoreProgressBreakdown({
       formatFallback={formatFallback}
       canEdit={canEdit}
       onEditGoalEvent={onEditGoalEvent}
+      sportType={match?.sport_type}
     />
   );
 }

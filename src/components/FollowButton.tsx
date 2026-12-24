@@ -79,7 +79,8 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   sportBoxActive: {
-    borderColor: ScoreBoardTheme.onSurfaceVariant,
+    backgroundColor: ScoreBoardTheme.onSurface,
+    borderColor: ScoreBoardTheme.onSurface,
   },
   starBadge: {
     position: "absolute",
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
     width: 15,
     height: 15,
     borderRadius: 7.5,
-    backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
     justifyContent: "center",
@@ -96,7 +97,8 @@ const styles = StyleSheet.create({
   },
   starBadgeActive: {
     backgroundColor: ScoreBoardTheme.onSurface,
-    borderColor: ScoreBoardTheme.onSurface,
+    borderColor: ScoreBoardTheme.surfaceContainer,
+    borderWidth: 1.5,
   },
 });
 
@@ -145,12 +147,15 @@ export function SportFavoriteButton({
       accessibilityLabel={following ? "Unfollow" : "Follow"}
     >
       {isUpdating ? (
-        <ActivityIndicator size="small" color={ScoreBoardTheme.onSurface} />
+        <ActivityIndicator
+          size="small"
+          color={following ? ScoreBoardTheme.surfaceContainerLowest : ScoreBoardTheme.onSurface}
+        />
       ) : (
         <SportIcon
           sport={sport || ""}
           size={iconSize}
-          color={following ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+          color={following ? ScoreBoardTheme.surfaceContainerLowest : ScoreBoardTheme.onSurfaceVariant}
         />
       )}
       <View style={[styles.starBadge, following && styles.starBadgeActive]}>

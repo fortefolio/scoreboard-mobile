@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  Modal,
 } from "react-native";
 import { triggerHaptic } from "@/lib/feedback/haptics";
 import { playSound } from "@/lib/feedback/sound";
@@ -17,6 +18,7 @@ import {
   ScoreboardMainCard,
   ScoreboardTeamColumn,
   ScoreboardActionButton,
+  useIsTablet,
 } from "@/components/scoreboards/ScoreboardLayout";
 import {
   ScoreAttributionBar,
@@ -43,8 +45,24 @@ interface FootballScoreboardProps {
   isPro?: boolean;
 }
 
+function formatFootballPeriodLabel(period: string, locale: string): string {
+  if (locale === "pt") return period;
+  const enMap: Record<string, string> = {
+    "1ª Parte": "1st Half",
+    Intervalo: "Half Time",
+    "2ª Parte": "2nd Half",
+    Prolongamento: "Extra Time",
+    Penáltis: "Penalties",
+    "Fim do Jogo": "Full Time",
+  };
+  return enMap[period] ?? period;
+}
+
 export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }: FootballScoreboardProps) {
   const { t, locale } = useLanguage();
+  const isTablet = useIsTablet();
+  const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
+  const [statsMode, setStatsMode] = useState(isPro);
   const halfMinutes =
     rules?.half_minutes ??
     rules?.period_duration ??
@@ -407,13 +425,15 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     );
   };
 
-  const handlePeriodCycle = async () => {
+  const availablePeriods = isUltimate
+    ? ["1ª Parte", "Intervalo", "2ª Parte"]
+    : ["1ª Parte", "Intervalo", "2ª Parte", "Prolongamento", "Penáltis"];
+
+  const handleSelectPeriod = async (nextPeriod: string) => {
     if (!canEdit) return;
+    setPeriodMenuOpen(false);
     triggerHaptic("medium");
     playSound("chime");
-    const periods = ["1ª Parte", "Intervalo", "2ª Parte", "Prolongamento", "Penáltis"];
-    const currentIdx = periods.indexOf(period);
-    const nextPeriod = periods[(currentIdx + 1) % periods.length];
 
     const halfMins = rules?.half_minutes ?? (matchData?.sport_type === "Futsal" ? 20 : 45);
     setPeriod(nextPeriod);
@@ -421,7 +441,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     let nextStoppage = stoppageMinutes;
     let nextRunning = isClockRunning;
     let nextClockStartedAt: number | null = nextRunning ? Date.now() : null;
-    if (nextPeriod === "Intervalo") {
+    if (nextPeriod === "Intervalo" || nextPeriod === "Penáltis" || nextPeriod === "Fim do Jogo") {
       nextRunning = false;
       nextClockStartedAt = null;
       setIsClockRunning(false);
@@ -447,6 +467,11 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         elapsed_seconds: nextElapsed,
       }
     );
+  };
+
+  const handlePeriodCycle = async () => {
+    if (!canEdit) return;
+    setPeriodMenuOpen(true);
   };
 
   const handleFinalizeMatch = () => {
@@ -513,6 +538,34 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     );
   };
 
+  const btnStyle = isTablet ? styles.railBtnTablet : styles.railBtnCompact;
+  const periodLabel = formatFootballPeriodLabel(period, locale);
+
+  const renderPullBadge = (side: "home" | "away") =>
+    isUltimate ? (
+      <TouchableOpacity
+        testID={`btn-pull-${side}`}
+        style={[
+          styles.badgePill,
+          pullingTeam === side && styles.pullActivePill,
+        ]}
+        onPress={() => handleTogglePull(side)}
+        disabled={!canEdit}
+        activeOpacity={0.75}
+      >
+        <Text
+          style={[
+            styles.badgeText,
+            pullingTeam === side && styles.pullActiveText,
+          ]}
+        >
+          {pullingTeam === side
+            ? (locale === "pt" ? "● PULL" : "● PULLING")
+            : (locale === "pt" ? "Ataque" : "Offense")}
+        </Text>
+      </TouchableOpacity>
+    ) : null;
+
   const renderSideActions = (side: "home" | "away") =>
     canEdit ? (
       <>
@@ -522,7 +575,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           icon="add"
           label={isUltimate ? (locale === "pt" ? "Pt" : "Score") : (locale === "pt" ? "Golo" : "Goal")}
           onPress={() => handleGoal(side)}
-          style={styles.railBtnCompact}
+          style={btnStyle}
         />
         <ScoreboardActionButton
           testID={`btn-undo-${side}`}
@@ -530,23 +583,26 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           icon="arrow-undo"
           label={t("scoreboard.undo") || "-1"}
           onPress={() => handleCorrectGoal(side)}
-          style={styles.railBtnCompact}
+          style={btnStyle}
         />
         {isUltimate ? (
           <>
             <ScoreboardActionButton
               testID={`btn-turnover-${side}`}
               variant="secondary"
-              label={"+TO"}
+              icon="repeat"
+              label={locale === "pt" ? "Perda" : "TOV"}
               onPress={() => handleTurnover(side)}
-              style={styles.railBtnCompact}
+              style={btnStyle}
             />
             <ScoreboardActionButton
               testID={`btn-timeout-${side}`}
               variant="secondary"
-              label={`TO`}
+              icon="timer-outline"
+              label={locale === "pt" ? "Pausa" : "Time"}
+              disabled={timeouts[side] <= 0}
               onPress={() => handleUltimateTimeout(side)}
-              style={styles.railBtnCompact}
+              style={btnStyle}
             />
           </>
         ) : (
@@ -556,28 +612,28 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
               variant="warning"
               label={(locale === "pt" ? "CA" : "YC")}
               onPress={() => handleCard(side, "yellow")}
-              style={styles.railBtnCompact}
+              style={btnStyle}
             />
             <ScoreboardActionButton
               testID={`btn-rc-${side}`}
               variant="danger"
               label={(locale === "pt" ? "CV" : "RC")}
               onPress={() => handleCard(side, "red")}
-              style={styles.railBtnCompact}
+              style={btnStyle}
             />
             <ScoreboardActionButton
               testID={`btn-corner-${side}`}
               variant="secondary"
               label={"+C"}
               onPress={() => handleStat(side, "corner")}
-              style={styles.railBtnCompact}
+              style={btnStyle}
             />
             <ScoreboardActionButton
               testID={`btn-foul-${side}`}
               variant="secondary"
               label={"+F"}
               onPress={() => handleStat(side, "foul")}
-              style={styles.railBtnCompact}
+              style={btnStyle}
             />
           </>
         )}
@@ -587,27 +643,6 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
   const renderTeamPills = (side: "home" | "away") =>
     isUltimate ? (
       <>
-        <TouchableOpacity
-          testID={`btn-pull-${side}`}
-          style={[
-            styles.badgePill,
-            pullingTeam === side && styles.pullActivePill,
-          ]}
-          onPress={() => handleTogglePull(side)}
-          disabled={!canEdit}
-          activeOpacity={0.75}
-        >
-          <Text
-            style={[
-              styles.badgeText,
-              pullingTeam === side && styles.pullActiveText,
-            ]}
-          >
-            {pullingTeam === side
-              ? (locale === "pt" ? "Pull" : "Pulling")
-              : (locale === "pt" ? "Recebe" : "Receiving")}
-          </Text>
-        </TouchableOpacity>
         <View style={styles.badgePill}>
           <Text style={styles.badgeText}>
             TO: <Text style={styles.digitalBadgeNum}>{timeouts[side]}/2</Text>
@@ -615,7 +650,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         </View>
         <View style={styles.badgePill}>
           <Text style={styles.badgeText}>
-            {(locale === "pt" ? "Turnovers" : "TOV")}:{" "}
+            Turnovers:{" "}
             <Text style={styles.digitalBadgeNum}>{turnovers[side]}</Text>
           </Text>
         </View>
@@ -658,7 +693,35 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           sportType: matchData.sport_type,
           sportLabel: getSportTranslation(matchData.sport_type, t),
           eventName,
-          statusBadge: period,
+          statusBadge: periodLabel,
+          headerActions:
+            canEdit && isPro ? (
+              <TouchableOpacity
+                testID="stats-toggle-btn"
+                style={[
+                  styles.headerStatsBtn,
+                  isTablet && styles.headerStatsBtnTablet,
+                  statsMode && styles.headerStatsBtnActive,
+                ]}
+                onPress={() => setStatsMode((prev) => !prev)}
+                activeOpacity={0.75}
+              >
+                <Ionicons
+                  name="stats-chart"
+                  size={isTablet ? 14 : 12}
+                  color={statsMode ? ScoreBoardTheme.surfaceContainerLowest : ScoreBoardTheme.onSurfaceVariant}
+                />
+                <Text
+                  style={[
+                    styles.headerStatsText,
+                    isTablet && styles.headerStatsTextTablet,
+                    statsMode && styles.headerStatsTextActive,
+                  ]}
+                >
+                  {statsMode ? "Stats: ON" : "Stats: OFF"}
+                </Text>
+              </TouchableOpacity>
+            ) : undefined,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
           finishLabel: t("scoreboard.endMatch") || "Terminar",
         }}
@@ -666,7 +729,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
       left={
         <ScoreboardTeamColumn
           teamName={teamA}
-          subLabel={null}
+          subLabel={renderPullBadge("home")}
           score={goals.home}
           pills={renderTeamPills("home")}
         />
@@ -680,9 +743,9 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
             disabled={!canEdit}
             activeOpacity={0.75}
           >
-            <Text style={styles.periodPillText}>{period}</Text>
+            <Text style={styles.periodPillText}>{periodLabel}</Text>
             <Ionicons
-              name="swap-vertical"
+              name="chevron-down"
               size={12}
               color={ScoreBoardTheme.onSurfaceVariant}
             />
@@ -734,18 +797,20 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
               </TouchableOpacity>
             )}
 
-            <TouchableOpacity
-              style={styles.stoppagePill}
-              onPress={addStoppage}
-              disabled={!canEdit}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.stoppageText}>
-                {t("scoreboard.football.stoppageShort", {
-                  min: stoppageMinutes,
-                }) || `Comp: +${stoppageMinutes}m`}
-              </Text>
-            </TouchableOpacity>
+            {!isUltimate && (
+              <TouchableOpacity
+                style={styles.stoppagePill}
+                onPress={addStoppage}
+                disabled={!canEdit}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.stoppageText}>
+                  {t("scoreboard.football.stoppageShort", {
+                    min: stoppageMinutes,
+                  }) || `Comp: +${stoppageMinutes}m`}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             {canEdit && (
               <TouchableOpacity
@@ -762,7 +827,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
       right={
         <ScoreboardTeamColumn
           teamName={teamB}
-          subLabel={null}
+          subLabel={renderPullBadge("away")}
           score={goals.away}
           pills={renderTeamPills("away")}
         />
@@ -826,14 +891,137 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           );
         }}
       />
+
+      <Modal
+        visible={periodMenuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPeriodMenuOpen(false)}
+      >
+        <TouchableOpacity
+          style={styles.periodModalOverlay}
+          activeOpacity={1}
+          onPress={() => setPeriodMenuOpen(false)}
+        >
+          <View style={styles.periodModalCard}>
+            <Text style={styles.periodModalTitle}>
+              {locale === "pt" ? "Período" : "Period"}
+            </Text>
+            {availablePeriods.map((p) => {
+              const selected = p === period;
+              return (
+                <TouchableOpacity
+                  key={p}
+                  style={[styles.periodOption, selected && styles.periodOptionActive]}
+                  onPress={() => void handleSelectPeriod(p)}
+                >
+                  <Text
+                    style={[
+                      styles.periodOptionText,
+                      selected && styles.periodOptionTextActive,
+                    ]}
+                  >
+                    {formatFootballPeriodLabel(p, locale)}
+                  </Text>
+                  {selected && (
+                    <Ionicons name="checkmark" size={16} color={ScoreBoardTheme.onSurface} />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   railBtnCompact: {
-    width: 40,
+    minWidth: 46,
     height: 36,
+    paddingHorizontal: 6,
+  },
+  railBtnTablet: {
+    minWidth: 68,
+    height: 58,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+  },
+  headerStatsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+  },
+  headerStatsBtnTablet: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  headerStatsBtnActive: {
+    backgroundColor: ScoreBoardTheme.onSurface,
+    borderColor: ScoreBoardTheme.onSurface,
+  },
+  headerStatsText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurfaceVariant,
+  },
+  headerStatsTextTablet: {
+    fontSize: 12,
+  },
+  headerStatsTextActive: {
+    color: ScoreBoardTheme.surfaceContainerLowest,
+  },
+  periodModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  periodModalCard: {
+    width: "100%",
+    maxWidth: 280,
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    padding: 12,
+    gap: 4,
+  },
+  periodModalTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  periodOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  periodOptionActive: {
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+  },
+  periodOptionText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: ScoreBoardTheme.onSurfaceVariant,
+  },
+  periodOptionTextActive: {
+    color: ScoreBoardTheme.onSurface,
+    fontWeight: "600",
   },
   badgePill: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHigh,

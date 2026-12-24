@@ -44,6 +44,7 @@ export interface CompactHeaderConfig {
   sportLabel: string;
   eventName: string;
   statusBadge?: string;
+  headerActions?: React.ReactNode;
   onFinish?: () => void;
   finishLabel?: string;
 }
@@ -115,6 +116,7 @@ export function ScoreboardMainCard({
               </View>
             )}
             {offlineBadge}
+            {compactHeader.headerActions}
             {onOpenObs && (
               <TouchableOpacity
                 style={[styles.compactActionBtn, isTablet && styles.compactActionBtnTablet]}

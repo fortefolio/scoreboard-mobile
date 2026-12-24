@@ -1,4 +1,5 @@
 import React from "react";
+import { View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { ScoreBoardTheme } from "@/constants/theme";
 
@@ -36,7 +37,45 @@ export function SportIcon({
     return <Ionicons name="football" size={size} color={color} />;
   }
   if (normalized.includes("ultimate") || normalized.includes("frisbee")) {
-    return <Ionicons name="disc-outline" size={size} color={color} />;
+    const outerW = Math.round(size * 0.96);
+    const outerH = Math.max(5, Math.round(size * 0.44));
+    const innerW = Math.round(outerW * 0.56);
+    const innerH = Math.max(2, Math.round(outerH * 0.48));
+    const stroke = Math.max(1.2, size * 0.085);
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+        accessibilityLabel="Ultimate Frisbee"
+      >
+        <View
+          style={{
+            width: outerW,
+            height: outerH,
+            borderRadius: outerH / 2,
+            borderWidth: stroke,
+            borderColor: color,
+            alignItems: "center",
+            justifyContent: "center",
+            transform: [{ rotate: "-14deg" }],
+          }}
+        >
+          <View
+            style={{
+              width: innerW,
+              height: innerH,
+              borderRadius: innerH / 2,
+              borderWidth: Math.max(1, stroke * 0.85),
+              borderColor: color,
+            }}
+          />
+        </View>
+      </View>
+    );
   }
   if (normalized.includes("basketball")) {
     return <Ionicons name="basketball" size={size} color={color} />;
