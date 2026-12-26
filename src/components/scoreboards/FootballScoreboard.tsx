@@ -243,9 +243,23 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         : {}),
       football: {
         ...fb,
+        goals: [goals.home, goals.away],
+        period,
         elapsed_seconds: resolvedElapsed,
         is_clock_running: resolvedRunning,
         clock_started_at: resolvedStartedAt,
+        stoppage_minutes: stoppageMinutes,
+        yellow_cards: yellowCards,
+        red_cards: redCards,
+        corners,
+        fouls,
+        ...(isUltimate
+          ? {
+              timeouts,
+              pulling_team: pullingTeam,
+              turnovers,
+            }
+          : {}),
         ...updates,
       },
     };
@@ -293,7 +307,9 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           minute,
           description: isUltimate
             ? `Score by ${side === "home" ? teamA : teamB}`
-            : `Golo de ${side === "home" ? teamA : teamB}!`,
+            : locale === "pt"
+            ? `Golo de ${side === "home" ? teamA : teamB}`
+            : `Goal by ${side === "home" ? teamA : teamB}`,
         },
         idempotencyKey
       );

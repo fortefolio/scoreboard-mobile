@@ -12,6 +12,9 @@ vi.mock("expo-router", () => ({
   useRouter: () => ({
     push: mockPush,
   }),
+  useFocusEffect: (cb: () => void | (() => void)) => {
+    React.useEffect(() => cb(), [cb]);
+  },
 }));
 
 // Mock Auth

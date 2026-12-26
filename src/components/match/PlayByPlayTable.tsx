@@ -90,7 +90,9 @@ export function PlayByPlayTable({
         const isGenericPointDesc =
           typeof data.description === "string" &&
           (data.description.startsWith("Ponto ganho por ") ||
-            data.description.startsWith("Point recorded for "));
+            data.description.startsWith("Point recorded for ") ||
+            data.description.startsWith("Golo de ") ||
+            data.description.startsWith("Goal by "));
         const rawDescription =
           data.description && !isGenericPointDesc
             ? data.description
@@ -99,6 +101,15 @@ export function PlayByPlayTable({
         const detail = (() => {
           if (data.type === "timeout") {
             return "Timeout";
+          }
+          if (data.type === "corner") {
+            return "Corner";
+          }
+          if (data.type === "foul") {
+            return "Foul";
+          }
+          if (data.type === "turnover") {
+            return "Turnover";
           }
           if (data.type === "substitution") {
             const parts: string[] = [];
@@ -153,6 +164,12 @@ export function PlayByPlayTable({
           }
           if (data.type === "period_change") {
             return <Ionicons name="flag-outline" size={11} color={iconColor} />;
+          }
+          if (data.type === "corner") {
+            return <Ionicons name="flag-outline" size={11} color={iconColor} />;
+          }
+          if (data.type === "foul") {
+            return <Ionicons name="hand-left-outline" size={11} color={iconColor} />;
           }
           if (data.type === "turnover") {
             return <Ionicons name="repeat" size={11} color={iconColor} />;

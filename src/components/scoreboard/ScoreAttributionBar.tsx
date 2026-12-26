@@ -211,9 +211,13 @@ export function ScoreAttributionBar({
                 ? isPt
                   ? "Nome da assistência..."
                   : "Assist player name..."
+                : players.length > 0
+                ? isPt
+                  ? "Ou escreve o nome..."
+                  : "Or type player name..."
                 : isPt
-                ? "Ou escreve o nome..."
-                : "Or type player name..."
+                ? "Nome do jogador..."
+                : "Type player name..."
             }
             placeholderTextColor={ScoreBoardTheme.textMuted}
             style={styles.customInput}
@@ -745,32 +749,35 @@ export function EventAttributionModal({
 const styles = StyleSheet.create({
   bar: {
     position: "absolute",
-    left: 12,
-    right: 12,
-    bottom: 8,
+    left: 16,
+    right: 16,
+    bottom: 14,
     zIndex: 50,
-    padding: 10,
-    borderRadius: 14,
+    maxWidth: 560,
+    alignSelf: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
     backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
     borderWidth: 1,
-    borderColor: ScoreBoardTheme.onSurfaceVariant,
+    borderColor: ScoreBoardTheme.borderSubtle,
   },
   barHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
+    gap: 10,
   },
   barTitle: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "600",
     color: ScoreBoardTheme.onSurface,
     flex: 1,
   },
   saveNow: {
     fontSize: 12,
-    fontWeight: "700",
-    color: "#34d399",
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
   },
   chipRow: {
     flexDirection: "row",
@@ -792,30 +799,33 @@ const styles = StyleSheet.create({
   },
   customRow: {
     flexDirection: "row",
+    alignItems: "center",
     gap: 8,
-    marginTop: 6,
+    marginTop: 10,
   },
   customInput: {
     flex: 1,
     backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     color: ScoreBoardTheme.onSurface,
     fontSize: 13,
   },
   okBtn: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
+    height: 38,
     justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: "#10b981",
+    alignItems: "center",
+    borderRadius: 10,
+    backgroundColor: ScoreBoardTheme.onSurface,
   },
   okBtnText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "700",
-    color: "#ffffff",
+    color: ScoreBoardTheme.surfaceContainerLowest,
   },
   modalBackdrop: {
     flex: 1,

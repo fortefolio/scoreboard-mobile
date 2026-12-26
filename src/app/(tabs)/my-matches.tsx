@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, { useState, useCallback, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { TopBar } from "@/components/TopBar";
 import { WorkspaceTabs } from "@/components/WorkspaceTabs";
 import { FeedHeader } from "@/components/FeedHeader";
@@ -100,9 +100,11 @@ export default function MyMatchesScreen() {
     }
   }, [user]);
 
-  useEffect(() => {
-    fetchMyMatches();
-  }, [fetchMyMatches]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchMyMatches();
+    }, [fetchMyMatches])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);

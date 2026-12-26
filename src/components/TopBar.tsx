@@ -296,7 +296,7 @@ export function TopBar({ onSearchPress }: TopBarProps) {
                   }, 100);
                 }}
               >
-                <Ionicons name="grid-outline" size={16} color="#a3a9b8" />
+                <Ionicons name="calendar-outline" size={16} color="#a3a9b8" />
                 <Text style={styles.menuItemText}>
                   {locale === "pt" ? "Os Meus Eventos" : "My Events"}
                 </Text>

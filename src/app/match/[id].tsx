@@ -46,6 +46,34 @@ import { MatchDetailSkeleton } from "@/components/common/Skeleton";
 import { supabase } from "@/lib/supabase/client";
 import { ScoreBoardTheme, Colors, Spacing } from "@/constants/theme";
 
+function formatMatchFootballClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function formatMatchFootballPeriod(period: string, locale: string): string {
+  if (locale === "pt") return period;
+  const enMap: Record<string, string> = {
+    "1ª Parte": "1st Half",
+    Intervalo: "Half Time",
+    "2ª Parte": "2nd Half",
+    Prolongamento: "Extra Time",
+    Penáltis: "Penalties",
+    "Fim do Jogo": "Full Time",
+  };
+  return enMap[period] ?? period;
+}
+
+function computeLiveFootballElapsed(fb: any, nowMs: number): number {
+  const base = typeof fb?.elapsed_seconds === "number" ? fb.elapsed_seconds : 0;
+  if (fb?.is_clock_running && typeof fb?.clock_started_at === "number") {
+    return base + Math.max(0, Math.floor((nowMs - fb.clock_started_at) / 1000));
+  }
+  return base;
+}
+
 export default function MatchDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -55,6 +83,30 @@ export default function MatchDetailScreen() {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [match, setMatch] = useState<any | null>(null);
+
+  useEffect(() => {
+    if (!isGoalBasedSport(match?.sport_type)) return;
+    const fb = match?.scores?.football;
+    setFootballClockSeconds(computeLiveFootballElapsed(fb, Date.now()));
+    if (
+      match?.status === "completed" ||
+      !fb?.is_clock_running ||
+      typeof fb?.clock_started_at !== "number"
+    ) {
+      return;
+    }
+    const interval = setInterval(() => {
+      setFootballClockSeconds(computeLiveFootballElapsed(fb, Date.now()));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [
+    match?.sport_type,
+    match?.status,
+    match?.scores?.football?.elapsed_seconds,
+    match?.scores?.football?.is_clock_running,
+    match?.scores?.football?.clock_started_at,
+    match?.scores?.football?.period,
+  ]);
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -63,6 +115,7 @@ export default function MatchDetailScreen() {
   const [activeTab, setActiveTab] = useState<"progress" | "lineups" | "rules" | "official" | "spirit">("progress");
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
   const [proModalVisible, setProModalVisible] = useState(false);
+  const [footballClockSeconds, setFootballClockSeconds] = useState(0);
 
   useEffect(() => {
     if (!user?.id) {
@@ -679,6 +732,23 @@ export default function MatchDetailScreen() {
                     ? t("status.completed") || "Completed"
                     : t("status.scheduled") || "Scheduled"}
                 </Text>
+              )}
+              {isGoalBasedSport(match.sport_type) && match.scores?.football && (
+                <View style={styles.clockPill} testID="match-detail-clock">
+                  {!isCompleted && match.scores.football.period ? (
+                    <Text style={styles.clockPeriodText}>
+                      {formatMatchFootballPeriod(match.scores.football.period, locale)} ·{" "}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.clockDigitsText}>
+                    {formatMatchFootballClock(footballClockSeconds)}
+                  </Text>
+                  {(match.scores.football.stoppage_minutes ?? 0) > 0 && (
+                    <Text style={styles.clockStoppageText}>
+                      {" "}+{match.scores.football.stoppage_minutes}&apos;
+                    </Text>
+                  )}
+                </View>
               )}
               {formattedMatchDate && (
                 <Text style={styles.matchDateText}>{formattedMatchDate}</Text>
@@ -1836,6 +1906,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
+  },
+  clockPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    marginTop: 2,
+  },
+  clockPeriodText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurfaceVariant,
+  },
+  clockDigitsText: {
+    fontFamily: "Digital7Mono",
+    fontSize: 13,
+    color: ScoreBoardTheme.onSurface,
+  },
+  clockStoppageText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#f59e0b",
   },
   livePulse: {
     width: 6,

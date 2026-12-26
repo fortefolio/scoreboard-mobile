@@ -74,8 +74,8 @@ export function BottomTabBar() {
       key: "my-events",
       label: locale === "pt" ? "Os Meus Eventos" : "My Events",
       route: "/(tabs)/my-matches",
-      activeIcon: "grid" as const,
-      inactiveIcon: "grid-outline" as const,
+      activeIcon: "calendar" as const,
+      inactiveIcon: "calendar-outline" as const,
       active: isMyEvents,
     },
     {

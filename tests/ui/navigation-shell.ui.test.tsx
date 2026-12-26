@@ -100,7 +100,7 @@ describe("Navigation & Shell (TopBar + BottomTabBar)", () => {
       expect(screen.getByText("umpire@scoreboard.dev")).toBeInTheDocument();
       expect(screen.getByTestId("menu-settings-btn")).toBeInTheDocument();
       expect(screen.getByTestId("menu-my-matches-btn")).toBeInTheDocument();
-      expect(screen.getByTestId("icon-grid-outline")).toBeInTheDocument();
+      expect(screen.getByTestId("icon-calendar-outline")).toBeInTheDocument();
       expect(screen.getByTestId("menu-logout-btn")).toBeInTheDocument();
 
       fireEvent.click(screen.getByTestId("menu-logout-btn"));
