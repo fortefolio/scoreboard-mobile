@@ -40,8 +40,7 @@ export function TournamentRosterSection({
   onTeamsChanged,
 }: TournamentRosterSectionProps) {
   const { user } = useAuth();
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t, locale } = useLanguage();
 
   const [tournament, setTournament] = useState<any | null>(initialTournament ?? null);
   const [participants, setParticipants] = useState<any[]>([]);
@@ -136,13 +135,14 @@ export function TournamentRosterSection({
     try {
       await Share.share({
         title: tournament?.name || "Tournament Signup",
-        message: isPt
-          ? `Inscreve-te em ${tournament?.name || "Torneio"}: ${url}`
-          : `Sign up for ${tournament?.name || "Tournament"}: ${url}`,
+        message: t("tournamentRoster.shareMessage", {
+          name: tournament?.name || t("common.tournament"),
+          url,
+        }),
         url,
       });
     } catch (err: any) {
-      Alert.alert(isPt ? "Erro ao Partilhar" : "Share Error", err?.message || "Could not open share sheet.");
+      Alert.alert(t("tournamentRoster.shareError"), err?.message || "Could not open share sheet.");
     }
   };
 
@@ -151,8 +151,8 @@ export function TournamentRosterSection({
     setMenuVisible(false);
     if (participants.length === 0) {
       Alert.alert(
-        isPt ? "Sem Equipas" : "No Teams",
-        isPt ? "Não existem equipas para exportar." : "There are no teams to export."
+        t("tournamentRoster.noTeamsTitle"),
+        t("tournamentRoster.noTeamsExport")
       );
       return;
     }
@@ -173,7 +173,7 @@ export function TournamentRosterSection({
         message: csv,
       });
     } catch (err: any) {
-      Alert.alert(isPt ? "Erro ao Exportar" : "Export Error", err?.message || "Could not export CSV.");
+      Alert.alert(t("tournamentRoster.exportError"), err?.message || "Could not export CSV.");
     }
   };
 
@@ -182,8 +182,8 @@ export function TournamentRosterSection({
     setMenuVisible(false);
     if (participants.length === 0) {
       Alert.alert(
-        isPt ? "Sem Equipas" : "No Teams",
-        isPt ? "Não existem equipas para imprimir." : "There are no teams to print."
+        t("tournamentRoster.noTeamsTitle"),
+        t("tournamentRoster.noTeamsPrint")
       );
       return;
     }
@@ -199,7 +199,7 @@ export function TournamentRosterSection({
         message: text,
       });
     } catch (err: any) {
-      Alert.alert(isPt ? "Erro ao Imprimir" : "Print Error", err?.message || "Could not open print/share sheet.");
+      Alert.alert(t("tournamentRoster.printError"), err?.message || "Could not open print/share sheet.");
     }
   };
 
@@ -208,8 +208,8 @@ export function TournamentRosterSection({
     const trimmed = newTeamName.trim();
     if (!trimmed) {
       Alert.alert(
-        isPt ? "Campo Obrigatório" : "Required Field",
-        isPt ? "Por favor insira o nome da equipa." : "Please enter the team name."
+        t("createTournament.requiredFieldTitle"),
+        t("tournamentRoster.enterTeamName")
       );
       return;
     }
@@ -231,12 +231,8 @@ export function TournamentRosterSection({
       onTeamsChanged?.();
     } catch (err: any) {
       Alert.alert(
-        isPt ? "Erro ao Adicionar" : "Error Adding Team",
-        mapErrorToUserMessage(
-          err,
-          isPt ? "pt" : "en",
-          isPt ? "Não foi possível adicionar a equipa." : "Could not add team."
-        )
+        t("tournamentRoster.addErrorTitle"),
+        mapErrorToUserMessage(err, locale, t("tournamentRoster.addErrorMsg"))
       );
     } finally {
       setSubmittingTeam(false);
@@ -246,14 +242,12 @@ export function TournamentRosterSection({
   const handleRemoveTeam = (participantId: string, teamName: string) => {
     if (!isOrganizer) return;
     Alert.alert(
-      isPt ? "Remover Equipa" : "Remove Team",
-      isPt
-        ? `Tem a certeza que deseja remover "${teamName}" do torneio?`
-        : `Are you sure you want to remove "${teamName}" from the tournament?`,
+      t("tournamentRoster.removeTeamTitle"),
+      t("tournamentRoster.removeTeamConfirm", { team: teamName }),
       [
-        { text: isPt ? "Cancelar" : "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: isPt ? "Remover" : "Remove",
+          text: t("tournamentRoster.remove"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -267,12 +261,8 @@ export function TournamentRosterSection({
               onTeamsChanged?.();
             } catch (err: any) {
               Alert.alert(
-                isPt ? "Erro ao Remover" : "Error Removing",
-                mapErrorToUserMessage(
-                  err,
-                  isPt ? "pt" : "en",
-                  isPt ? "Não foi possível remover." : "Could not remove."
-                )
+                t("tournamentRoster.removeErrorTitle"),
+                mapErrorToUserMessage(err, locale, t("tournamentRoster.removeErrorMsg"))
               );
             }
           },
@@ -342,7 +332,7 @@ export function TournamentRosterSection({
       .eq("id", item.id);
 
     if (error) {
-      Alert.alert(isPt ? "Erro" : "Error", error.message);
+      Alert.alert(t("common.error"), error.message);
       await fetchTeams();
     }
   };
@@ -444,12 +434,10 @@ export function TournamentRosterSection({
     <View style={styles.centered}>
       <Ionicons name="people-outline" size={48} color="#475569" />
       <Text style={styles.emptyTitle}>
-        {isPt ? "Nenhuma equipa inscrita" : "No teams registered"}
+        {t("tournamentRoster.emptyTitle")}
       </Text>
       <Text style={styles.emptySubtitle}>
-        {isPt
-          ? "As inscrições ainda não têm participantes confirmados."
-          : "There are no confirmed participants yet."}
+        {t("tournamentRoster.emptySubtitle")}
       </Text>
       {isOrganizer && (
         <TouchableOpacity
@@ -459,7 +447,7 @@ export function TournamentRosterSection({
         >
           <Ionicons name="add-circle-outline" size={18} color={ScoreBoardTheme.surfaceContainerLowest} style={{ marginRight: 6 }} />
           <Text style={styles.emptyAddBtnText}>
-            {isPt ? "Adicionar Primeira Equipa" : "Add First Team"}
+            {t("tournamentRoster.addFirstTeam")}
           </Text>
         </TouchableOpacity>
       )}
@@ -479,12 +467,13 @@ export function TournamentRosterSection({
       {/* Roster Toolbar */}
       <View style={[styles.rosterToolbar, embedded && styles.rosterToolbarEmbedded]}>
         <Text style={styles.tournamentName} numberOfLines={1}>
-          {embedded ? (isPt ? "Lista de Equipas" : "Tournament Roster") : tournament?.name}
+          {embedded ? t("tournamentRoster.rosterTitle") : tournament?.name}
         </Text>
         <Text style={styles.participantCount}>
-          {isPt
-            ? `Gerir equipas e jogadores (${participants.length} / ${maxTeams}).`
-            : `Manage participating teams and players (${participants.length} / ${maxTeams}).`}
+          {t("tournamentRoster.manageTeamsCount", {
+            count: participants.length,
+            max: maxTeams,
+          })}
         </Text>
 
         <View style={styles.toolbarActions}>
@@ -515,12 +504,8 @@ export function TournamentRosterSection({
                 ]}
               >
                 {isLimitReached
-                  ? isPt
-                    ? "Limite Atingido"
-                    : "Limit Reached"
-                  : isPt
-                  ? "Adicionar Equipa"
-                  : "Add Team"}
+                  ? t("tournamentRoster.limitReached")
+                  : t("tournamentRoster.addTeam")}
               </Text>
             </TouchableOpacity>
           )}
@@ -537,7 +522,7 @@ export function TournamentRosterSection({
               }}
             >
               <Text style={{ color: "#34d399", fontSize: 11, fontWeight: "600" }}>
-                {isPt
+                {locale === "pt"
                   ? `Check-in ${participants.filter((p) => p.checked_in).length}/${participants.length}`
                   : `Checked in ${participants.filter((p) => p.checked_in).length}/${participants.length}`}
               </Text>
@@ -573,7 +558,7 @@ export function TournamentRosterSection({
                 color={ScoreBoardTheme.textMuted}
               />
               <Text style={styles.menuItemText}>
-                {isPt ? "Partilhar Link de Inscrição" : "Share Signup Link"}
+                {t("tournamentRoster.shareSignupLink")}
               </Text>
             </TouchableOpacity>
 
@@ -594,7 +579,7 @@ export function TournamentRosterSection({
                   color={ScoreBoardTheme.textMuted}
                 />
                 <Text style={styles.menuItemText}>
-                  {isPt ? "Importar CSV" : "Import CSV"}
+                  {t("tournamentRoster.importCsv")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -614,7 +599,7 @@ export function TournamentRosterSection({
                   color={ScoreBoardTheme.textMuted}
                 />
                 <Text style={styles.menuItemText}>
-                  {isPt ? "Baralhar Cabeças de Série" : "Shuffle Seeds"}
+                  {t("tournamentRoster.shuffleSeeds")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -630,7 +615,7 @@ export function TournamentRosterSection({
                 color={ScoreBoardTheme.textMuted}
               />
               <Text style={styles.menuItemText}>
-                {isPt ? "Exportar CSV" : "Export CSV"}
+                {t("tournamentRoster.exportCsv")}
               </Text>
             </TouchableOpacity>
 
@@ -645,7 +630,7 @@ export function TournamentRosterSection({
                 color={ScoreBoardTheme.textMuted}
               />
               <Text style={styles.menuItemText}>
-                {isPt ? "Imprimir" : "Print"}
+                {t("tournamentRoster.print")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -690,17 +675,15 @@ export function TournamentRosterSection({
         >
           <View style={styles.addModalContent}>
             <Text style={styles.addModalTitle}>
-              {isPt ? "Adicionar Equipa" : "Add Team"}
+              {t("tournamentRoster.addTeam")}
             </Text>
             <Text style={styles.addModalSubtitle}>
-              {isPt
-                ? "Registe manualmente uma equipa ou jogador no torneio."
-                : "Manually register a team or player in the tournament."}
+              {t("tournamentRoster.addTeamSubtitle")}
             </Text>
 
             <TextInput
               style={styles.modalInput}
-              placeholder={isPt ? "Nome da Equipa / Jogadores" : "Team / Players Name"}
+              placeholder={t("tournamentRoster.teamNamePlaceholder")}
               placeholderTextColor="#64748b"
               value={newTeamName}
               onChangeText={setNewTeamName}
@@ -717,7 +700,7 @@ export function TournamentRosterSection({
                 }}
               >
                 <Text style={styles.modalCancelText}>
-                  {isPt ? "Cancelar" : "Cancel"}
+                  {t("common.cancel")}
                 </Text>
               </TouchableOpacity>
 
@@ -731,7 +714,7 @@ export function TournamentRosterSection({
                   <ActivityIndicator size="small" color="#ffffff" />
                 ) : (
                   <Text style={styles.modalSubmitText}>
-                    {isPt ? "Adicionar" : "Add"}
+                    {t("tournamentRoster.add")}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -755,12 +738,10 @@ export function TournamentRosterSection({
           >
             <View style={styles.addModalContent}>
               <Text style={styles.addModalTitle}>
-                {isPt ? "Importar Equipas (CSV)" : "Import Teams (CSV)"}
+                {t("tournamentRoster.importCsvTitle")}
               </Text>
               <Text style={styles.addModalSubtitle}>
-                {isPt
-                  ? "Cole linhas CSV (nome,email) ou um nome de equipa/jogador por linha."
-                  : "Paste CSV rows (name,email) or one team/player name per line."}
+                {t("tournamentRoster.importCsvSubtitle")}
               </Text>
 
               <TextInput
@@ -779,7 +760,7 @@ export function TournamentRosterSection({
                   onPress={() => setCsvModalVisible(false)}
                   disabled={importingCsv}
                 >
-                  <Text style={styles.modalCancelText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+                  <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.modalSubmitBtn}
@@ -788,8 +769,8 @@ export function TournamentRosterSection({
                     const { validRows, errors } = parseMobileTeamsCsv(csvText);
                     if (validRows.length === 0) {
                       Alert.alert(
-                        isPt ? "CSV Inválido" : "Invalid CSV",
-                        errors[0] || (isPt ? "Nenhuma equipa válida encontrada." : "No valid teams found.")
+                        t("tournamentRoster.invalidCsvTitle"),
+                        errors[0] || t("tournamentRoster.noValidTeams")
                       );
                       return;
                     }
@@ -801,7 +782,7 @@ export function TournamentRosterSection({
                       seed: participants.length + i + 1,
                     }));
                     if (rowsToInsert.length === 0) {
-                      Alert.alert(isPt ? "Limite Atingido" : "Limit Reached", isPt ? "Não há vagas disponíveis." : "No open slots.");
+                      Alert.alert(t("tournamentRoster.limitReached"), t("tournamentRoster.noOpenSlots"));
                       return;
                     }
                     setImportingCsv(true);
@@ -816,8 +797,8 @@ export function TournamentRosterSection({
                       onTeamsChanged?.();
                     } catch (err: any) {
                       Alert.alert(
-                        isPt ? "Erro ao Importar" : "Import Error",
-                        mapErrorToUserMessage(err, isPt ? "pt" : "en", isPt ? "Falha ao importar CSV." : "Failed to import CSV.")
+                        t("tournamentRoster.importErrorTitle"),
+                        mapErrorToUserMessage(err, locale, t("tournamentRoster.importErrorMsg"))
                       );
                     } finally {
                       setImportingCsv(false);
@@ -827,7 +808,7 @@ export function TournamentRosterSection({
                   {importingCsv ? (
                     <ActivityIndicator size="small" color="#ffffff" />
                   ) : (
-                    <Text style={styles.modalSubmitText}>{isPt ? "Importar" : "Import"}</Text>
+                    <Text style={styles.modalSubmitText}>{t("tournamentRoster.importBtn")}</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -877,9 +858,7 @@ export function TournamentRosterSection({
                 ))
               ) : (
                 <Text style={styles.emptySubtitle}>
-                  {isPt
-                    ? "Sem respostas adicionais no formulário."
-                    : "No additional registration responses."}
+                  {t("tournamentRoster.noExtraResponses")}
                 </Text>
               )}
             </ScrollView>
