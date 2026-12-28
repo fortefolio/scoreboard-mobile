@@ -128,7 +128,7 @@ export function TopBar({ onSearchPress }: TopBarProps) {
             onPress={() => setLangModalVisible(true)}
             activeOpacity={0.7}
           >
-            <Text style={styles.langBadge}>{locale === "pt" ? "PT" : "EN"}</Text>
+            <Text style={styles.langBadge}>{locale.toUpperCase()}</Text>
           </TouchableOpacity>
 
           {/* Notifications Bell (signed-in users) */}
@@ -197,7 +197,7 @@ export function TopBar({ onSearchPress }: TopBarProps) {
         >
           <View style={styles.langModalCard}>
             <Text style={styles.modalTitle}>
-              {locale === "pt" ? "Escolher Idioma" : "Select Language"}
+              {t("settings.preferences.selectLanguage")}
             </Text>
             <TouchableOpacity
               style={[styles.langOption, locale === "pt" && styles.langOptionActive]}
@@ -234,6 +234,24 @@ export function TopBar({ onSearchPress }: TopBarProps) {
                 EN
               </Text>
             </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.langOption, locale === "es" && styles.langOptionActive]}
+              onPress={async () => {
+                await setLocale("es");
+                setLangModalVisible(false);
+              }}
+            >
+              <Text style={styles.langOptionLabel}>Español</Text>
+              <Text
+                style={[
+                  styles.langOptionCode,
+                  locale === "es" && styles.langOptionCodeActive,
+                ]}
+              >
+                ES
+              </Text>
+            </TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -258,7 +276,7 @@ export function TopBar({ onSearchPress }: TopBarProps) {
             <View style={styles.userMenuHeader}>
               <View style={styles.userMenuTopRow}>
                 <Text style={styles.userMenuLabel}>
-                  {t("nav.signedInAs") || (locale === "pt" ? "Sessão iniciada como" : "Signed in as")}
+                  {t("nav.signedInAs")}
                 </Text>
                 <View style={styles.tierBadge}>
                   <Text style={[styles.tierBadgeText, isPro ? styles.tierBadgeTextPro : styles.tierBadgeTextFree]}>
@@ -298,7 +316,7 @@ export function TopBar({ onSearchPress }: TopBarProps) {
               >
                 <Ionicons name="calendar-outline" size={16} color="#a3a9b8" />
                 <Text style={styles.menuItemText}>
-                  {locale === "pt" ? "Os Meus Eventos" : "My Events"}
+                  {t("nav.myEvents")}
                 </Text>
               </TouchableOpacity>
 

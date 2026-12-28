@@ -4,10 +4,12 @@ import { Platform } from "react-native";
 import { Locale, Translations } from "./types";
 import { en } from "./locales/en";
 import { pt } from "./locales/pt";
+import { es } from "./locales/es";
 
 const dictionaries: Record<Locale, Translations> = {
   en,
   pt,
+  es,
 };
 
 interface LanguageContextType {
@@ -84,13 +86,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     async function loadSavedLocale() {
       try {
         const saved = await getStoredLocale();
-        if (saved && (saved === "en" || saved === "pt")) {
+        if (saved && (saved === "en" || saved === "pt" || saved === "es")) {
           setLocaleState(saved as Locale);
         } else {
           // Detect device locale
           const primaryLanguage = getDeviceLocaleCode();
           if (primaryLanguage.startsWith("pt")) {
             setLocaleState("pt");
+          } else if (primaryLanguage.startsWith("es")) {
+            setLocaleState("es");
           }
         }
       } catch (e) {

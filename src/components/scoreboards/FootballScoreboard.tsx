@@ -47,6 +47,17 @@ interface FootballScoreboardProps {
 
 function formatFootballPeriodLabel(period: string, locale: string): string {
   if (locale === "pt") return period;
+  if (locale === "es") {
+    const esMap: Record<string, string> = {
+      "1ª Parte": "1.ª Parte",
+      Intervalo: "Descanso",
+      "2ª Parte": "2.ª Parte",
+      Prolongamento: "Prórroga",
+      Penáltis: "Penaltis",
+      "Fim do Jogo": "Final",
+    };
+    return esMap[period] ?? period;
+  }
   const enMap: Record<string, string> = {
     "1ª Parte": "1st Half",
     Intervalo: "Half Time",
@@ -309,6 +320,8 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
             ? `Score by ${side === "home" ? teamA : teamB}`
             : locale === "pt"
             ? `Golo de ${side === "home" ? teamA : teamB}`
+            : locale === "es"
+            ? `Gol de ${side === "home" ? teamA : teamB}`
             : `Goal by ${side === "home" ? teamA : teamB}`,
         },
         idempotencyKey
@@ -576,8 +589,8 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           ]}
         >
           {pullingTeam === side
-            ? (locale === "pt" ? "● PULL" : "● PULLING")
-            : (locale === "pt" ? "Ataque" : "Offense")}
+            ? `● ${t("scoreboard.football.pulling")}`
+            : t("scoreboard.football.offense")}
         </Text>
       </TouchableOpacity>
     ) : null;
@@ -689,13 +702,13 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         )}
         <View style={styles.badgePill}>
           <Text style={styles.badgeText}>
-            {(locale === "pt" ? "Cantos" : "Corners")}:{" "}
+            {t("scoreboard.football.corners")}:{" "}
             <Text style={styles.digitalBadgeNum}>{corners[side]}</Text>
           </Text>
         </View>
         <View style={styles.badgePill}>
           <Text style={styles.badgeText}>
-            {(locale === "pt" ? "Faltas" : "Fouls")}:{" "}
+            {t("scoreboard.football.fouls")}:{" "}
             <Text style={styles.digitalBadgeNum}>{fouls[side]}</Text>
           </Text>
         </View>
@@ -921,7 +934,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         >
           <View style={styles.periodModalCard}>
             <Text style={styles.periodModalTitle}>
-              {locale === "pt" ? "Período" : "Period"}
+              {locale === "pt" ? "Período" : locale === "es" ? "Periodo" : "Period"}
             </Text>
             {availablePeriods.map((p) => {
               const selected = p === period;

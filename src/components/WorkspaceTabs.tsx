@@ -11,24 +11,23 @@ interface WorkspaceTabsProps {
 }
 
 export function WorkspaceTabs({ activeTab }: WorkspaceTabsProps) {
-  const { t, locale } = useLanguage();
+  const { t } = useLanguage();
   const router = useRouter();
-  const isPt = locale === "pt";
 
   const tabs: { key: WorkspaceTabKey; label: string; route: string }[] = [
     {
       key: "my-matches",
-      label: t("nav.myMatches") || (isPt ? "Os Meus Jogos" : "My Matches"),
+      label: t("nav.myMatches"),
       route: "/(tabs)/my-matches",
     },
     {
       key: "my-tournaments",
-      label: t("nav.myTournaments") || (isPt ? "Os Meus Torneios" : "My Tournaments"),
+      label: t("nav.myTournaments"),
       route: "/(tabs)/my-tournaments",
     },
     {
       key: "umpiring",
-      label: isPt ? "Arbitragem" : "Umpiring",
+      label: t("nav.umpiring"),
       route: "/(tabs)/umpiring",
     },
   ];

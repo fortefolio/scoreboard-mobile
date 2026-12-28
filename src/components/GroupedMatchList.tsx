@@ -62,9 +62,8 @@ export function GroupedMatchList({
   onAuthRequired,
   renderRowActions,
 }: GroupedMatchListProps) {
-  const { locale } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
-  const isPt = locale === "pt";
 
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const groups = useMemo(() => groupMatchesByTournament(matches), [matches]);
@@ -80,9 +79,7 @@ export function GroupedMatchList({
     <View style={styles.listContainer}>
       {groups.map((group) => {
         const isCollapsed = !!collapsedGroups[group.key];
-        const countLabel = isPt
-          ? `Jogos (${group.matches.length})`
-          : `Matches (${group.matches.length})`;
+        const countLabel = t("common.matchesCountLabel", { count: group.matches.length });
 
         return (
           <View key={group.key} style={styles.groupCard}>
@@ -111,7 +108,7 @@ export function GroupedMatchList({
                   >
                     <Text style={styles.groupTitle} numberOfLines={1}>
                       {group.tournamentName ||
-                        (isPt ? "Torneio" : "Tournament")}
+                        t("common.tournament")}
                     </Text>
                     {((showOrganizer && group.organizerUsername) || group.locationText) && (
                       <Text style={styles.organizerText} numberOfLines={1}>
@@ -135,7 +132,7 @@ export function GroupedMatchList({
                     />
                   </View>
                   <Text style={styles.groupTitle} numberOfLines={1}>
-                    {isPt ? "Jogos Isolados" : "Standalone Matches"}
+                    {t("common.standaloneMatches")}
                   </Text>
                 </View>
               )}

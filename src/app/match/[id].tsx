@@ -55,6 +55,17 @@ function formatMatchFootballClock(totalSeconds: number): string {
 
 function formatMatchFootballPeriod(period: string, locale: string): string {
   if (locale === "pt") return period;
+  if (locale === "es") {
+    const esMap: Record<string, string> = {
+      "1ª Parte": "1.ª Parte",
+      Intervalo: "Descanso",
+      "2ª Parte": "2.ª Parte",
+      Prolongamento: "Prórroga",
+      Penáltis: "Penaltis",
+      "Fim do Jogo": "Final",
+    };
+    return esMap[period] ?? period;
+  }
   const enMap: Record<string, string> = {
     "1ª Parte": "1st Half",
     Intervalo: "Half Time",

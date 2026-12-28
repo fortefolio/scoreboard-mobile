@@ -14,8 +14,23 @@ vi.mock("@/lib/supabase/client", () => ({
   },
 }));
 
+import { en } from "@/lib/i18n/locales/en";
+
 vi.mock("@/lib/i18n", () => ({
-  useLanguage: () => ({ locale: "en", t: (k: string) => k }),
+  useLanguage: () => ({
+    locale: "en",
+    t: (path: string, params?: Record<string, string | number>) => {
+      let val: any = en;
+      for (const part of path.split(".")) val = val?.[part];
+      let out = typeof val === "string" ? val : path;
+      if (params) {
+        for (const [k, v] of Object.entries(params)) {
+          out = out.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+        }
+      }
+      return out;
+    },
+  }),
 }));
 
 describe("Mobile SpiritScoreCard — Ultimate Frisbee", () => {

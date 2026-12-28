@@ -819,6 +819,17 @@ export default function ProfileScreen() {
                       EN
                     </Text>
                   </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.langPill, locale === "es" && styles.langPillActive]}
+                    onPress={() => {
+                      setLocale("es");
+                      if (user) handleSavePreferences("es");
+                    }}
+                  >
+                    <Text style={[styles.langPillText, locale === "es" && styles.langPillTextActive]}>
+                      ES
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               </View>
 

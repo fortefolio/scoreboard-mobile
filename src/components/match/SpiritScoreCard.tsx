@@ -26,14 +26,13 @@ export interface MatchSpiritData {
 
 const SPIRIT_CATEGORIES: Array<{
   key: keyof TeamSpiritScores;
-  en: string;
-  pt: string;
+  labelKey: string;
 }> = [
-  { key: "rules", en: "Rules Knowledge", pt: "Conhecimento das Regras" },
-  { key: "fouls", en: "Fouls & Contact", pt: "Faltas e Contacto" },
-  { key: "fair", en: "Fair-Mindedness", pt: "Desportivismo" },
-  { key: "attitude", en: "Positive Attitude", pt: "Atitude Positiva" },
-  { key: "communication", en: "Communication", pt: "Comunicação" },
+  { key: "rules", labelKey: "scoreboard.spirit.rules" },
+  { key: "fouls", labelKey: "scoreboard.spirit.fouls" },
+  { key: "fair", labelKey: "scoreboard.spirit.fair" },
+  { key: "attitude", labelKey: "scoreboard.spirit.attitude" },
+  { key: "communication", labelKey: "scoreboard.spirit.communication" },
 ];
 
 function normalizeSpirit(raw?: Partial<TeamSpiritScores>): TeamSpiritScores {
@@ -70,8 +69,7 @@ export function SpiritScoreCard({
   canEdit,
   onSaved,
 }: SpiritScoreCardProps) {
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
 
   const initialSpirit = (matchScores?.spirit || {}) as MatchSpiritData;
   const [homeSpirit, setHomeSpirit] = useState<TeamSpiritScores>(() =>
@@ -115,8 +113,8 @@ export function SpiritScoreCard({
         .eq("id", matchId);
       if (error) {
         Alert.alert(
-          isPt ? "Erro" : "Error",
-          error.message || (isPt ? "Erro ao guardar." : "Failed to save spirit score.")
+          t("common.error"),
+          error.message || t("scoreboard.spirit.saveError")
         );
         return;
       }
@@ -133,11 +131,9 @@ export function SpiritScoreCard({
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>Spirit of the Game</Text>
+          <Text style={styles.title}>{t("scoreboard.spirit.title")}</Text>
           <Text style={styles.subtitle}>
-            {isPt
-              ? "Classificação pós-jogo (0–4 por categoria · máx. 20)"
-              : "Post-match rating (0–4 per category · max 20)"}
+            {t("scoreboard.spirit.subtitle")}
           </Text>
         </View>
         <View style={styles.totalsRow}>
@@ -174,9 +170,10 @@ export function SpiritScoreCard({
       </View>
 
       <Text style={styles.helperText}>
-        {isPt
-          ? `Classificação para ${teamNames[activeSide === "home" ? 0 : 1]} (atribuída por ${teamNames[activeSide === "home" ? 1 : 0]})`
-          : `Rating for ${teamNames[activeSide === "home" ? 0 : 1]} (given by ${teamNames[activeSide === "home" ? 1 : 0]})`}
+        {t("scoreboard.spirit.ratingFor", {
+          team: teamNames[activeSide === "home" ? 0 : 1],
+          opponent: teamNames[activeSide === "home" ? 1 : 0],
+        })}
       </Text>
 
       <View style={styles.list}>
@@ -189,7 +186,7 @@ export function SpiritScoreCard({
             ]}
           >
             <Text numberOfLines={1} style={styles.catLabel}>
-              {isPt ? cat.pt : cat.en}
+              {t(cat.labelKey)}
             </Text>
             <View style={styles.scoreBtns}>
               {[0, 1, 2, 3, 4].map((val) => {
@@ -201,7 +198,7 @@ export function SpiritScoreCard({
                     onPress={() => setScore(cat.key, val)}
                     style={[styles.scoreBtn, selected && styles.scoreBtnActive]}
                     accessibilityRole="button"
-                    accessibilityLabel={`${cat.en}: ${val}`}
+                    accessibilityLabel={`${t(cat.labelKey)}: ${val}`}
                   >
                     <Text
                       style={[
@@ -226,13 +223,13 @@ export function SpiritScoreCard({
             onPress={handleSave}
             disabled={saving}
             accessibilityRole="button"
-            accessibilityLabel={isPt ? "Guardar Spirit" : "Save Spirit"}
+            accessibilityLabel={t("scoreboard.spirit.save")}
           >
             {saving ? (
               <ActivityIndicator size="small" color={ScoreBoardTheme.background} />
             ) : (
               <Text style={styles.saveBtnText}>
-                {isPt ? "Guardar Spirit" : "Save Spirit"}
+                {t("scoreboard.spirit.save")}
               </Text>
             )}
           </TouchableOpacity>

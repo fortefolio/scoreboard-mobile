@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n";
 import { ScoreBoardTheme } from "@/constants/theme";
 
 export function BottomTabBar() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -72,7 +72,7 @@ export function BottomTabBar() {
     },
     {
       key: "my-events",
-      label: locale === "pt" ? "Os Meus Eventos" : "My Events",
+      label: t("nav.myEvents") || "My Events",
       route: "/(tabs)/my-matches",
       activeIcon: "calendar" as const,
       inactiveIcon: "calendar-outline" as const,
