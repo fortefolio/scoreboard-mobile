@@ -43,7 +43,6 @@ export function CreateMatchModal({
   userId,
 }: CreateMatchModalProps) {
   const { t, locale } = useLanguage();
-  const isPt = locale === "pt";
 
   const [team1, setTeam1] = useState("");
   const [team2, setTeam2] = useState("");
@@ -87,8 +86,8 @@ export function CreateMatchModal({
   const handleSubmit = async () => {
     if (!userId) {
       Alert.alert(
-        isPt ? "Autenticação Necessária" : "Authentication Required",
-        isPt ? "Precisa de ter sessão iniciada." : "Please sign in to create a match."
+        t("createMatch.authRequiredTitle"),
+        t("createMatch.authRequiredMsg")
       );
       return;
     }
@@ -98,10 +97,8 @@ export function CreateMatchModal({
 
     if (!trimmedTeam1 || !trimmedTeam2) {
       Alert.alert(
-        isPt ? "Campos Obrigatórios" : "Required Fields",
-        isPt
-          ? "Por favor introduza o nome de ambas as equipas/jogadores."
-          : "Please enter both team/player names."
+        t("createMatch.requiredFieldsTitle"),
+        t("createMatch.requiredFieldsMsg")
       );
       return;
     }
@@ -112,10 +109,8 @@ export function CreateMatchModal({
       const parsedDate = new Date(trimmedDate);
       if (isNaN(parsedDate.getTime())) {
         Alert.alert(
-          isPt ? "Data Inválida" : "Invalid Date",
-          isPt
-            ? "Formato de data inválido. Use AAAA-MM-DD ou AAAA-MM-DD HH:mm."
-            : "Invalid date format. Use YYYY-MM-DD or YYYY-MM-DD HH:mm."
+          t("createMatch.invalidDateTitle"),
+          t("createMatch.invalidDateMsg")
         );
         return;
       }
@@ -152,8 +147,8 @@ export function CreateMatchModal({
       }
     } catch (err: any) {
       Alert.alert(
-        isPt ? "Erro ao Criar Jogo" : "Error Creating Match",
-        err?.message || (isPt ? "Ocorreu um erro inesperado." : "An unexpected error occurred.")
+        t("createMatch.errorTitle"),
+        err?.message || t("createMatch.unexpectedError")
       );
     } finally {
       setSubmitting(false);
@@ -185,10 +180,10 @@ export function CreateMatchModal({
                 </View>
                 <View>
                   <Text style={styles.headerTitle}>
-                    {isPt ? "Criar Novo Jogo" : "Create New Match"}
+                    {t("createMatch.title")}
                   </Text>
                   <Text style={styles.headerSubtitle}>
-                    {isPt ? "Agende um jogo individual" : "Schedule a standalone match"}
+                    {t("createMatch.subtitle")}
                   </Text>
                 </View>
               </View>
@@ -214,11 +209,11 @@ export function CreateMatchModal({
               <View style={styles.teamsRow}>
                 <View style={[styles.fieldGroup, { flex: 1 }]}>
                   <Text style={styles.label}>
-                    {isPt ? "Equipa / Jogador 1 *" : "Team / Player 1 *"}
+                    {t("createMatch.team1Label")}
                   </Text>
                   <TextInput
                     style={styles.input}
-                    placeholder={isPt ? "Ex: Equipa Alfa" : "e.g., Team Alpha"}
+                    placeholder={t("createMatch.team1Placeholder")}
                     placeholderTextColor="#64748b"
                     value={team1}
                     onChangeText={(v) => {
@@ -237,18 +232,18 @@ export function CreateMatchModal({
                     style={{ marginTop: 4 }}
                   >
                     <Text style={{ color: "#94a3b8", fontSize: 11, fontWeight: "600" }}>
-                      {isPt ? "Usar equipa guardada" : "Pick saved team"}
+                      {t("createMatch.pickSavedTeam")}
                     </Text>
                   </TouchableOpacity>
                 </View>
 
                 <View style={[styles.fieldGroup, { flex: 1 }]}>
                   <Text style={styles.label}>
-                    {isPt ? "Equipa / Jogador 2 *" : "Team / Player 2 *"}
+                    {t("createMatch.team2Label")}
                   </Text>
                   <TextInput
                     style={styles.input}
-                    placeholder={isPt ? "Ex: Equipa Beta" : "e.g., Team Beta"}
+                    placeholder={t("createMatch.team2Placeholder")}
                     placeholderTextColor="#64748b"
                     value={team2}
                     onChangeText={(v) => {
@@ -266,7 +261,7 @@ export function CreateMatchModal({
                     style={{ marginTop: 4 }}
                   >
                     <Text style={{ color: "#94a3b8", fontSize: 11, fontWeight: "600" }}>
-                      {isPt ? "Usar equipa guardada" : "Pick saved team"}
+                      {t("createMatch.pickSavedTeam")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -274,7 +269,7 @@ export function CreateMatchModal({
 
               {/* Sport Selector Dropdown */}
               <DropdownSelect
-                label={isPt ? "Modalidade Desportiva" : "Sport"}
+                label={t("common.sport")}
                 value={sport}
                 options={SPORTS.map((s) => ({
                   value: s,
@@ -290,12 +285,12 @@ export function CreateMatchModal({
             {/* Scheduled Date */}
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>
-                {isPt ? "Data e Hora Agendada" : "Scheduled Date & Time"}
+                {t("createMatch.scheduledDateTime")}
               </Text>
               <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
                 <TextInput
                   style={[styles.input, { flex: 1 }]}
-                  placeholder={isPt ? "AAAA-MM-DD HH:mm (opcional)" : "YYYY-MM-DD HH:mm (optional)"}
+                  placeholder={t("createMatch.dateTimePlaceholder")}
                   placeholderTextColor="#64748b"
                   value={matchDate}
                   onChangeText={setMatchDate}
@@ -319,26 +314,24 @@ export function CreateMatchModal({
                   }}
                   disabled={submitting}
                   testID="match-date-picker-btn"
-                  accessibilityLabel={isPt ? "Escolher data e hora" : "Pick date and time"}
+                  accessibilityLabel={t("createMatch.pickDateTimeA11y")}
                 >
                   <Ionicons name="calendar-outline" size={18} color={ScoreBoardTheme.onSurface} />
                 </TouchableOpacity>
               </View>
               <Text style={styles.fieldHelper}>
-                {isPt
-                  ? "Se deixar em branco, o jogo será agendado para o momento atual."
-                  : "If left blank, match will be scheduled for the current moment."}
+                {t("createMatch.blankDateHelper")}
               </Text>
             </View>
 
             <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
               <View style={[styles.fieldGroup, { flex: 1 }]}>
                 <Text style={styles.label}>
-                  {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                  {t("createMatch.cityOptional")}
                 </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                  placeholder={t("createMatch.cityPlaceholder")}
                   placeholderTextColor="#64748b"
                   value={locationCity}
                   onChangeText={setLocationCity}
@@ -349,11 +342,11 @@ export function CreateMatchModal({
               </View>
               <View style={[styles.fieldGroup, { flex: 1 }]}>
                 <Text style={styles.label}>
-                  {isPt ? "País (Opcional)" : "Country (Optional)"}
+                  {t("createMatch.countryOptional")}
                 </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                  placeholder={t("createMatch.countryPlaceholder")}
                   placeholderTextColor="#64748b"
                   value={locationCountry}
                   onChangeText={setLocationCountry}
@@ -374,7 +367,7 @@ export function CreateMatchModal({
               testID="cancel-create-match-btn"
             >
               <Text style={styles.cancelBtnText}>
-                {isPt ? "Cancelar" : "Cancel"}
+                {t("common.cancel")}
               </Text>
             </TouchableOpacity>
 
@@ -395,7 +388,7 @@ export function CreateMatchModal({
                     style={{ marginRight: 6 }}
                   />
                   <Text style={styles.submitBtnText}>
-                    {isPt ? "Criar Jogo" : "Create Match"}
+                    {t("createMatch.submit")}
                   </Text>
                 </>
               )}
@@ -433,13 +426,9 @@ export function CreateMatchModal({
         inline
         visible={feedbackModalVisible}
         type="success"
-        title={isPt ? "Jogo criado" : "Match created"}
-        message={
-          isPt
-            ? "O seu jogo está agendado e pronto a pontuar."
-            : "Your match is scheduled and ready to score."
-        }
-        confirmText={isPt ? "Concluir" : "Done"}
+        title={t("createMatch.successTitle")}
+        message={t("createMatch.successMessage")}
+        confirmText={t("createMatch.done")}
         testID="success-modal-confirm-btn"
         onConfirm={() => {
           setFeedbackModalVisible(false);

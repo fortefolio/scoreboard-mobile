@@ -149,8 +149,8 @@ export function CreateTournamentModal({
   const handleSubmit = async () => {
     if (!userId) {
       Alert.alert(
-        isPt ? "Autenticação Necessária" : "Authentication Required",
-        isPt ? "Precisa de ter sessão iniciada." : "Please sign in to create an event."
+        t("createTournament.authRequiredTitle"),
+        t("createTournament.authRequiredMsg")
       );
       return;
     }
@@ -158,8 +158,8 @@ export function CreateTournamentModal({
     const trimmedName = name.trim();
     if (!trimmedName) {
       Alert.alert(
-        isPt ? "Campo Obrigatório" : "Required Field",
-        isPt ? "Por favor introduza o nome do torneio." : "Please enter a tournament name."
+        t("createTournament.requiredFieldTitle"),
+        t("createTournament.requiredFieldMsg")
       );
       return;
     }
@@ -169,30 +169,24 @@ export function CreateTournamentModal({
 
     if (trimmedStart && isNaN(Date.parse(trimmedStart))) {
       Alert.alert(
-        isPt ? "Data Inválida" : "Invalid Date",
-        isPt
-          ? "A data de início deve estar no formato AAAA-MM-DD."
-          : "Start date must be in YYYY-MM-DD format."
+        t("createTournament.invalidDateTitle"),
+        t("createTournament.invalidStartDateMsg")
       );
       return;
     }
 
     if (trimmedEnd && isNaN(Date.parse(trimmedEnd))) {
       Alert.alert(
-        isPt ? "Data Inválida" : "Invalid Date",
-        isPt
-          ? "A data de fim deve estar no formato AAAA-MM-DD."
-          : "End date must be in YYYY-MM-DD format."
+        t("createTournament.invalidDateTitle"),
+        t("createTournament.invalidEndDateMsg")
       );
       return;
     }
 
     if (trimmedStart && trimmedEnd && new Date(trimmedStart) > new Date(trimmedEnd)) {
       Alert.alert(
-        isPt ? "Data Inválida" : "Invalid Date",
-        isPt
-          ? "A data de início não pode ser posterior à data de fim."
-          : "Tournament Start Date cannot be after the End Date."
+        t("createTournament.invalidDateTitle"),
+        t("createTournament.startAfterEndMsg")
       );
       return;
     }
@@ -261,8 +255,8 @@ export function CreateTournamentModal({
       }
     } catch (err: any) {
       Alert.alert(
-        isPt ? "Erro ao Criar Torneio" : "Error Creating Tournament",
-        err?.message || (isPt ? "Ocorreu um erro inesperado." : "An unexpected error occurred.")
+        t("createTournament.errorTitle"),
+        err?.message || t("createMatch.unexpectedError")
       );
     } finally {
       setSubmitting(false);
@@ -294,10 +288,10 @@ export function CreateTournamentModal({
                 </View>
                 <View>
                   <Text style={styles.headerTitle}>
-                    {isPt ? "Criar Novo Torneio" : "Create New Tournament"}
+                    {t("createTournament.title")}
                   </Text>
                   <Text style={styles.headerSubtitle}>
-                    {isPt ? "Configure a sua competição" : "Configure your competition"}
+                    {t("createTournament.subtitle")}
                   </Text>
                 </View>
               </View>
@@ -320,11 +314,11 @@ export function CreateTournamentModal({
               {/* Tournament Name */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Nome do Torneio *" : "Tournament Name *"}
+                  {t("createTournament.nameLabel")}
                 </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder={isPt ? "Ex: Torneio de Padel Primavera 2026" : "e.g., Spring Padel Open 2026"}
+                  placeholder={t("createTournament.namePlaceholder")}
                   placeholderTextColor="#64748b"
                   value={name}
                   onChangeText={setName}
@@ -338,7 +332,7 @@ export function CreateTournamentModal({
 
               {/* Sport Selector Dropdown */}
               <DropdownSelect
-                label={isPt ? "Modalidade Desportiva" : "Sport"}
+                label={t("common.sport")}
                 value={sport}
                 options={SPORTS.map((s) => ({
                   value: s,
@@ -353,7 +347,7 @@ export function CreateTournamentModal({
 
               {/* Stage 1 Format Dropdown */}
               <DropdownSelect
-                label={isPt ? "Formato da 1ª Fase" : "1st Stage Format"}
+                label={t("createTournament.stage1Format")}
                 value={stage1Type}
                 options={STAGE_TYPES.filter((st) => !st.padelOnly || sport === "Padel").map((st) => ({
                   value: st.key,
@@ -384,7 +378,7 @@ export function CreateTournamentModal({
             {(stage1Type === "americano" || stage1Type === "mexicano") && (
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Pontos por Jogo" : "Points per Match"}
+                  {t("createTournament.pointsPerMatch")}
                 </Text>
                 <View style={styles.presetRow}>
                   {[16, 21, 24, 32].map((pts) => {
@@ -414,7 +408,7 @@ export function CreateTournamentModal({
             {/* Max Teams */}
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>
-                {isPt ? "Número Máximo de Equipas" : "Max Teams"}
+                {t("createTournament.maxTeams")}
               </Text>
               <View style={styles.presetRow}>
                 {PRESET_TEAMS.map((num) => {
@@ -444,7 +438,7 @@ export function CreateTournamentModal({
             <View style={styles.datesRow}>
               <View style={[styles.fieldGroup, { flex: 1 }]}>
                 <Text style={styles.label}>
-                  {isPt ? "Data de Início" : "Start Date"}
+                  {t("createTournament.startDate")}
                 </Text>
                 <TextInput
                   style={styles.input}
@@ -458,7 +452,7 @@ export function CreateTournamentModal({
               </View>
               <View style={[styles.fieldGroup, { flex: 1 }]}>
                 <Text style={styles.label}>
-                  {isPt ? "Data de Fim" : "End Date"}
+                  {t("createTournament.endDate")}
                 </Text>
                 <TextInput
                   style={styles.input}
@@ -476,13 +470,13 @@ export function CreateTournamentModal({
             <View style={{ flexDirection: "row", gap: 10 }}>
               <View style={[styles.fieldGroup, { flex: 1 }]}>
                 <Text style={styles.label}>
-                  {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                  {t("createMatch.cityOptional")}
                 </Text>
                 <TextInput
                   style={styles.input}
                   value={locationCity}
                   onChangeText={setLocationCity}
-                  placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                  placeholder={t("createMatch.cityPlaceholder")}
                   placeholderTextColor="#64748b"
                   editable={!submitting}
                   maxLength={80}
@@ -490,13 +484,13 @@ export function CreateTournamentModal({
               </View>
               <View style={[styles.fieldGroup, { flex: 1 }]}>
                 <Text style={styles.label}>
-                  {isPt ? "País (Opcional)" : "Country (Optional)"}
+                  {t("createMatch.countryOptional")}
                 </Text>
                 <TextInput
                   style={styles.input}
                   value={locationCountry}
                   onChangeText={setLocationCountry}
-                  placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                  placeholder={t("createMatch.countryPlaceholder")}
                   placeholderTextColor="#64748b"
                   editable={!submitting}
                   maxLength={80}
@@ -506,7 +500,7 @@ export function CreateTournamentModal({
 
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>
-                {isPt ? "Visibilidade" : "Visibility"}
+                {t("createTournament.visibility")}
               </Text>
               <View style={styles.visibilityRow}>
                 {VISIBILITY_OPTIONS.map((v) => {
@@ -549,7 +543,7 @@ export function CreateTournamentModal({
               testID="cancel-create-btn"
             >
               <Text style={styles.cancelBtnText}>
-                {isPt ? "Cancelar" : "Cancel"}
+                {t("common.cancel")}
               </Text>
             </TouchableOpacity>
 
@@ -570,7 +564,7 @@ export function CreateTournamentModal({
                     style={{ marginRight: 6 }}
                   />
                   <Text style={styles.submitBtnText}>
-                    {isPt ? "Criar Torneio" : "Create Tournament"}
+                    {t("createTournament.submit")}
                   </Text>
                 </>
               )}
@@ -583,8 +577,8 @@ export function CreateTournamentModal({
         inline
         visible={feedbackModalVisible}
         type="success"
-        title={isPt ? "Sucesso" : "Success"}
-        message={isPt ? "Torneio criado com sucesso!" : "Tournament created successfully!"}
+        title={t("common.success")}
+        message={t("createTournament.successMessage")}
         confirmText="OK"
         testID="success-modal-confirm-btn"
         onConfirm={() => {
