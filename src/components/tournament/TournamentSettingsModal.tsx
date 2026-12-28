@@ -119,7 +119,7 @@ export function TournamentSettingsModal({
   onDeleteSuccess,
 }: TournamentSettingsModalProps) {
   const { user } = useAuth();
-  const { locale } = useLanguage();
+  const { t, locale } = useLanguage();
   const isPt = locale === "pt";
   const isOrganizer = Boolean(
     user?.id && tournament?.organizer_id && user.id === tournament.organizer_id
@@ -183,24 +183,24 @@ export function TournamentSettingsModal({
 
     if (trimmedStart && isNaN(Date.parse(trimmedStart))) {
       Alert.alert(
-        isPt ? "Data Inválida" : "Invalid Date",
-        isPt ? "Data de início inválida (use AAAA-MM-DD)." : "Invalid start date (use YYYY-MM-DD)."
+        t("createTournament.invalidDateTitle"),
+        t("tournamentSettings.invalidStartDate")
       );
       return;
     }
 
     if (trimmedEnd && isNaN(Date.parse(trimmedEnd))) {
       Alert.alert(
-        isPt ? "Data Inválida" : "Invalid Date",
-        isPt ? "Data de fim inválida (use AAAA-MM-DD)." : "Invalid end date (use YYYY-MM-DD)."
+        t("createTournament.invalidDateTitle"),
+        t("tournamentSettings.invalidEndDate")
       );
       return;
     }
 
     if (trimmedStart && trimmedEnd && new Date(trimmedStart) > new Date(trimmedEnd)) {
       Alert.alert(
-        isPt ? "Data Inválida" : "Invalid Date",
-        isPt ? "Data de início não pode ser posterior à de fim." : "Start date cannot be after end date."
+        t("createTournament.invalidDateTitle"),
+        t("createTournament.startAfterEndMsg")
       );
       return;
     }
@@ -229,14 +229,14 @@ export function TournamentSettingsModal({
       if (error) throw error;
 
       Alert.alert(
-        isPt ? "Sucesso" : "Success",
-        isPt ? "Definições do torneio atualizadas." : "Tournament settings updated."
+        t("common.success"),
+        t("tournamentSettings.updatedSuccess")
       );
       onUpdateSuccess();
     } catch (err: any) {
       Alert.alert(
-        isPt ? "Erro ao Guardar" : "Error Saving",
-        err?.message || (isPt ? "Erro ao atualizar definições." : "Failed to update settings.")
+        t("tournamentSettings.saveErrorTitle"),
+        err?.message || t("tournamentSettings.updateError")
       );
     } finally {
       setSaving(false);
@@ -249,7 +249,7 @@ export function TournamentSettingsModal({
       ...prev,
       {
         id,
-        label: isPt ? "Novo Campo" : "New Field",
+        label: t("tournamentSettings.newField"),
         type: "text",
         required: false,
         options: ["Option 1"],
@@ -278,7 +278,7 @@ export function TournamentSettingsModal({
     try {
       const sanitized = signupFields.map((f) => ({
         id: f.id,
-        label: f.label.trim() || (isPt ? "Campo" : "Field"),
+        label: f.label.trim() || t("tournamentSettings.untitledField"),
         type: f.type,
         required: f.required,
         ...(f.type === "select"
@@ -304,14 +304,14 @@ export function TournamentSettingsModal({
       if (error) throw error;
 
       Alert.alert(
-        isPt ? "Sucesso" : "Success",
-        isPt ? "Formulário de inscrição guardado." : "Signup form configuration saved."
+        t("common.success"),
+        t("tournamentSettings.formSavedSuccess")
       );
       onUpdateSuccess();
     } catch (err: any) {
       Alert.alert(
-        isPt ? "Erro ao Guardar" : "Error Saving",
-        err?.message || (isPt ? "Erro ao guardar formulário." : "Failed to save form config.")
+        t("tournamentSettings.saveErrorTitle"),
+        err?.message || t("tournamentSettings.formSaveError")
       );
     } finally {
       setSavingForm(false);
@@ -321,14 +321,12 @@ export function TournamentSettingsModal({
   const handleDelete = () => {
     if (!isOrganizer) return;
     Alert.alert(
-      isPt ? "Eliminar Torneio" : "Delete Tournament",
-      isPt
-        ? "Tem a certeza que deseja eliminar este torneio? Esta ação é irreversível."
-        : "Are you sure you want to delete this tournament? This action cannot be undone.",
+      t("tournamentSettings.deleteTournament"),
+      t("tournamentSettings.deleteConfirm"),
       [
-        { text: isPt ? "Cancelar" : "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: isPt ? "Eliminar" : "Delete",
+          text: t("common.delete"),
           style: "destructive",
           onPress: async () => {
             setDeleting(true);
@@ -341,14 +339,14 @@ export function TournamentSettingsModal({
               if (error) throw error;
 
               Alert.alert(
-                isPt ? "Sucesso" : "Success",
-                isPt ? "Torneio eliminado com sucesso." : "Tournament deleted successfully."
+                t("common.success"),
+                t("tournamentSettings.deletedSuccess")
               );
               onDeleteSuccess();
             } catch (err: any) {
               Alert.alert(
-                isPt ? "Erro ao Eliminar" : "Error Deleting",
-                err?.message || (isPt ? "Erro ao eliminar torneio." : "Failed to delete tournament.")
+                t("tournamentSettings.deleteErrorTitle"),
+                err?.message || t("tournamentSettings.deleteError")
               );
             } finally {
               setDeleting(false);
@@ -381,7 +379,7 @@ export function TournamentSettingsModal({
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>
-              {isPt ? "Definições do Torneio" : "Tournament Settings"}
+              {t("tournamentSettings.title")}
             </Text>
             <TouchableOpacity
               onPress={onClose}
@@ -402,12 +400,12 @@ export function TournamentSettingsModal({
             {/* Card 1: General Configuration */}
             <View style={styles.sectionCard}>
               <Text style={styles.sectionHeading}>
-                {isPt ? "Configuração Geral" : "General Configuration"}
+                {t("tournamentSettings.generalConfig")}
               </Text>
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Data de Início do Torneio" : "Tournament Start Date"}
+                  {t("tournamentSettings.startDate")}
                 </Text>
                 <View style={styles.inputWithIcon}>
                   <TextInput
@@ -429,7 +427,7 @@ export function TournamentSettingsModal({
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Data de Fim do Torneio" : "Tournament End Date"}
+                  {t("tournamentSettings.endDate")}
                 </Text>
                 <View style={styles.inputWithIcon}>
                   <TextInput
@@ -451,7 +449,7 @@ export function TournamentSettingsModal({
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Número de Campos Disponíveis" : "Number of Available Courts"}
+                  {t("tournamentSettings.availableCourts")}
                 </Text>
                 <TextInput
                   style={styles.input}
@@ -467,7 +465,7 @@ export function TournamentSettingsModal({
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Visibilidade do Torneio" : "Tournament Visibility"}
+                  {t("tournamentSettings.visibility")}
                 </Text>
                 <View style={styles.segmentedTrack}>
                   {VISIBILITY_OPTIONS.map((v) => {
@@ -503,7 +501,7 @@ export function TournamentSettingsModal({
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Número Máximo de Equipas" : "Maximum Number of Teams"}
+                  {t("tournamentSettings.maxTeams")}
                 </Text>
                 <View style={styles.maxTeamsSaveRow}>
                   <TextInput
@@ -530,7 +528,7 @@ export function TournamentSettingsModal({
                       />
                     ) : (
                       <Text style={styles.primaryBtnText}>
-                        {isPt ? "Guardar" : "Save Settings"}
+                        {t("tournamentSettings.saveSettings")}
                       </Text>
                     )}
                   </TouchableOpacity>
@@ -544,25 +542,19 @@ export function TournamentSettingsModal({
                 <View style={styles.builderTitleWrap}>
                   <View style={styles.builderTitleRow}>
                     <Text style={styles.sectionHeading}>
-                      {isPt ? "Formulário de Inscrição" : "Signup Form Builder"}
+                      {t("tournamentSettings.formBuilder")}
                     </Text>
                     <View style={styles.countBadge}>
                       <Text style={styles.countBadgeText}>
                         {signupFields.length}{" "}
-                        {isPt
-                          ? signupFields.length === 1
-                            ? "campo"
-                            : "campos"
-                          : signupFields.length === 1
-                          ? "field"
-                          : "fields"}
+                        {signupFields.length === 1
+                          ? t("tournamentSettings.fieldSingular")
+                          : t("tournamentSettings.fieldPlural")}
                       </Text>
                     </View>
                   </View>
                   <Text style={styles.builderSubtitle}>
-                    {isPt
-                      ? "Configura campos de inscrição, respostas obrigatórias e opções para participantes."
-                      : "Configure registration fields, required responses, and options for participants."}
+                    {t("tournamentSettings.formBuilderDesc")}
                   </Text>
                 </View>
               </View>
@@ -579,7 +571,7 @@ export function TournamentSettingsModal({
                     color={ScoreBoardTheme.onSurface}
                   />
                   <Text style={styles.secondaryBtnText}>
-                    {isPt ? "Adicionar Campo" : "Add Field"}
+                    {t("tournamentSettings.addField")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -599,9 +591,7 @@ export function TournamentSettingsModal({
                 <View style={styles.builderBody}>
                   {signupFields.length === 0 ? (
                     <Text style={styles.emptyFieldsText}>
-                      {isPt
-                        ? "Nenhum campo personalizado adicionado."
-                        : "No custom signup fields configured yet."}
+                      {t("tournamentSettings.noCustomFields")}
                     </Text>
                   ) : (
                     signupFields.map((field) => {
@@ -623,7 +613,7 @@ export function TournamentSettingsModal({
                               </View>
                               <View style={{ flex: 1 }}>
                                 <Text style={styles.fieldCardTitle} numberOfLines={2}>
-                                  {field.label || (isPt ? "Campo" : "Untitled Field")}
+                                  {field.label || t("tournamentSettings.untitledField")}
                                 </Text>
                                 <Text style={styles.fieldCardSubtitle}>
                                   {isPt ? typeMeta.descPt : typeMeta.descEn}
@@ -634,7 +624,7 @@ export function TournamentSettingsModal({
                             <View style={styles.fieldCardControls}>
                               <View style={styles.requiredWrap}>
                                 <Text style={styles.requiredLabel}>
-                                  {isPt ? "Obrigatório" : "Required"}
+                                  {t("tournamentSettings.required")}
                                 </Text>
                                 <Switch
                                   value={field.required}
@@ -669,7 +659,7 @@ export function TournamentSettingsModal({
                           {/* Field Label */}
                           <View style={styles.fieldGroup}>
                             <Text style={styles.label}>
-                              {isPt ? "Nome do Campo" : "Field Label"}
+                              {t("tournamentSettings.fieldLabel")}
                             </Text>
                             <TextInput
                               style={styles.input}
@@ -677,7 +667,7 @@ export function TournamentSettingsModal({
                               onChangeText={(txt) =>
                                 handleUpdateField(field.id, { label: txt })
                               }
-                              placeholder={isPt ? "Ex.: Tamanho" : "e.g. T-Shirt Size"}
+                              placeholder={t("tournamentSettings.fieldLabelPlaceholder")}
                               placeholderTextColor={ScoreBoardTheme.textMuted}
                             />
                           </View>
@@ -685,7 +675,7 @@ export function TournamentSettingsModal({
                           {/* Field Type */}
                           <View style={styles.fieldGroup}>
                             <Text style={styles.label}>
-                              {isPt ? "Tipo de Campo" : "Field Type"}
+                              {t("tournamentSettings.fieldType")}
                             </Text>
                             <View style={styles.typePillsRow}>
                               {FIELD_TYPES.map((ft) => {
@@ -720,7 +710,7 @@ export function TournamentSettingsModal({
                           {field.type === "select" && (
                             <View style={styles.fieldGroup}>
                               <Text style={styles.label}>
-                                {isPt ? "Opções" : "Options"}
+                                {t("tournamentSettings.options")}
                               </Text>
                               <View style={styles.optionsList}>
                                 {(field.options || []).map((opt, oIdx) => (
@@ -733,7 +723,7 @@ export function TournamentSettingsModal({
                                         next[oIdx] = txt;
                                         handleUpdateField(field.id, { options: next });
                                       }}
-                                      placeholder={`${isPt ? "Opção" : "Option"} ${oIdx + 1}`}
+                                      placeholder={`${t("tournamentSettings.option")} ${oIdx + 1}`}
                                       placeholderTextColor={ScoreBoardTheme.textMuted}
                                     />
                                     <TouchableOpacity
@@ -759,7 +749,7 @@ export function TournamentSettingsModal({
                                     handleUpdateField(field.id, {
                                       options: [
                                         ...(field.options || []),
-                                        `${isPt ? "Opção" : "Option"} ${(field.options?.length || 0) + 1}`,
+                                        `${t("tournamentSettings.option")} ${(field.options?.length || 0) + 1}`,
                                       ],
                                     })
                                   }
@@ -770,7 +760,7 @@ export function TournamentSettingsModal({
                                     color={ScoreBoardTheme.onSurfaceVariant}
                                   />
                                   <Text style={styles.addOptionText}>
-                                    {isPt ? "Adicionar Opção" : "Add Option"}
+                                    {t("tournamentSettings.addOption")}
                                   </Text>
                                 </TouchableOpacity>
                               </View>
@@ -780,7 +770,7 @@ export function TournamentSettingsModal({
                           {field.type === "text" && (
                             <View style={styles.fieldGroup}>
                               <Text style={styles.label}>
-                                {isPt ? "Texto de Exemplo" : "Placeholder Text"}
+                                {t("tournamentSettings.placeholderText")}
                               </Text>
                               <TextInput
                                 style={styles.input}
@@ -788,7 +778,7 @@ export function TournamentSettingsModal({
                                 onChangeText={(txt) =>
                                   handleUpdateField(field.id, { placeholder: txt })
                                 }
-                                placeholder={isPt ? "Ex.: cartão de cidadão" : "e.g. ID number"}
+                                placeholder={t("tournamentSettings.placeholderExample")}
                                 placeholderTextColor={ScoreBoardTheme.textMuted}
                               />
                             </View>
@@ -828,7 +818,7 @@ export function TournamentSettingsModal({
                           {field.type === "checkbox" && (
                             <View style={styles.fieldGroup}>
                               <Text style={styles.label}>
-                                {isPt ? "Descrição / Subtexto" : "Description / Subtext"}
+                                {t("tournamentSettings.descriptionLabel")}
                               </Text>
                               <TextInput
                                 style={[styles.input, styles.textArea]}
@@ -854,12 +844,10 @@ export function TournamentSettingsModal({
                   {/* Builder Footer */}
                   <View style={styles.builderFooter}>
                     <Text style={styles.builderFooterTitle}>
-                      {isPt ? "Configuração Concluída?" : "Configuration Complete?"}
+                      {t("tournamentSettings.configComplete")}
                     </Text>
                     <Text style={styles.builderFooterSubtitle}>
-                      {isPt
-                        ? "Guarda as alterações para atualizar o portal de inscrição."
-                        : "Save your changes to update the live registration portal."}
+                      {t("tournamentSettings.configCompleteDesc")}
                     </Text>
                     <View style={styles.builderFooterBtns}>
                       <TouchableOpacity
@@ -868,7 +856,7 @@ export function TournamentSettingsModal({
                         activeOpacity={0.75}
                       >
                         <Text style={styles.secondaryBtnText}>
-                          {isPt ? "Pré-visualizar" : "Preview Form"}
+                          {t("tournamentSettings.previewForm")}
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -884,7 +872,7 @@ export function TournamentSettingsModal({
                           />
                         ) : (
                           <Text style={styles.primaryBtnText}>
-                            {isPt ? "Guardar Formulário" : "Save Form Config"}
+                            {t("tournamentSettings.saveFormConfig")}
                           </Text>
                         )}
                       </TouchableOpacity>
@@ -897,12 +885,10 @@ export function TournamentSettingsModal({
             {/* Card 3: Danger Zone */}
             <View style={styles.dangerZone}>
               <Text style={styles.dangerTitle}>
-                {isPt ? "Zona de Perigo" : "Danger Zone"}
+                {t("tournament.dangerZone")}
               </Text>
               <Text style={styles.dangerDesc}>
-                {isPt
-                  ? "Eliminar um torneio é uma ação permanente. Todos os jogos, equipas e pontuações históricas serão apagados."
-                  : "Deleting a tournament is a permanent action. All matches, team rosters, and historical scores will be erased permanently."}
+                {t("tournament.dangerZoneDesc")}
               </Text>
               <TouchableOpacity
                 style={styles.deleteBtn}
@@ -922,9 +908,7 @@ export function TournamentSettingsModal({
                       style={{ marginRight: 8 }}
                     />
                     <Text style={styles.deleteBtnText}>
-                      {isPt
-                        ? "Eliminar Torneio Permanentemente"
-                        : "Permanently Delete Tournament"}
+                      {t("tournamentSettings.deletePermanent")}
                     </Text>
                   </>
                 )}
@@ -945,7 +929,7 @@ export function TournamentSettingsModal({
           <View style={styles.previewCard}>
             <View style={styles.previewHeader}>
               <Text style={styles.previewTitle}>
-                {isPt ? "Pré-visualização do Formulário" : "Form Preview"}
+                {t("tournamentSettings.previewTitle")}
               </Text>
               <TouchableOpacity onPress={() => setPreviewVisible(false)}>
                 <Ionicons name="close" size={20} color={ScoreBoardTheme.textMuted} />
@@ -954,7 +938,7 @@ export function TournamentSettingsModal({
             <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: 10 }}>
               {signupFields.length === 0 ? (
                 <Text style={styles.helperText}>
-                  {isPt ? "Sem campos configurados." : "No custom fields configured."}
+                  {t("tournamentSettings.noFieldsConfigured")}
                 </Text>
               ) : (
                 signupFields.map((f) => (
