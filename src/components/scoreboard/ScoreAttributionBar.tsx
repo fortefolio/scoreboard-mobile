@@ -45,8 +45,7 @@ export function ScoreAttributionBar({
   onDismiss,
   onPlayerAdded,
 }: ScoreAttributionBarProps) {
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
   const allowAssists = supportsAssists(sportType);
 
   const [scorerName, setScorerName] = useState("");
@@ -150,17 +149,13 @@ export function ScoreAttributionBar({
         <Text style={styles.barTitle} numberOfLines={1}>
           {pending.label} —{" "}
           {pickingAssist
-            ? isPt
-              ? "Assistência?"
-              : "Assist?"
-            : isPt
-            ? "Quem marcou?"
-            : "Who scored?"}
+            ? t("scoreboard.attribution.assistPrompt")
+            : t("scoreboard.attribution.whoScored")}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {pickingAssist && (
             <TouchableOpacity onPress={() => void commitAttribution(scorerName)}>
-              <Text style={styles.saveNow}>{isPt ? "Guardar" : "Save"}</Text>
+              <Text style={styles.saveNow}>{t("common.save")}</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity onPress={onDismiss}>
@@ -176,7 +171,7 @@ export function ScoreAttributionBar({
               onPress={() => setShowCustomInput(true)}
               style={styles.playerChip}
             >
-              <Text style={styles.playerChipText}>{isPt ? "+ Nome" : "+ Name"}</Text>
+              <Text style={styles.playerChipText}>{t("scoreboard.attribution.addName")}</Text>
             </TouchableOpacity>
             {players.map((p, idx) => (
               <TouchableOpacity
@@ -208,16 +203,10 @@ export function ScoreAttributionBar({
             onBlur={() => setIsInteracting(false)}
             placeholder={
               pickingAssist
-                ? isPt
-                  ? "Nome da assistência..."
-                  : "Assist player name..."
+                ? t("scoreboard.attribution.assistPlaceholder")
                 : players.length > 0
-                ? isPt
-                  ? "Ou escreve o nome..."
-                  : "Or type player name..."
-                : isPt
-                ? "Nome do jogador..."
-                : "Type player name..."
+                ? t("scoreboard.attribution.orTypePlayerName")
+                : t("scoreboard.attribution.typePlayerName")
             }
             placeholderTextColor={ScoreBoardTheme.textMuted}
             style={styles.customInput}
@@ -254,8 +243,7 @@ export function SubstitutionModal({
   volleyballSetSubs,
   onSubmit,
 }: SubstitutionModalProps) {
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
 
   const [side, setSide] = useState<"home" | "away">("home");
   const [step, setStep] = useState<"out" | "in">("out");
@@ -367,7 +355,7 @@ export function SubstitutionModal({
         <View style={[styles.modalCard, { maxHeight: "88%" }]}>
           <View style={styles.barHeader}>
             <Text style={styles.modalTitle}>
-              {isPt ? "Registar substituição" : "Log substitution"}
+              {t("scoreboard.attribution.logSub")}
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {typeof maxSubstitutions === "number" && maxSubstitutions > 0 && (
@@ -389,23 +377,22 @@ export function SubstitutionModal({
 
           {limitReached && (
             <Text style={{ fontSize: 11, color: "#fcd34d", marginTop: 6 }}>
-              {isPt
-                ? `Limite de ${maxSubstitutions} substituições atingido.`
-                : `Substitution limit (${maxSubstitutions}) reached.`}
+              {t("scoreboard.attribution.maxSubsReached", { max: maxSubstitutions ?? 0 })}
             </Text>
           )}
 
           {lastLoggedPill && (
             <Text style={{ fontSize: 11, color: "#34d399", marginTop: 6 }}>
-              {isPt ? `Registada: ${lastLoggedPill}` : `Logged: ${lastLoggedPill}`}
+              {t("scoreboard.attribution.subLogged", { summary: lastLoggedPill })}
             </Text>
           )}
 
           {requiredReturnPlayer && (
             <Text style={{ fontSize: 11, color: "#7dd3fc", marginTop: 6 }}>
-              {isPt
-                ? `Regra FIVB: ${playerOut} só pode ser substituído por ${requiredReturnPlayer} neste set.`
-                : `FIVB rule: ${playerOut} may only be replaced by ${requiredReturnPlayer} this set.`}
+              {t("scoreboard.attribution.fivbReturnRule", {
+                playerOut,
+                playerIn: requiredReturnPlayer,
+              })}
             </Text>
           )}
 
@@ -432,8 +419,8 @@ export function SubstitutionModal({
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
             <Text style={styles.fieldLabel}>
               {step === "out"
-                ? isPt ? "1. Quem sai?" : "1. Player Out"
-                : isPt ? "2. Quem entra?" : "2. Player In"}
+                ? t("scoreboard.attribution.playerOutStep")
+                : t("scoreboard.attribution.playerInStep")}
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               {step === "in" && playerOut ? (
@@ -453,8 +440,8 @@ export function SubstitutionModal({
                 <TouchableOpacity onPress={() => setShowAllInStep((v) => !v)}>
                   <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
                     {showAllInStep
-                      ? isPt ? "Filtrar" : "Filter"
-                      : isPt ? "Mostrar todos" : "Show all"}
+                      ? t("scoreboard.attribution.filter")
+                      : t("scoreboard.attribution.showAll")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -497,7 +484,7 @@ export function SubstitutionModal({
                   style={[styles.playerChip, { minWidth: "47%", flexGrow: 1, paddingVertical: 9, borderStyle: "dashed" }]}
                 >
                   <Text style={[styles.playerChipText, { color: ScoreBoardTheme.textMuted }]}>
-                    {isPt ? "+ Outro nome" : "+ Custom name"}
+                    {t("scoreboard.attribution.customName")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -520,8 +507,8 @@ export function SubstitutionModal({
                   }}
                   placeholder={
                     step === "out"
-                      ? isPt ? "Nome do jogador que sai" : "Player leaving"
-                      : isPt ? "Nome do jogador que entra" : "Player entering"
+                      ? t("scoreboard.attribution.playerLeaving")
+                      : t("scoreboard.attribution.playerEntering")
                   }
                   placeholderTextColor={ScoreBoardTheme.textMuted}
                   style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
@@ -529,7 +516,7 @@ export function SubstitutionModal({
                 />
                 {step === "out" && customName.trim().length > 0 && (
                   <TouchableOpacity onPress={handleCustomApply} style={[styles.okBtn, { paddingVertical: 9 }]}>
-                    <Text style={styles.okBtnText}>{isPt ? "Seguinte" : "Next"}</Text>
+                    <Text style={styles.okBtnText}>{t("common.next")}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -538,7 +525,7 @@ export function SubstitutionModal({
 
           <View style={styles.teamTabs}>
             <TouchableOpacity onPress={onClose} style={styles.cancelBtn}>
-              <Text style={styles.cancelText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+              <Text style={styles.cancelText}>{t("common.cancel")}</Text>
             </TouchableOpacity>
             {playerOut.trim().length > 0 && playerIn.trim().length > 0 && (
               <TouchableOpacity
@@ -557,7 +544,7 @@ export function SubstitutionModal({
               ]}
             >
               <Text style={styles.confirmText}>
-                {isPt ? "Registar Sub" : "Log Sub"}
+                {t("scoreboard.attribution.logSubShort")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -596,8 +583,7 @@ export function EventAttributionModal({
   players,
   onSaved,
 }: EventAttributionModalProps) {
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
   const allowAssist = supportsAssists(sportType);
 
   const [scorer, setScorer] = useState("");
@@ -652,7 +638,7 @@ export function EventAttributionModal({
           <View style={styles.barHeader}>
             <View style={{ flex: 1 }}>
               <Text style={styles.modalTitle}>
-                {isPt ? "Atribuir golo" : "Goal attribution"}
+                {t("scoreboard.attribution.goalAttribution")}
               </Text>
               <Text style={{ fontSize: 12, color: ScoreBoardTheme.textMuted, marginTop: 2 }} numberOfLines={1}>
                 {event.minute ? `${event.minute}' · ` : ""}
@@ -665,7 +651,7 @@ export function EventAttributionModal({
           </View>
 
           <ScrollView style={{ maxHeight: 300, marginTop: 12 }}>
-            <Text style={styles.fieldLabel}>{isPt ? "Marcador" : "Scorer"}</Text>
+            <Text style={styles.fieldLabel}>{t("scoreboard.attribution.scorerLabel")}</Text>
             {players.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
                 <View style={styles.chipRow}>
@@ -687,7 +673,7 @@ export function EventAttributionModal({
             <TextInput
               value={scorer}
               onChangeText={setScorer}
-              placeholder={isPt ? "Nome do marcador" : "Scorer name"}
+              placeholder={t("scoreboard.attribution.scorerNamePlaceholder")}
               placeholderTextColor={ScoreBoardTheme.textMuted}
               style={styles.modalInput}
             />
@@ -695,7 +681,7 @@ export function EventAttributionModal({
             {allowAssist && (
               <>
                 <Text style={styles.fieldLabel}>
-                  {isPt ? "Assistência (opcional)" : "Assist (optional)"}
+                  {t("scoreboard.attribution.assistOptional")}
                 </Text>
                 {players.length > 0 && (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
@@ -720,7 +706,7 @@ export function EventAttributionModal({
                 <TextInput
                   value={assist}
                   onChangeText={setAssist}
-                  placeholder={isPt ? "Nome da assistência" : "Assist player name"}
+                  placeholder={t("scoreboard.attribution.assistPlaceholder")}
                   placeholderTextColor={ScoreBoardTheme.textMuted}
                   style={styles.modalInput}
                 />
@@ -730,14 +716,14 @@ export function EventAttributionModal({
 
           <View style={styles.teamTabs}>
             <TouchableOpacity onPress={onClose} style={styles.cancelBtn} disabled={saving}>
-              <Text style={styles.cancelText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+              <Text style={styles.cancelText}>{t("common.cancel")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => void handleSave()}
               disabled={saving || !scorer.trim()}
               style={[styles.confirmBtn, (!scorer.trim() || saving) && { opacity: 0.4 }]}
             >
-              <Text style={styles.confirmText}>{isPt ? "Guardar" : "Save"}</Text>
+              <Text style={styles.confirmText}>{t("common.save")}</Text>
             </TouchableOpacity>
           </View>
         </View>
