@@ -34,8 +34,7 @@ export function ProUpgradeModal({
   onClose,
   onUpgraded,
 }: ProUpgradeModalProps) {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   const [offerings, setOfferings] = useState<{ monthly: any | null; annual: any | null }>({
     monthly: null,
@@ -70,19 +69,17 @@ export function ProUpgradeModal({
   const annualPrice = loadingOfferings
     ? "..."
     : offerings.annual?.product?.priceString ||
-      (isPt ? "Indisponível" : "Unavailable");
+      t("proUpgrade.unavailable");
   const monthlyPrice = loadingOfferings
     ? "..."
     : offerings.monthly?.product?.priceString ||
-      (isPt ? "Indisponível" : "Unavailable");
+      t("proUpgrade.unavailable");
 
   const handlePurchase = async (pkg: any, cycle: "annual" | "monthly") => {
     if (!pkg) {
       Alert.alert(
         "ScoreBoard PRO",
-        isPt
-          ? "Planos temporariamente indisponíveis. Tenta novamente."
-          : "Subscription plans are currently unavailable. Please try again."
+        t("proUpgrade.temporarilyUnavailable")
       );
       return;
     }
@@ -91,11 +88,9 @@ export function ProUpgradeModal({
     setPurchasingCycle(null);
     if (res.active) {
       onUpgraded?.();
-      setSuccessMessage(
-        isPt ? "A sua subscrição PRO está ativa." : "Your PRO subscription is now active."
-      );
+      setSuccessMessage(t("proUpgrade.purchaseSuccess"));
     } else if (!res.cancelled && res.error) {
-      Alert.alert(isPt ? "Erro na Compra" : "Purchase Failed", res.error);
+      Alert.alert(t("proUpgrade.purchaseFailedTitle"), res.error);
     }
   };
 
@@ -105,16 +100,11 @@ export function ProUpgradeModal({
     setPurchasingCycle(null);
     if (res.active) {
       onUpgraded?.();
-      setSuccessMessage(
-        isPt ? "As suas compras foram restauradas." : "Your purchases have been restored."
-      );
+      setSuccessMessage(t("proUpgrade.restoreSuccess"));
     } else {
       Alert.alert(
-        isPt ? "Restaurar Compras" : "Restore Purchases",
-        res.error ||
-          (isPt
-            ? "Nenhuma subscrição ativa encontrada."
-            : "No active subscription found.")
+        t("proUpgrade.restoreTitle"),
+        res.error || t("proUpgrade.noActiveSubscription")
       );
     }
   };
@@ -128,62 +118,53 @@ export function ProUpgradeModal({
       setVoucherCode("");
       onUpgraded?.();
       setSuccessMessage(
-        res.message ||
-          (isPt ? "Código resgatado com sucesso." : "Voucher redeemed. Your PRO plan is now active.")
+        res.message || t("proUpgrade.voucherSuccess")
       );
     } else {
       Alert.alert(
-        isPt ? "Código Inválido" : "Invalid Voucher",
-        res.message || (isPt ? "Não foi possível resgatar o código." : "Could not redeem voucher.")
+        t("proUpgrade.invalidVoucherTitle"),
+        res.message || t("proUpgrade.voucherError")
       );
     }
   };
 
   const comparisonRows: Array<{ label: string; description?: string; free: boolean; pro: boolean }> = [
     {
-      label: isPt ? "Jogos & marcadores ao vivo" : "Live matches & scoreboards",
+      label: t("proUpgrade.featureLive"),
       free: true,
       pro: true,
     },
     {
-      label: isPt ? "Seguir equipas & notificações" : "Follow teams & notifications",
+      label: t("proUpgrade.featureFollow"),
       free: true,
       pro: true,
     },
     {
-      label: isPt ? "Torneios, grupos & quadros" : "Tournaments, groups & brackets",
+      label: t("proUpgrade.featureTournaments"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Nomeação de árbitros oficiais" : "Official referee assignments",
-      description: isPt
-        ? "Convida e delega o marcador a árbitros"
-        : "Invite and delegate live scoring to officials",
+      label: t("proUpgrade.featureReferees"),
+      description: t("proUpgrade.featureRefereesDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Overlay OBS/vMix & exportação" : "Broadcast overlays & exports",
-      description: isPt
-        ? "Overlay limpo + PDF/CSV de classificações"
-        : "Clean OBS/vMix overlay + PDF/CSV standings",
+      label: t("proUpgrade.featureOverlays"),
+      description: t("proUpgrade.featureOverlaysDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Plantéis & equipas guardadas" : "Team lineups & saved rosters",
-      description: isPt
-        ? "Cria plantéis, dorsais e equipas reutilizáveis"
-        : "Create match lineups, squad numbers & reusable rosters",
+      label: t("proUpgrade.featureRosters"),
+      description: t("proUpgrade.featureRostersDesc"),
       free: false,
       pro: true,
     },
     {
-      label: isPt ? "Estatísticas detalhadas de jogo" : "Detailed match stats",
-      description: isPt
-        ? "Ataques, blocos, ases, winners, duplas faltas, erros, marcadores e assistências"
-        : "Tag spikes, blocks, aces, winners, double faults, errors, scorers & assists",
+      label: t("proUpgrade.featureStats"),
+      description: t("proUpgrade.featureStatsDesc"),
       free: false,
       pro: true,
     },
@@ -215,25 +196,23 @@ export function ProUpgradeModal({
                 onPress={handleClose}
                 activeOpacity={0.85}
               >
-                <Text style={styles.successBtnText}>{isPt ? "Concluir" : "Done"}</Text>
+                <Text style={styles.successBtnText}>{t("createMatch.done")}</Text>
               </TouchableOpacity>
             </View>
           ) : (
           <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
             <Text style={styles.title}>
-              {isPt ? "Compara os Planos ScoreBoard" : "Compare ScoreBoard Plans"}
+              {t("proUpgrade.title")}
             </Text>
             <Text style={styles.subtitle}>
-              {isPt
-                ? "Desbloqueia quadros de eliminação, fases de grupos, árbitros e overlays de transmissão."
-                : "Unlock full tournament brackets, group stages, referee delegation, and broadcast overlays."}
+              {t("proUpgrade.subtitle")}
             </Text>
 
             {/* Free vs PRO Comparison Table */}
             <View style={styles.comparisonBox}>
               <View style={styles.comparisonHeader}>
                 <Text style={[styles.comparisonHeaderLabel, { flex: 1 }]}>
-                  {isPt ? "Funcionalidade" : "Feature"}
+                  {t("proUpgrade.featureHeader")}
                 </Text>
                 <Text style={styles.comparisonColHeader}>FREE</Text>
                 <Text style={[styles.comparisonColHeader, styles.comparisonProHeader]}>PRO</Text>
@@ -267,14 +246,14 @@ export function ProUpgradeModal({
                 <View style={[styles.planCard, styles.planCardFeatured]}>
                   <View style={styles.planInfo}>
                     <View style={styles.planTitleRow}>
-                      <Text style={styles.planName}>{isPt ? "PRO Anual" : "PRO Annual"}</Text>
+                      <Text style={styles.planName}>{t("proUpgrade.proAnnual")}</Text>
                       <View style={styles.saveBadge}>
                         <Text style={styles.saveBadgeText}>-27%</Text>
                       </View>
                     </View>
                     <View style={styles.planPriceRow}>
                       <Text style={styles.planPrice}>{annualPrice}</Text>
-                      <Text style={styles.planPeriod}>{isPt ? "/ ano" : "/ year"}</Text>
+                      <Text style={styles.planPeriod}>{t("proUpgrade.perYear")}</Text>
                     </View>
                   </View>
                   <TouchableOpacity
@@ -291,7 +270,7 @@ export function ProUpgradeModal({
                       <ActivityIndicator size="small" color={ScoreBoardTheme.surfaceContainerLowest} />
                     ) : (
                       <Text style={styles.planSubscribeText}>
-                        {isPt ? "Subscrever" : "Subscribe"}
+                        {t("proUpgrade.subscribe")}
                       </Text>
                     )}
                   </TouchableOpacity>
@@ -300,10 +279,10 @@ export function ProUpgradeModal({
                 {/* Monthly Plan */}
                 <View style={styles.planCard}>
                   <View style={styles.planInfo}>
-                    <Text style={styles.planName}>{isPt ? "PRO Mensal" : "PRO Monthly"}</Text>
+                    <Text style={styles.planName}>{t("proUpgrade.proMonthly")}</Text>
                     <View style={styles.planPriceRow}>
                       <Text style={styles.planPrice}>{monthlyPrice}</Text>
-                      <Text style={styles.planPeriod}>{isPt ? "/ mês" : "/ month"}</Text>
+                      <Text style={styles.planPeriod}>{t("proUpgrade.perMonth")}</Text>
                     </View>
                   </View>
                   <TouchableOpacity
@@ -320,7 +299,7 @@ export function ProUpgradeModal({
                       <ActivityIndicator size="small" color={ScoreBoardTheme.onSurface} />
                     ) : (
                       <Text style={styles.planSubscribeTextSecondary}>
-                        {isPt ? "Subscrever" : "Subscribe"}
+                        {t("proUpgrade.subscribe")}
                       </Text>
                     )}
                   </TouchableOpacity>
@@ -337,9 +316,7 @@ export function ProUpgradeModal({
                 <Text style={styles.linkText}>
                   {purchasingCycle === "restore"
                     ? "..."
-                    : isPt
-                    ? "Restaurar Compras"
-                    : "Restore Purchases"}
+                    : t("proUpgrade.restorePurchases")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -347,20 +324,20 @@ export function ProUpgradeModal({
             {iapAvailable && (
               <View style={styles.legalBox}>
                 <Text style={styles.legalText}>
-                  {isPt
-                    ? `Subscrição ScoreBoard PRO com renovação automática. O pagamento será cobrado na tua conta ${Platform.OS === "ios" ? "Apple ID" : "Google Play"} na confirmação da compra. A subscrição renova-se automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período atual.`
-                    : `ScoreBoard PRO auto-renewable subscription. Payment will be charged to your ${Platform.OS === "ios" ? "Apple ID" : "Google Play"} account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period.`}
+                  {t("proUpgrade.autoRenewLegal", {
+                    store: Platform.OS === "ios" ? "Apple ID" : "Google Play",
+                  })}
                 </Text>
                 <View style={styles.legalLinksRow}>
                   <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
                     <Text style={styles.legalLinkText}>
-                      {isPt ? "Termos de Utilização" : "Terms of Use"}
+                      {t("proUpgrade.termsOfUse")}
                     </Text>
                   </TouchableOpacity>
                   <Text style={styles.legalDot}>·</Text>
                   <TouchableOpacity onPress={() => Linking.openURL("https://skorbrd.com/terms")}>
                     <Text style={styles.legalLinkText}>
-                      {isPt ? "Política de Privacidade" : "Privacy Policy"}
+                      {t("proUpgrade.privacyPolicy")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -373,9 +350,7 @@ export function ProUpgradeModal({
                 onPress={() => setShowVoucher(true)}
               >
                 <Text style={styles.linkText}>
-                  {isPt
-                    ? "Tens um código de clube? Resgatar aqui"
-                    : "Have a club voucher or beta code? Redeem here"}
+                  {t("proUpgrade.voucherPrompt")}
                 </Text>
               </TouchableOpacity>
             ) : (
@@ -384,7 +359,7 @@ export function ProUpgradeModal({
                   style={styles.voucherInput}
                   value={voucherCode}
                   onChangeText={setVoucherCode}
-                  placeholder={isPt ? "Código" : "Voucher code"}
+                  placeholder={t("proUpgrade.voucherPlaceholder")}
                   placeholderTextColor={ScoreBoardTheme.textMuted}
                   autoCapitalize="characters"
                 />
@@ -396,7 +371,7 @@ export function ProUpgradeModal({
                   {redeeming ? (
                     <ActivityIndicator size="small" color={ScoreBoardTheme.surfaceContainerLowest} />
                   ) : (
-                    <Text style={styles.voucherBtnText}>{isPt ? "Aplicar" : "Apply"}</Text>
+                    <Text style={styles.voucherBtnText}>{t("proUpgrade.apply")}</Text>
                   )}
                 </TouchableOpacity>
               </View>
