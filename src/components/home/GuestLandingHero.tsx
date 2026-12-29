@@ -14,21 +14,16 @@ export function GuestLandingHero({
   onGetStarted,
   onWatchLiveFeeds,
 }: GuestLandingHeroProps) {
-  const { locale } = useTranslation();
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
 
   return (
     <View style={styles.container}>
       <Text style={styles.headline}>
-        {isPt
-          ? "Não te limites a seguir o resultado.\nFaz parte do jogo."
-          : "Don't just follow the score.\nBe part of the game."}
+        {`${t("guestHero.headlineLine1")}\n${t("guestHero.headlineLine2")}`}
       </Text>
 
       <Text style={styles.subtitle}>
-        {isPt
-          ? "Pontuação em tempo real à beira do campo, quadros competitivos automáticos e overlays de transmissão para cada torneio e jogo."
-          : "Court-side live scorekeeping, automated tournament brackets, and broadcast-ready overlays for every match and competition."}
+        {t("guestHero.subtitle")}
       </Text>
 
       <View style={styles.ctaRow}>
@@ -39,7 +34,7 @@ export function GuestLandingHero({
           activeOpacity={0.85}
         >
           <Text style={styles.primaryCtaText}>
-            {isPt ? "Começar Agora" : "Get Started"}
+            {t("guestHero.getStarted")}
           </Text>
         </TouchableOpacity>
 
@@ -50,7 +45,7 @@ export function GuestLandingHero({
           activeOpacity={0.8}
         >
           <Text style={styles.secondaryCtaText}>
-            {isPt ? "Ver Jogos em Direto" : "Watch Live Feeds"}
+            {t("guestHero.watchLive")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -73,7 +68,7 @@ export function GuestLandingHero({
               color={ScoreBoardTheme.onSurfaceVariant}
             />
             <Text style={styles.telemetryChipText}>
-              {isPt ? "Sincronização em tempo real" : "Real-time telemetry sync"}
+              {t("guestHero.telemetrySync")}
             </Text>
           </View>
           <Text style={styles.watermarkLogo}>SCORE:BOARD</Text>

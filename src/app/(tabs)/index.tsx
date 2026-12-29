@@ -362,8 +362,8 @@ export default function MatchesFeedScreen() {
                 setMatches((prev) => prev.filter((m) => m.id !== matchId));
               } catch (e: any) {
                 Alert.alert(
-                  locale === "pt" ? "Erro" : "Error",
-                  e?.message || (locale === "pt" ? "Erro ao eliminar jogo." : "Failed to delete match.")
+                  t("twoFactor.errorTitle"),
+                  e?.message || t("homePage.deleteMatchFailed")
                 );
               }
             },
@@ -389,9 +389,7 @@ export default function MatchesFeedScreen() {
             {t("home.noMatchesFound") || "No matches found"}
           </Text>
           <Text style={styles.emptySubtitle}>
-            {locale === "pt"
-              ? "Ainda não existem jogos em direto ou recentes disponíveis."
-              : "No live or recent matches are available right now."}
+            {t("homePage.noLiveOrRecentMatches")}
           </Text>
           <View style={styles.guestEmptyActions}>
             <TouchableOpacity
@@ -425,16 +423,14 @@ export default function MatchesFeedScreen() {
         <Text style={styles.emptyTitle}>
           {isSearchingMatches
             ? t("home.noMatchesFound") || "No matches found"
-            : locale === "pt"
-            ? `Sem jogos em ${formatReadableDay(selectedDay, todayKey, locale)}`
-            : `No matches on ${formatReadableDay(selectedDay, todayKey, locale)}`}
+            : t("homePage.noMatchesOnDay", {
+                day: formatReadableDay(selectedDay, todayKey, locale),
+              })}
         </Text>
         <Text style={styles.emptySubtitle}>
           {isSearchingMatches
             ? t("home.noMatchesFilterDesc") || "Try adjusting your filters or search term."
-            : locale === "pt"
-            ? "Navega para um dia com jogos ou ajusta os filtros."
-            : "Jump to an active day or adjust your filters."}
+            : t("homePage.jumpToDayHint")}
         </Text>
         <View style={styles.emptyJumpRow}>
           {!isSearchingMatches && adjacentActiveDays.prevDay && (
@@ -453,7 +449,7 @@ export default function MatchesFeedScreen() {
               onPress={() => handleSelectDay(todayKey)}
             >
               <Text style={styles.clearBtnText}>
-                {locale === "pt" ? "Hoje" : "Today"}
+                {t("homePage.today")}
               </Text>
             </TouchableOpacity>
           )}
@@ -548,11 +544,7 @@ export default function MatchesFeedScreen() {
                 }}
               >
                 <SectionDivider
-                  label={
-                    locale === "pt"
-                      ? "JOGOS EM DIRETO E RECENTES"
-                      : "LIVE & RECENT MATCHES"
-                  }
+                  label={t("homePage.liveAndRecentMatches").toUpperCase()}
                 />
               </View>
             </>
@@ -562,16 +554,16 @@ export default function MatchesFeedScreen() {
             filteredMatches.length > 0 ? (
             <View style={styles.fallbackBanner}>
               <Text style={styles.fallbackText} numberOfLines={1}>
-                {locale === "pt"
-                  ? `Sem jogos hoje · A mostrar ${formatReadableDay(selectedDay, todayKey, locale)}`
-                  : `No matches today · Showing ${formatReadableDay(selectedDay, todayKey, locale)}`}
+                {t("homePage.noMatchesTodayShowing", {
+                  day: formatReadableDay(selectedDay, todayKey, locale),
+                })}
               </Text>
               <TouchableOpacity
                 onPress={() => handleSelectDay(todayKey)}
                 activeOpacity={0.7}
               >
                 <Text style={styles.fallbackAction}>
-                  {locale === "pt" ? "Hoje" : "Today"}
+                  {t("homePage.today")}
                 </Text>
               </TouchableOpacity>
             </View>

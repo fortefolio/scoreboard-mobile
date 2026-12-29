@@ -35,7 +35,6 @@ export default function MyMatchesScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const flatListRef = useRef<FlatList>(null);
-  const isPt = locale === "pt";
 
   const [matches, setMatches] = useState<any[]>([]);
   const [selectedSport, setSelectedSport] = useState<string>("all");
@@ -69,7 +68,7 @@ export default function MyMatchesScreen() {
       setMatchToDelete(null);
       fetchMyMatches();
     } catch (err: any) {
-      Alert.alert(isPt ? "Erro ao Eliminar" : "Error Deleting", err?.message || "");
+      Alert.alert(t("myMatchesPage.deleteErrorTitle"), err?.message || "");
     } finally {
       setDeletingMatch(false);
     }
@@ -217,12 +216,10 @@ export default function MyMatchesScreen() {
         <View style={styles.centered}>
           <Ionicons name="lock-closed-outline" size={48} color={ScoreBoardTheme.textMuted} />
           <Text style={styles.emptyTitle}>
-            {isPt ? "Inicie Sessão" : "Sign In Required"}
+            {t("myMatchesPage.signInTitle")}
           </Text>
           <Text style={styles.emptySubtitle}>
-            {isPt
-              ? "Precisa de ter sessão iniciada para ver e gerir os seus jogos."
-              : "You need to be signed in to view and manage your matches."}
+            {t("myMatchesPage.signInSubtitle")}
           </Text>
           <TouchableOpacity
             style={styles.signInButton}
@@ -230,7 +227,7 @@ export default function MyMatchesScreen() {
             testID="my-matches-signin-btn"
           >
             <Text style={styles.signInButtonText}>
-              {isPt ? "Iniciar Sessão" : "Sign In"}
+              {t("myMatchesPage.signInBtn")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -281,12 +278,10 @@ export default function MyMatchesScreen() {
             <View style={styles.centered}>
               <Ionicons name="tennisball-outline" size={48} color={ScoreBoardTheme.textMuted} />
               <Text style={styles.emptyTitle}>
-                {isPt ? "Nenhum jogo criado" : "No matches created"}
+                {t("myMatchesPage.emptyTitle")}
               </Text>
               <Text style={styles.emptySubtitle}>
-                {isPt
-                  ? "Ainda não organizou nenhum jogo na plataforma ScoreBoard."
-                  : "You haven't organized any matches yet."}
+                {t("myMatchesPage.emptySubtitle")}
               </Text>
               <TouchableOpacity
                 style={styles.emptyCreateButton}
@@ -301,7 +296,7 @@ export default function MyMatchesScreen() {
                   style={{ marginRight: 6 }}
                 />
                 <Text style={styles.emptyCreateButtonText}>
-                  {isPt ? "Criar Primeiro Jogo" : "Create First Match"}
+                  {t("myMatchesPage.createFirstMatch")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -323,12 +318,13 @@ export default function MyMatchesScreen() {
                 <Ionicons name="trash-outline" size={32} color="#ef4444" />
               </View>
               <Text style={styles.deleteModalTitle}>
-                {isPt ? "Eliminar Jogo" : "Delete Match"}
+                {t("myMatchesPage.deleteMatchTitle")}
               </Text>
               <Text style={styles.deleteModalMessage}>
-                {isPt
-                  ? `Tem a certeza que pretende eliminar o jogo ${matchToDelete.participants?.[0]?.name || "Equipa A"} vs ${matchToDelete.participants?.[1]?.name || "Equipa B"}? Esta ação é irreversível.`
-                  : `Are you sure you want to delete ${matchToDelete.participants?.[0]?.name || "Team A"} vs ${matchToDelete.participants?.[1]?.name || "Team B"}? This cannot be undone.`}
+                {t("myMatchesPage.deleteMatchConfirm", {
+                  home: matchToDelete.participants?.[0]?.name || t("matchDetail.team1"),
+                  away: matchToDelete.participants?.[1]?.name || t("matchDetail.team2"),
+                })}
               </Text>
 
               <View style={styles.deleteButtonsRow}>
@@ -338,7 +334,7 @@ export default function MyMatchesScreen() {
                   disabled={deletingMatch}
                 >
                   <Text style={styles.cancelDeleteBtnText}>
-                    {isPt ? "Cancelar" : "Cancel"}
+                    {t("myMatchesPage.cancel")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -351,7 +347,7 @@ export default function MyMatchesScreen() {
                     <ActivityIndicator size="small" color="#ffffff" />
                   ) : (
                     <Text style={styles.confirmDeleteBtnText}>
-                      {isPt ? "Eliminar" : "Delete"}
+                      {t("myMatchesPage.deleteBtn")}
                     </Text>
                   )}
                 </TouchableOpacity>
