@@ -28,8 +28,7 @@ export function TournamentBracketView({
   tournament,
 }: TournamentBracketProps) {
   const router = useRouter();
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
 
   // Group by round_number
   const rounds = bracketMatches.reduce((acc: Record<number, BracketMatchNode[]>, bm) => {
@@ -47,9 +46,7 @@ export function TournamentBracketView({
       <View style={styles.emptyCard}>
         <Ionicons name="git-network-outline" size={36} color={ScoreBoardTheme.textMuted} />
         <Text style={styles.emptyText}>
-          {isPt
-            ? "Chave eliminatória ainda não gerada."
-            : "Knockout bracket not generated yet."}
+          {t("bracketView.emptyText")}
         </Text>
       </View>
     );
@@ -59,12 +56,12 @@ export function TournamentBracketView({
 
   const getRoundTitle = (r: number) => {
     const roundsToFinal = maxRound - r;
-    if (roundsToFinal === 0) return isPt ? "Final" : "Final";
-    if (roundsToFinal === 1) return isPt ? "Meias-Finais" : "Semi-Finals";
-    if (roundsToFinal === 2) return isPt ? "Quartos de Final" : "Quarter-Finals";
-    if (roundsToFinal === 3) return isPt ? "Oitavos de Final" : "Round of 16";
-    if (roundsToFinal === 4) return isPt ? "16avos de Final" : "Round of 32";
-    return isPt ? `Ronda ${r}` : `Round ${r}`;
+    if (roundsToFinal === 0) return t("bracketView.final");
+    if (roundsToFinal === 1) return t("bracketView.semiFinals");
+    if (roundsToFinal === 2) return t("bracketView.quarterFinals");
+    if (roundsToFinal === 3) return t("bracketView.roundOf16");
+    if (roundsToFinal === 4) return t("bracketView.roundOf32");
+    return t("bracketView.roundLabel", { r });
   };
 
   const getRulesSubtitle = (r: number) => {
@@ -75,9 +72,7 @@ export function TournamentBracketView({
         points_per_set: 21,
       };
     if (tournament?.sport_type === "Tennis" || tournament?.sport_type === "Padel") {
-      return isPt
-        ? `Melhor de ${rules.max_sets} Sets`
-        : `Best of ${rules.max_sets} Sets`;
+      return t("bracketView.bestOfSets", { n: rules.max_sets });
     }
     const capPart = rules.point_cap ? ` • Cap ${rules.point_cap}` : "";
     return `${rules.max_sets} Sets • ${rules.points_per_set} Pts${capPart}`;
@@ -262,7 +257,7 @@ export function TournamentBracketView({
                         <View style={styles.cardFooter}>
                           <View style={styles.footerLeft}>
                             <Text style={styles.matchOrderText}>
-                              {isPt ? `Jogo ${matchOrderLabel}` : `Match ${matchOrderLabel}`}
+                              {t("bracketView.matchOrder", { n: matchOrderLabel })}
                             </Text>
                             {m?.court ? (
                               <Text style={styles.courtText}> • {m.court}</Text>
@@ -273,18 +268,14 @@ export function TournamentBracketView({
                             <View style={styles.liveStatusBadge}>
                               <View style={styles.liveDot} />
                               <Text style={styles.liveStatusText}>
-                                {isPt ? "Em Direto" : "Live"}
+                                {t("bracketView.live")}
                               </Text>
                             </View>
                           ) : (
                             <Text style={styles.statusText}>
                               {isCompleted
-                                ? isPt
-                                  ? "Final"
-                                  : "Final"
-                                : isPt
-                                ? "Agendado"
-                                : "Scheduled"}
+                                ? t("bracketView.final")
+                                : t("bracketView.scheduled")}
                             </Text>
                           )}
                         </View>
