@@ -17,14 +17,13 @@ export function SectionDivider({ label }: { label: string }) {
 }
 
 export function TechnicalCapabilitiesSection() {
-  const { locale } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
-  const isPt = locale === "pt";
 
   return (
     <View style={styles.container}>
       <SectionDivider
-        label={isPt ? "CAPACIDADES TÉCNICAS" : "TECHNICAL CAPABILITIES"}
+        label={t("capabilities.sectionTitle").toUpperCase()}
       />
 
       {/* Card 1: Umpire-to-Crowd Instant Sync */}
@@ -32,14 +31,10 @@ export function TechnicalCapabilitiesSection() {
         <View style={styles.cardHeader}>
           <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>
-              {isPt
-                ? "Sincronização Instantânea"
-                : "Umpire-to-Crowd Instant Sync"}
+              {t("capabilities.syncTitle")}
             </Text>
             <Text style={styles.cardSubtitle}>
-              {isPt
-                ? "Consola compacta à beira do campo com atualizações em direto para todos os espetadores."
-                : "Compact courtside scorer console with instant live updates to every viewer."}
+              {t("capabilities.syncDesc")}
             </Text>
           </View>
           <Ionicons name="radio-outline" size={18} color="#7a8296" />
@@ -55,7 +50,7 @@ export function TechnicalCapabilitiesSection() {
             </View>
             <View style={styles.miniLivePill}>
               <View style={styles.crimsonDot} />
-              <Text style={styles.miniLiveText}>{isPt ? "Direto" : "Live"}</Text>
+              <Text style={styles.miniLiveText}>{t("capabilities.live")}</Text>
             </View>
           </View>
 
@@ -74,7 +69,7 @@ export function TechnicalCapabilitiesSection() {
               <View style={styles.miniServingPill}>
                 <View style={styles.servingDot} />
                 <Text style={styles.miniServingText}>
-                  {isPt ? "A Servir" : "Serving"}
+                  {t("capabilities.serving")}
                 </Text>
               </View>
               <Text style={styles.miniDigitalScore}>15</Text>
@@ -82,7 +77,7 @@ export function TechnicalCapabilitiesSection() {
 
             <View style={styles.miniCenterCol}>
               <Text style={styles.miniGamesLabel}>
-                {isPt ? "Jogos" : "Games"}
+                {t("capabilities.games")}
               </Text>
               <View style={styles.miniGamesBox}>
                 <Text style={styles.miniGamesMono}>4 - 3</Text>
@@ -92,7 +87,7 @@ export function TechnicalCapabilitiesSection() {
             <View style={styles.miniTeamCol}>
               <Text style={styles.miniTeamName}>Évora</Text>
               <Text style={styles.miniReceiverText}>
-                {isPt ? "Recetor" : "Receiver"}
+                {t("capabilities.receiver")}
               </Text>
               <Text style={styles.miniDigitalScore}>40</Text>
             </View>
@@ -110,12 +105,12 @@ export function TechnicalCapabilitiesSection() {
           {/* Crowd Overview Connector & Read-Only Spectator Row */}
           <View style={styles.crowdDividerRow}>
             <Text style={styles.crowdDividerLabel}>
-              {isPt ? "Vista do Público" : "Crowd Overview"}
+              {t("capabilities.crowdOverview")}
             </Text>
             <View style={styles.crowdSyncedPill}>
               <View style={styles.crimsonDot} />
               <Text style={styles.crowdSyncedText}>
-                {isPt ? "Em direto" : "Synced live"}
+                {t("capabilities.syncedLive")}
               </Text>
             </View>
           </View>
@@ -139,14 +134,10 @@ export function TechnicalCapabilitiesSection() {
         <View style={styles.cardHeader}>
           <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>
-              {isPt
-                ? "Motor de Torneios Automático"
-                : "Automated Tournament Engine"}
+              {t("capabilities.tournamentTitle")}
             </Text>
             <Text style={styles.cardSubtitle}>
-              {isPt
-                ? "Fases de grupos, quadros eliminatórios simples ou duplos com avanço automático."
-                : "Group stages, single or double elimination brackets with automatic advancement."}
+              {t("capabilities.tournamentDesc")}
             </Text>
           </View>
           <Ionicons name="git-network-outline" size={18} color="#7a8296" />
@@ -184,7 +175,7 @@ export function TechnicalCapabilitiesSection() {
                   <View style={styles.inlineLive}>
                     <View style={styles.crimsonDot} />
                     <Text style={styles.inlineLiveText}>
-                      {isPt ? "Direto" : "Live"}
+                      {t("capabilities.live")}
                     </Text>
                   </View>
                 </View>
@@ -221,14 +212,10 @@ export function TechnicalCapabilitiesSection() {
         <View style={styles.cardHeader}>
           <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>
-              {isPt
-                ? "Overlays de Transmissão (OBS / vMix)"
-                : "Broadcast Overlays (OBS / vMix)"}
+              {t("capabilities.overlaysTitle")}
             </Text>
             <Text style={styles.cardSubtitle}>
-              {isPt
-                ? "Score bug inferior transparente pronto para browser sources no OBS ou vMix."
-                : "Transparent lower-third score bug ready for live OBS or vMix browser sources."}
+              {t("capabilities.overlaysDesc")}
             </Text>
           </View>
           <Ionicons name="radio-outline" size={18} color="#7a8296" />
@@ -258,7 +245,7 @@ export function TechnicalCapabilitiesSection() {
               <View style={styles.miniLivePill}>
                 <View style={styles.crimsonDot} />
                 <Text style={styles.miniLiveText}>
-                  {isPt ? "Direto" : "Live"}
+                  {t("capabilities.live")}
                 </Text>
               </View>
             </View>
@@ -280,14 +267,12 @@ export function TechnicalCapabilitiesSection() {
       <View style={styles.guestFooter}>
         <Text style={styles.guestFooterBrand}>SCOREBOARD</Text>
         <Text style={styles.guestFooterTagline}>
-          {isPt
-            ? "Plataforma de pontuação em direto e gestão de torneios."
-            : "Live scoring & tournament platform built for competitive play."}
+          {t("capabilities.footerTagline")}
         </Text>
         <View style={styles.guestFooterLinks}>
           <TouchableOpacity onPress={() => router.push("/(tabs)/tournaments" as any)}>
             <Text style={styles.guestFooterLink}>
-              {isPt ? "Torneios" : "Tournaments"}
+              {t("capabilities.footerTournaments")}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -295,18 +280,18 @@ export function TechnicalCapabilitiesSection() {
             onPress={() => router.push("/terms" as any)}
           >
             <Text style={styles.guestFooterLink}>
-              {isPt ? "Termos & Privacidade" : "Terms & Privacy"}
+              {t("capabilities.footerTerms")}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => router.push("/(tabs)/profile" as any)}>
             <Text style={styles.guestFooterLink}>
-              {isPt ? "Definições" : "Settings"}
+              {t("capabilities.footerSettings")}
             </Text>
           </TouchableOpacity>
         </View>
         <Text style={styles.guestFooterCopy}>
           © {new Date().getFullYear()} ScoreBoard ·{" "}
-          {isPt ? "Todos os direitos reservados." : "All rights reserved."}
+          {t("capabilities.allRightsReserved")}
         </Text>
       </View>
     </View>
