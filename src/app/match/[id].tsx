@@ -38,6 +38,7 @@ import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
 import { SpiritScoreCard } from "@/components/match/SpiritScoreCard";
+import { computeMatchStats } from "@/lib/stats/computeMatchStats";
 import { findMatchScheduleConflicts } from "@/lib/tournaments/scheduleConflicts";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { formatVersusTitle } from "@/lib/utils/formatName";
@@ -123,7 +124,7 @@ export default function MatchDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Tabs: progress, rules, official
-  const [activeTab, setActiveTab] = useState<"progress" | "lineups" | "rules" | "official" | "spirit">("progress");
+  const [activeTab, setActiveTab] = useState<"progress" | "stats" | "lineups" | "rules" | "official" | "spirit">("progress");
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
   const [proModalVisible, setProModalVisible] = useState(false);
   const [footballClockSeconds, setFootballClockSeconds] = useState(0);
@@ -918,6 +919,20 @@ export default function MatchDetailScreen() {
               </Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[styles.tabBtn, activeTab === "stats" && styles.tabBtnActive]}
+              onPress={() => setActiveTab("stats")}
+            >
+              <Ionicons
+                name="bar-chart-outline"
+                size={14}
+                color={activeTab === "stats" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
+              />
+              <Text numberOfLines={1} style={[styles.tabText, activeTab === "stats" && styles.tabTextActive]}>
+                {t("matchDetail.statsTab")}
+              </Text>
+            </TouchableOpacity>
+
             {match?.sport_type === "Ultimate Frisbee" &&
               (canStart || Boolean(match?.scores?.spirit?.home || match?.scores?.spirit?.away)) && (
                 <TouchableOpacity
@@ -1227,6 +1242,101 @@ export default function MatchDetailScreen() {
             </View>
           </View>
         )}
+
+        {/* TAB: STATISTICS (PRO) */}
+        {activeTab === "stats" && (() => {
+          const isStatsOwnerPro =
+            (match as any)?.organizer?.subscription_tier === "pro" ||
+            (match as any)?.umpire?.subscription_tier === "pro";
+          const hasProStatRecords = Boolean(
+            match?.scores?.tennis?.detailed_stats ||
+              match?.scores?.tennis?.stats ||
+              match?.scores?.volleyball?.current_set_rallies?.some((r: any) => r?.stat_tag || r?.tag) ||
+              match?.scores?.sets?.some((s: any) =>
+                Array.isArray(s?.rallies_history) && s.rallies_history.some((r: any) => r?.stat_tag || r?.tag)
+              ) ||
+              events.some((e: any) => e?.event_data?.type === "stat_tag")
+          );
+          const canViewStats =
+            isStatsOwnerPro ||
+            (canStart && subscriptionTier === "pro") ||
+            hasProStatRecords;
+
+          if (!canViewStats) {
+            return (
+              <View style={styles.tabContent}>
+                <View style={[styles.infoCard, { alignItems: "center", paddingVertical: 28, gap: 8 }]}>
+                  <Ionicons name="lock-closed-outline" size={24} color={ScoreBoardTheme.onSurfaceVariant} />
+                  <Text style={[styles.sectionTitle, { marginBottom: 0, textAlign: "center" }]}>
+                    {t("matchStats.proOnlyTitle")}
+                  </Text>
+                  <Text style={{ fontSize: 12, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "center", lineHeight: 18 }}>
+                    {t("matchStats.proOnlyDesc")}
+                  </Text>
+                  {canStart && (
+                    <TouchableOpacity
+                      style={{
+                        marginTop: 8,
+                        paddingHorizontal: 16,
+                        paddingVertical: 8,
+                        borderRadius: 8,
+                        backgroundColor: ScoreBoardTheme.primary,
+                      }}
+                      onPress={() => setProModalVisible(true)}
+                    >
+                      <Text style={{ color: "#0B0D12", fontSize: 12, fontWeight: "700" }}>PRO</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            );
+          }
+
+          const stats = computeMatchStats(match, events);
+          if (!stats.hasData) {
+            return (
+              <View style={styles.tabContent}>
+                <View style={[styles.infoCard, { alignItems: "center", paddingVertical: 24 }]}>
+                  <Text style={{ fontSize: 12, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "center" }}>
+                    {t("matchStats.noData")}
+                  </Text>
+                </View>
+              </View>
+            );
+          }
+
+          return (
+            <View style={styles.tabContent}>
+              <View style={[styles.infoCard, { gap: 14 }]}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
+                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface }}>{teamAName}</Text>
+                  <Text style={{ fontSize: 11, fontWeight: "600", color: ScoreBoardTheme.onSurfaceVariant, paddingHorizontal: 8 }}>{t("matchDetail.statsTab")}</Text>
+                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{teamBName}</Text>
+                </View>
+                {stats.rows.map((row) => {
+                  const total = row.homeNum + row.awayNum;
+                  const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 50;
+                  const awayPct = total > 0 ? 100 - homePct : 50;
+                  return (
+                    <View key={row.key} style={{ gap: 6 }}>
+                      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                        <Text style={{ width: 44, fontSize: 13, fontWeight: "700", color: ScoreBoardTheme.onSurface }}>{row.home}</Text>
+                        <Text style={{ flex: 1, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "center" }}>
+                          {t(`matchStats.${row.labelKey}` as any)}
+                        </Text>
+                        <Text style={{ width: 44, fontSize: 13, fontWeight: "700", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{row.away}</Text>
+                      </View>
+                      <View style={{ height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden", flexDirection: "row" }}>
+                        <View style={{ width: `${homePct}%`, height: "100%", backgroundColor: "rgba(16,185,129,0.85)" }} />
+                        <View style={{ width: `${awayPct}%`, height: "100%", backgroundColor: "rgba(14,165,233,0.75)" }} />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          );
+        })()}
 
         {/* TAB 3: OFFICIAL & UMPIRE */}
         {activeTab === "official" && (
