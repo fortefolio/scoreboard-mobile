@@ -23,8 +23,7 @@ export function AmericanoStandingsView({
   isOrganizer,
   onRoundGenerated,
 }: AmericanoStandingsViewProps) {
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
   const [generating, setGenerating] = useState(false);
 
   const standings = useMemo(
@@ -54,8 +53,8 @@ export function AmericanoStandingsView({
       onRoundGenerated?.();
     } catch (err: any) {
       Alert.alert(
-        isPt ? "Erro" : "Error",
-        err?.message || (isPt ? "Não foi possível gerar a próxima ronda." : "Failed to generate round.")
+        t("twoFactor.errorTitle"),
+        err?.message || t("americanoStandings.generateFailed")
       );
     } finally {
       setGenerating(false);
@@ -70,9 +69,7 @@ export function AmericanoStandingsView({
             {formatType === "mexicano" ? "Padel Mexicano" : "Padel Americano"}
           </Text>
           <Text style={styles.subtitle}>
-            {isPt
-              ? "Classificação individual por pontos acumulados"
-              : "Individual standings by total points"}
+            {t("americanoStandings.subtitle")}
           </Text>
         </View>
 
@@ -88,7 +85,7 @@ export function AmericanoStandingsView({
               <>
                 <Ionicons name="shuffle-outline" size={14} color={ScoreBoardTheme.surfaceContainerLowest} />
                 <Text style={styles.nextRoundBtnText}>
-                  {isPt ? `Ronda ${currentRound + 1}` : `Round ${currentRound + 1}`}
+                  {t("bracketView.roundLabel", { r: currentRound + 1 })}
                 </Text>
               </>
             )}
@@ -99,9 +96,9 @@ export function AmericanoStandingsView({
       <View style={styles.tableCard}>
         <View style={styles.tableHeader}>
           <Text style={[styles.th, { width: 28 }]}>#</Text>
-          <Text style={[styles.th, { flex: 1 }]}>{isPt ? "Jogador" : "Player"}</Text>
-          <Text style={[styles.th, styles.numCol]}>{isPt ? "J" : "P"}</Text>
-          <Text style={[styles.th, styles.numCol]}>{isPt ? "V" : "W"}</Text>
+          <Text style={[styles.th, { flex: 1 }]}>{t("americanoStandings.player")}</Text>
+          <Text style={[styles.th, styles.numCol]}>{t("groupStandings.playedShort")}</Text>
+          <Text style={[styles.th, styles.numCol]}>{t("groupStandings.wonShort")}</Text>
           <Text style={[styles.th, styles.numCol]}>+/-</Text>
           <Text style={[styles.th, styles.ptsCol]}>Pts</Text>
         </View>

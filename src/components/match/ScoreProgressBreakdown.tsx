@@ -26,8 +26,7 @@ export function ScoreProgressBreakdown({
   canEdit = false,
   onEditGoalEvent,
 }: ScoreProgressBreakdownProps) {
-  const { t, locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
   const [expandedSets, setExpandedSets] = useState<Record<number, boolean>>({ 0: true });
 
   const sport = match?.sport_type;
@@ -84,7 +83,7 @@ export function ScoreProgressBreakdown({
           <View style={styles.headerRow}>
             <View style={styles.headerLeft}>
               <Text style={styles.headerTitle}>
-                {isPt ? "Resumo por Set e Jogo" : "Set & Game Breakdown"}
+                {t("match.setGameBreakdown")}
               </Text>
             </View>
             <TouchableOpacity onPress={toggleAll} style={styles.collapseBtn}>
@@ -123,7 +122,7 @@ export function ScoreProgressBreakdown({
                     )}
                     <View style={styles.countPill}>
                       <Text style={styles.countPillText}>
-                        {setObj.games.length} {locale === "pt" ? "Jogos" : "Games"}
+                        {setObj.games.length} {t("tennisBoard.games")}
                       </Text>
                     </View>
                   </View>
@@ -138,9 +137,7 @@ export function ScoreProgressBreakdown({
                   <View style={styles.gamesList}>
                     {setObj.games.length === 0 ? (
                       <Text style={styles.noDetailsText}>
-                        {locale === "pt"
-                          ? "Sem detalhe ponto-a-ponto para este set."
-                          : "No point-by-point details recorded for this set."}
+                        {t("scoreProgress.noSetDetails")}
                       </Text>
                     ) : (
                       setObj.games.map((g: any, gIdx: number) => {
@@ -156,13 +153,13 @@ export function ScoreProgressBreakdown({
                                 <Text style={styles.gameBadgeText}>
                                   {g.is_tiebreak
                                     ? "Tie-Break"
-                                    : `${locale === "pt" ? "Jogo" : "Game"} ${g.game_number ?? gIdx + 1}`}
+                                    : `${t("tennisBoard.gameLabel")} ${g.game_number ?? gIdx + 1}`}
                                 </Text>
                               </View>
                               <View style={styles.servingInfo}>
                                 <Ionicons name="tennisball-outline" size={12} color={ScoreBoardTheme.textMuted} />
                                 <Text style={styles.servingText} numberOfLines={1}>
-                                  {serverName} {locale === "pt" ? "a servir" : "serving"}
+                                  {serverName} {t("scoreProgress.serving")}
                                 </Text>
                               </View>
                               {g.is_break && (
@@ -174,7 +171,7 @@ export function ScoreProgressBreakdown({
 
                             <View style={styles.winnerRow}>
                               <Text style={styles.winnerLabel}>
-                                {locale === "pt" ? "Ganho por " : "Won by "}
+                                {t("scoreProgress.wonBy")}
                                 <Text style={styles.winnerName}>{winnerName}</Text>
                               </Text>
                               {g.games_after && (
@@ -312,7 +309,7 @@ export function ScoreProgressBreakdown({
                   <View style={styles.setHeaderRight}>
                     {setObj.rallies.length > 0 && (
                       <Text style={styles.setCompactStats}>
-                        {setObj.rallies.length} {isPt ? "jogadas" : "rallies"} ·{" "}
+                        {setObj.rallies.length} {t("matchDetail.ralliesLabel")} ·{" "}
                         {setObj.rallies.filter((r: any) => !r.is_sideout).length} srv
                       </Text>
                     )}
@@ -418,7 +415,7 @@ export function ScoreProgressBreakdown({
                                 style={[styles.rallyHeadline, { color: ScoreBoardTheme.onSurfaceVariant }]}
                                 numberOfLines={2}
                               >
-                                {isPt ? "Desconto de tempo" : "Timeout"} · {toTeam}
+                                {t("matchDetail.timeout")} · {toTeam}
                               </Text>
                             </View>
                           </View>
@@ -433,19 +430,13 @@ export function ScoreProgressBreakdown({
                       const isDeuce = isTied && h >= 24;
                       const statTag = r.stat_tag || r.tag;
                       const headlinePrefix = isDeuce
-                        ? isPt
-                          ? "Vantagens · "
-                          : "Deuce · "
+                        ? t("matchDetail.deucePrefix")
                         : isTied
-                        ? isPt
-                          ? "Empate · "
-                          : "Tied · "
+                        ? t("matchDetail.tiedPrefix")
                         : "";
                       const subLabel = r.is_sideout
                         ? "Side-out"
-                        : isPt
-                        ? "Ponto de serviço"
-                        : "Service point";
+                        : t("matchDetail.servicePoint");
                       return (
                         <View key={rIdx} style={styles.rallyTimelineRow}>
                           <View style={styles.rallyScoreCol}>

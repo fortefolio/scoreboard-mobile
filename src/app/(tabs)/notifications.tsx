@@ -20,24 +20,26 @@ import { useLanguage, getSportTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
 import { ScoreBoardTheme } from "@/constants/theme";
 
-function getRelativeTime(dateString: string, isPt: boolean): string {
+function getRelativeTime(
+  dateString: string,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string {
   const date = new Date(dateString);
   const diffInSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diffInSeconds < 60) return isPt ? "Agora mesmo" : "Just now";
+  if (diffInSeconds < 60) return t("notificationsPage.justNow");
   const diffInMinutes = Math.floor(diffInSeconds / 60);
-  if (diffInMinutes < 60) return isPt ? `Há ${diffInMinutes}m` : `${diffInMinutes}m ago`;
+  if (diffInMinutes < 60) return t("notificationsPage.minutesAgo", { n: diffInMinutes });
   const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) return isPt ? `Há ${diffInHours}h` : `${diffInHours}h ago`;
+  if (diffInHours < 24) return t("notificationsPage.hoursAgo", { n: diffInHours });
   const diffInDays = Math.floor(diffInHours / 24);
-  if (diffInDays < 7) return isPt ? `Há ${diffInDays}d` : `${diffInDays}d ago`;
+  if (diffInDays < 7) return t("notificationsPage.daysAgo", { n: diffInDays });
   return date.toLocaleDateString();
 }
 
 export default function NotificationsScreen() {
-  const { locale, t } = useLanguage();
+  const { t } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
-  const isPt = locale === "pt";
 
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -261,7 +263,7 @@ export default function NotificationsScreen() {
               <TouchableOpacity style={styles.markAllBtn} onPress={markAllAsRead} activeOpacity={0.75}>
                 <Ionicons name="checkmark-done-outline" size={13} color={ScoreBoardTheme.onSurface} />
                 <Text style={styles.markAllText}>
-                  {isPt ? "Marcar lidas" : "Mark read"}
+                  {t("notificationsPage.markRead")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -360,7 +362,7 @@ export default function NotificationsScreen() {
                       </View>
                     ) : null}
                     <Text style={styles.itemDate}>
-                      {getRelativeTime(item.created_at, isPt)}
+                      {getRelativeTime(item.created_at, t)}
                     </Text>
                     {matchDetails.tournament ? (
                       <Text style={styles.tournamentMeta} numberOfLines={1}>
@@ -380,11 +382,11 @@ export default function NotificationsScreen() {
                       if (data.type === "match_completed") {
                         const colonIdx = latestEvent.indexOf(":");
                         const scoresPart = colonIdx !== -1 ? latestEvent.slice(colonIdx + 1).trim() : "";
-                        const base = isPt ? "Fim do Jogo" : "Match Ended";
+                        const base = t("notificationsPage.matchEnded");
                         return scoresPart ? `${base} · ${scoresPart}` : base;
                       }
                       if (data.type === "match_started") {
-                        return isPt ? "Jogo Iniciado" : "Match Started";
+                        return t("notificationsPage.matchStarted");
                       }
                       return latestEvent;
                     })();
