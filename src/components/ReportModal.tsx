@@ -31,12 +31,12 @@ interface ReportModalProps {
   entityLabel?: string;
 }
 
-const REASONS: { value: ReportReason; en: string; pt: string }[] = [
-  { value: "inappropriate_name", en: "Inappropriate name or content", pt: "Nome ou conteúdo impróprio" },
-  { value: "spam", en: "Spam or fake event", pt: "Spam ou evento falso" },
-  { value: "harassment", en: "Harassment or abuse", pt: "Assédio ou abuso" },
-  { value: "impersonation", en: "Impersonation", pt: "Usurpação de identidade" },
-  { value: "other", en: "Other", pt: "Outro" },
+const REASONS: { value: ReportReason; key: "reasonInappropriate" | "reasonSpam" | "reasonHarassment" | "reasonImpersonation" | "reasonOther" }[] = [
+  { value: "inappropriate_name", key: "reasonInappropriate" },
+  { value: "spam", key: "reasonSpam" },
+  { value: "harassment", key: "reasonHarassment" },
+  { value: "impersonation", key: "reasonImpersonation" },
+  { value: "other", key: "reasonOther" },
 ];
 
 export function ReportModal({
@@ -47,8 +47,7 @@ export function ReportModal({
   entityLabel,
 }: ReportModalProps) {
   const { user } = useAuth();
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
 
   const [reason, setReason] = useState<ReportReason>("inappropriate_name");
   const [details, setDetails] = useState("");
@@ -67,8 +66,8 @@ export function ReportModal({
   const handleSubmit = async () => {
     if (!user) {
       Alert.alert(
-        isPt ? "Sessão Necessária" : "Sign In Required",
-        isPt ? "Inicie sessão para enviar uma denúncia." : "Please sign in to submit a report."
+        t("reportModal.signInRequiredTitle"),
+        t("reportModal.signInToReport")
       );
       return;
     }
@@ -101,7 +100,7 @@ export function ReportModal({
       setSubmitted(true);
     } catch (err: any) {
       setErrorMsg(
-        err?.message || (isPt ? "Não foi possível enviar a denúncia." : "Could not submit report.")
+        err?.message || t("reportModal.submitFailed")
       );
     } finally {
       setSubmitting(false);
@@ -118,22 +117,20 @@ export function ReportModal({
                 <Ionicons name="checkmark" size={20} color={ScoreBoardTheme.onSurface} />
               </View>
               <Text style={styles.title}>
-                {isPt ? "Denúncia enviada" : "Report submitted"}
+                {t("reportModal.submittedTitle")}
               </Text>
               <Text style={styles.confirmationBody}>
-                {isPt
-                  ? "Obrigado pelo aviso. Vamos rever este conteúdo em breve."
-                  : "Thanks for letting us know. We'll review this content shortly."}
+                {t("reportModal.submittedBody")}
               </Text>
               <TouchableOpacity style={styles.doneBtn} onPress={handleClose}>
-                <Text style={styles.submitBtnText}>{isPt ? "Feito" : "Done"}</Text>
+                <Text style={styles.submitBtnText}>{t("reportModal.done")}</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <>
               <View style={styles.header}>
                 <View style={styles.headerText}>
-                  <Text style={styles.title}>{isPt ? "Denunciar conteúdo" : "Report content"}</Text>
+                  <Text style={styles.title}>{t("reportModal.title")}</Text>
                   {entityLabel ? (
                     <Text style={styles.entityLabel} numberOfLines={1}>
                       {entityLabel}
@@ -149,7 +146,7 @@ export function ReportModal({
                 </TouchableOpacity>
               </View>
 
-              <Text style={styles.sectionLabel}>{isPt ? "Motivo" : "Reason"}</Text>
+              <Text style={styles.sectionLabel}>{t("reportModal.reasonLabel")}</Text>
               <View style={styles.reasonList}>
                 {REASONS.map((r) => {
                   const selected = reason === r.value;
@@ -164,7 +161,7 @@ export function ReportModal({
                         {selected ? <View style={styles.radioInner} /> : null}
                       </View>
                       <Text style={[styles.reasonText, selected && styles.reasonTextActive]}>
-                        {isPt ? r.pt : r.en}
+                        {t(`reportModal.${r.key}`)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -172,7 +169,7 @@ export function ReportModal({
               </View>
 
               <View style={styles.detailsHeader}>
-                <Text style={styles.sectionLabel}>{isPt ? "Detalhes" : "Details"}</Text>
+                <Text style={styles.sectionLabel}>{t("reportModal.detailsLabel")}</Text>
                 <Text style={styles.charCount}>{details.length}/500</Text>
               </View>
               <TextInput
@@ -182,7 +179,7 @@ export function ReportModal({
                 maxLength={500}
                 multiline
                 numberOfLines={3}
-                placeholder={isPt ? "Adicionar contexto opcional" : "Add optional context"}
+                placeholder={t("reportModal.detailsPlaceholder")}
                 placeholderTextColor={ScoreBoardTheme.textMuted}
               />
 
@@ -190,7 +187,7 @@ export function ReportModal({
 
               <View style={styles.actions}>
                 <TouchableOpacity style={styles.cancelBtn} onPress={handleClose} disabled={submitting}>
-                  <Text style={styles.cancelBtnText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+                  <Text style={styles.cancelBtnText}>{t("reportModal.cancel")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
@@ -201,7 +198,7 @@ export function ReportModal({
                     <ActivityIndicator size="small" color={ScoreBoardTheme.surfaceContainerLowest} />
                   ) : (
                     <Text style={styles.submitBtnText}>
-                      {isPt ? "Enviar" : "Submit report"}
+                      {t("reportModal.submitShort")}
                     </Text>
                   )}
                 </TouchableOpacity>
