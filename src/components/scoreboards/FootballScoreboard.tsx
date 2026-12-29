@@ -602,7 +602,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
           testID={`btn-goal-${side}`}
           variant="primary"
           icon="add"
-          label={isUltimate ? (locale === "pt" ? "Pt" : "Score") : (locale === "pt" ? "Golo" : "Goal")}
+          label={isUltimate ? t("scoreboard.football.pointShort") : t("scoreboard.football.goalShort")}
           onPress={() => handleGoal(side)}
           style={btnStyle}
         />
@@ -620,7 +620,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
               testID={`btn-turnover-${side}`}
               variant="secondary"
               icon="repeat"
-              label={locale === "pt" ? "Perda" : "TOV"}
+              label={t("scoreboard.football.turnoverShort")}
               onPress={() => handleTurnover(side)}
               style={btnStyle}
             />
@@ -628,7 +628,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
               testID={`btn-timeout-${side}`}
               variant="secondary"
               icon="timer-outline"
-              label={locale === "pt" ? "Pausa" : "Time"}
+              label={t("scoreboard.football.timeoutShortLabel")}
               disabled={timeouts[side] <= 0}
               onPress={() => handleUltimateTimeout(side)}
               style={btnStyle}
@@ -639,14 +639,14 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
             <ScoreboardActionButton
               testID={`btn-yc-${side}`}
               variant="warning"
-              label={(locale === "pt" ? "CA" : "YC")}
+              label={t("scoreboard.football.ycShort")}
               onPress={() => handleCard(side, "yellow")}
               style={btnStyle}
             />
             <ScoreboardActionButton
               testID={`btn-rc-${side}`}
               variant="danger"
-              label={(locale === "pt" ? "CV" : "RC")}
+              label={t("scoreboard.football.rcShort")}
               onPress={() => handleCard(side, "red")}
               style={btnStyle}
             />
@@ -820,8 +820,8 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
                 />
                 <Text style={styles.clockToggleText}>
                   {isClockRunning
-                    ? (locale === "pt" ? "Pausa" : "Pause")
-                    : (locale === "pt" ? "Iniciar" : "Start")}
+                    ? t("scoreboard.football.pauseClock")
+                    : t("scoreboard.football.startClock")}
                 </Text>
               </TouchableOpacity>
             )}
