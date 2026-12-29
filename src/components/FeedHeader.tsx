@@ -112,7 +112,7 @@ export const FeedHeader = React.memo(function FeedHeader({
   }, [calendarModalVisible, selectedDateObj]);
 
   const calendarMonthLabel = useMemo(() => {
-    return new Intl.DateTimeFormat(locale === "pt" ? "pt-PT" : "en-GB", {
+    return new Intl.DateTimeFormat(locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-GB", {
       month: "long",
       year: "numeric",
     }).format(new Date(calYear, calMonth, 1));
@@ -123,7 +123,7 @@ export const FeedHeader = React.memo(function FeedHeader({
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(baseMonday);
       d.setDate(baseMonday.getDate() + i);
-      return new Intl.DateTimeFormat(locale === "pt" ? "pt-PT" : "en-US", {
+      return new Intl.DateTimeFormat(locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-US", {
         weekday: "short",
       })
         .format(d)
@@ -160,26 +160,21 @@ export const FeedHeader = React.memo(function FeedHeader({
     [stripAnchorDay, resolvedTodayKey]
   );
 
-  const sportLabel = t("common.sport") || (locale === "pt" ? "Desporto" : "Sport");
+  const sportLabel = t("common.sport") || t("feedHeader.sportFallback");
   const activeSportLabel =
     selectedSport === "all"
-      ? t("sports.all") || (locale === "pt" ? "Todos" : "All")
+      ? t("sports.all") || t("feedHeader.allFallback")
       : getSportTranslation(selectedSport, t);
 
   const activeStatusOption =
     STATUS_OPTIONS.find((opt) => opt.key === statusFilter) || STATUS_OPTIONS[0];
-  const isPt = locale === "pt";
 
-  const statusLabel = t("common.status") || (isPt ? "Estado" : "Status");
-  const dateLabel = t("common.date") || (isPt ? "Data" : "Date");
+  const statusLabel = t("common.status") || t("feedHeader.statusFallback");
+  const dateLabel = t("common.date") || t("feedHeader.dateFallback");
   const sortLabel =
     sortOrder === "desc"
-      ? isPt
-        ? "Descendente"
-        : "Descending"
-      : isPt
-      ? "Ascendente"
-      : "Ascending";
+      ? t("feedHeader.descending")
+      : t("feedHeader.ascending");
 
   const matchingOrganizers = useMemo(() => {
     const raw = searchQuery.trim().toLowerCase();
@@ -288,12 +283,8 @@ export const FeedHeader = React.memo(function FeedHeader({
                 style={styles.searchInput}
                 placeholder={
                   isDayStripMode
-                    ? isPt
-                      ? "Pesquisar jogos, @users"
-                      : "Search matches, @users"
-                    : isPt
-                    ? "Pesquisar jogos, torneios ou @utilizadores..."
-                    : "Search matches, tournaments, or @users..."
+                    ? t("feedHeader.searchShort")
+                    : t("feedHeader.searchLong")
                 }
                 placeholderTextColor={ScoreBoardTheme.textMuted}
                 value={searchQuery}
@@ -359,7 +350,7 @@ export const FeedHeader = React.memo(function FeedHeader({
                 {matchingOrganizers.length > 0 && (
                   <View style={styles.popoverSection}>
                     <Text style={styles.popoverSectionHeader}>
-                      {isPt ? "Organizadores" : "Organizers"}
+                      {t("homePage.organizers")}
                     </Text>
                     {matchingOrganizers.map((org) => (
                       <TouchableOpacity
@@ -574,7 +565,7 @@ export const FeedHeader = React.memo(function FeedHeader({
                 style={styles.stripNavBtn}
                 onPress={() => setStripAnchorDay((d) => shiftDayKey(d, -3))}
                 activeOpacity={0.7}
-                accessibilityLabel={isPt ? "Dias anteriores" : "Previous days"}
+                accessibilityLabel={t("homePage.previousDays")}
               >
                 <Ionicons
                   name="chevron-back"
@@ -633,7 +624,7 @@ export const FeedHeader = React.memo(function FeedHeader({
                 style={styles.stripNavBtn}
                 onPress={() => setStripAnchorDay((d) => shiftDayKey(d, 3))}
                 activeOpacity={0.7}
-                accessibilityLabel={isPt ? "Próximos dias" : "Next days"}
+                accessibilityLabel={t("homePage.nextDays")}
               >
                 <Ionicons
                   name="chevron-forward"
@@ -649,7 +640,7 @@ export const FeedHeader = React.memo(function FeedHeader({
                   activeOpacity={0.7}
                 >
                   <Text style={styles.stripTodayText}>
-                    {isPt ? "Hoje" : "Today"}
+                    {t("homePage.today")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -658,7 +649,7 @@ export const FeedHeader = React.memo(function FeedHeader({
                 style={styles.stripCalendarBtn}
                 onPress={() => setCalendarModalVisible(true)}
                 activeOpacity={0.7}
-                accessibilityLabel={isPt ? "Escolher data" : "Pick a date"}
+                accessibilityLabel={t("feedHeader.pickDate")}
               >
                 <Ionicons
                   name="calendar-outline"
@@ -847,7 +838,7 @@ export const FeedHeader = React.memo(function FeedHeader({
                 activeOpacity={0.7}
               >
                 <Text style={styles.calTodayFooterText}>
-                  {isPt ? "Ir para Hoje" : "Jump to Today"}
+                  {t("feedHeader.jumpToToday")}
                 </Text>
               </TouchableOpacity>
             )}
