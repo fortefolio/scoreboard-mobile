@@ -39,8 +39,7 @@ export function RosterModal({
   initialRosters,
   onSaved,
 }: RosterModalProps) {
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
 
   const [activeTeam, setActiveTeam] = useState<0 | 1>(0);
   const [textByTeam, setTextByTeam] = useState<[string, string]>([
@@ -70,13 +69,13 @@ export function RosterModal({
         p_players: players,
       });
       if (error) {
-        Alert.alert(isPt ? "Erro" : "Error", error.message);
+        Alert.alert(t("twoFactor.errorTitle"), error.message);
         return;
       }
       onSaved?.(activeTeam, players);
       onClose();
     } catch (err: any) {
-      Alert.alert(isPt ? "Erro" : "Error", err?.message || "Failed to save roster");
+      Alert.alert(t("twoFactor.errorTitle"), err?.message || t("rosterModal.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -89,12 +88,10 @@ export function RosterModal({
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>
-                {isPt ? "Plantéis das Equipas" : "Team Rosters"}
+                {t("rosterModal.title")}
               </Text>
               <Text style={styles.subtitle}>
-                {isPt
-                  ? `Cola uma lista (um jogador por linha, ex: "10 Silva" ou "Silva"). Máx ${MAX_ROSTER_PLAYERS}.`
-                  : `Paste one player per line (e.g. "10 Silva" or "Silva"). Max ${MAX_ROSTER_PLAYERS}.`}
+                {t("rosterModal.pasteListHint", { max: MAX_ROSTER_PLAYERS })}
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
@@ -137,7 +134,7 @@ export function RosterModal({
           <View style={styles.previewRow}>
             <Text style={styles.previewLabel}>
               {parsedPreview.length}/{MAX_ROSTER_PLAYERS}{" "}
-              {isPt ? "jogadores" : "players"}
+              {t("savedTeams.playerMany")}
             </Text>
           </View>
 
@@ -190,7 +187,7 @@ export function RosterModal({
                         }}
                       >
                         <Text style={{ fontSize: 11, color: isSub ? ScoreBoardTheme.textMuted : ScoreBoardTheme.onSurface }}>
-                          {isSub ? (isPt ? "Suplente" : "Sub") : (isPt ? "Titular" : "Starter")}
+                          {isSub ? t("rosterModal.sub") : t("rosterModal.starter")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -202,13 +199,13 @@ export function RosterModal({
 
           <View style={styles.actions}>
             <TouchableOpacity onPress={onClose} style={styles.cancelBtn} disabled={saving}>
-              <Text style={styles.cancelText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+              <Text style={styles.cancelText}>{t("rosterModal.cancel")}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={handleSave} style={styles.saveBtn} disabled={saving}>
               {saving ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text style={styles.saveText}>{isPt ? "Guardar Plantel" : "Save Roster"}</Text>
+                <Text style={styles.saveText}>{t("rosterModal.saveBtn")}</Text>
               )}
             </TouchableOpacity>
           </View>
