@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ScoreBoardTheme } from "@/constants/theme";
+import { useLanguage } from "@/lib/i18n";
 
 interface DateTimePickerModalProps {
   visible: boolean;
@@ -39,7 +40,9 @@ export function DateTimePickerModal({
   onConfirm,
   onClear,
 }: DateTimePickerModalProps) {
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
+  const dateLocale = locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-GB";
+  const weekdayLocale = locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-US";
   const initialDate = useMemo(() => parseInitialDate(initialValue), [initialValue]);
 
   const [calYear, setCalYear] = useState(initialDate.getFullYear());
@@ -59,25 +62,25 @@ export function DateTimePickerModal({
   }, [visible, initialValue]);
 
   const monthLabel = useMemo(() => {
-    return new Intl.DateTimeFormat(isPt ? "pt-PT" : "en-GB", {
+    return new Intl.DateTimeFormat(dateLocale, {
       month: "long",
       year: "numeric",
     }).format(new Date(calYear, calMonth, 1));
-  }, [calYear, calMonth, isPt]);
+  }, [calYear, calMonth, dateLocale]);
 
   const weekdays = useMemo(() => {
     const baseMonday = new Date(2026, 10, 30);
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(baseMonday);
       d.setDate(baseMonday.getDate() + i);
-      return new Intl.DateTimeFormat(isPt ? "pt-PT" : "en-US", {
+      return new Intl.DateTimeFormat(weekdayLocale, {
         weekday: "short",
       })
         .format(d)
         .replace(".", "")
         .slice(0, 2);
     });
-  }, [isPt]);
+  }, [weekdayLocale]);
 
   const cells = useMemo(() => {
     const first = new Date(calYear, calMonth, 1);
@@ -171,7 +174,7 @@ export function DateTimePickerModal({
 
           {/* Time Picker Row */}
           <View style={styles.timeRow}>
-            <Text style={styles.timeLabel}>{isPt ? "Hora" : "Time"}</Text>
+            <Text style={styles.timeLabel}>{t("dateTimePicker.timeLabel")}</Text>
             <View style={styles.timeControls}>
               <View style={styles.stepper}>
                 <TouchableOpacity
@@ -221,17 +224,17 @@ export function DateTimePickerModal({
                   onClose();
                 }}
               >
-                <Text style={styles.clearBtnText}>{isPt ? "Limpar" : "Clear"}</Text>
+                <Text style={styles.clearBtnText}>{t("dateTimePicker.clear")}</Text>
               </TouchableOpacity>
             ) : (
               <View />
             )}
             <View style={styles.footerRight}>
               <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
-                <Text style={styles.cancelBtnText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+                <Text style={styles.cancelBtnText}>{t("myMatchesPage.cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.confirmBtn} onPress={handleConfirm}>
-                <Text style={styles.confirmBtnText}>{isPt ? "Confirmar" : "Done"}</Text>
+                <Text style={styles.confirmBtnText}>{t("dateTimePicker.done")}</Text>
               </TouchableOpacity>
             </View>
           </View>

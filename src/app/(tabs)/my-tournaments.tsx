@@ -34,7 +34,6 @@ export default function MyTournamentsScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const flatListRef = useRef<FlatList>(null);
-  const isPt = locale === "pt";
 
   const [tournaments, setTournaments] = useState<any[]>([]);
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
@@ -202,12 +201,10 @@ export default function MyTournamentsScreen() {
         <View style={styles.centered}>
           <Ionicons name="lock-closed-outline" size={48} color={ScoreBoardTheme.textMuted} />
           <Text style={styles.emptyTitle}>
-            {isPt ? "Inicie Sessão" : "Sign In Required"}
+            {t("myMatchesPage.signInTitle")}
           </Text>
           <Text style={styles.emptySubtitle}>
-            {isPt
-              ? "Precisa de ter sessão iniciada para aceder aos seus torneios."
-              : "You need to be signed in to access your organized tournaments."}
+            {t("myTournamentsPage.signInSubtitle")}
           </Text>
           <TouchableOpacity
             style={styles.signInButton}
@@ -215,7 +212,7 @@ export default function MyTournamentsScreen() {
             testID="my-tournaments-signin-btn"
           >
             <Text style={styles.signInButtonText}>
-              {isPt ? "Iniciar Sessão" : "Sign In"}
+              {t("myMatchesPage.signInBtn")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -249,12 +246,10 @@ export default function MyTournamentsScreen() {
             <View style={styles.centered}>
               <Ionicons name="trophy-outline" size={48} color={ScoreBoardTheme.textMuted} />
               <Text style={styles.emptyTitle}>
-                {isPt ? "Nenhum torneio criado" : "No tournaments created"}
+                {t("myTournamentsPage.emptyTitle")}
               </Text>
               <Text style={styles.emptySubtitle}>
-                {isPt
-                  ? "Ainda não criou torneios na plataforma ScoreBoard."
-                  : "You haven't created any tournaments on ScoreBoard yet."}
+                {t("myTournamentsPage.emptySubtitle")}
               </Text>
               <TouchableOpacity
                 style={styles.emptyCreateButton}
@@ -269,7 +264,7 @@ export default function MyTournamentsScreen() {
                   style={{ marginRight: 6 }}
                 />
                 <Text style={styles.emptyCreateButtonText}>
-                  {isPt ? "Criar Primeiro Torneio" : "Create First Tournament"}
+                  {t("myTournamentsPage.createFirstTournament")}
                 </Text>
               </TouchableOpacity>
             </View>

@@ -32,7 +32,6 @@ export default function UmpiringScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const flatListRef = useRef<FlatList>(null);
-  const isPt = locale === "pt";
 
   const [matches, setMatches] = useState<any[]>([]);
   const [selectedSport, setSelectedSport] = useState<string>("all");
@@ -167,12 +166,10 @@ export default function UmpiringScreen() {
         <View style={styles.centered}>
           <Ionicons name="lock-closed-outline" size={48} color={ScoreBoardTheme.textMuted} />
           <Text style={styles.emptyTitle}>
-            {isPt ? "Inicie Sessão" : "Sign In Required"}
+            {t("myMatchesPage.signInTitle")}
           </Text>
           <Text style={styles.emptySubtitle}>
-            {isPt
-              ? "Precisa de ter sessão iniciada para ver os jogos atribuídos para arbitragem."
-              : "You need to be signed in to view matches assigned to you for umpiring."}
+            {t("umpiringPage.signInSubtitle")}
           </Text>
           <TouchableOpacity
             style={styles.signInButton}
@@ -180,7 +177,7 @@ export default function UmpiringScreen() {
             testID="umpiring-signin-btn"
           >
             <Text style={styles.signInButtonText}>
-              {isPt ? "Iniciar Sessão" : "Sign In"}
+              {t("myMatchesPage.signInBtn")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -218,7 +215,7 @@ export default function UmpiringScreen() {
                       color={ScoreBoardTheme.surfaceContainerLowest}
                     />
                     <Text style={styles.scoreboardQuickBtnText}>
-                      {isPt ? "Abrir Marcador" : "Open Scoreboard"}
+                      {t("umpiringPage.openScoreboard")}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -250,12 +247,10 @@ export default function UmpiringScreen() {
                 color={ScoreBoardTheme.textMuted}
               />
               <Text style={styles.emptyTitle}>
-                {isPt ? "Sem jogos atribuídos" : "No assigned matches"}
+                {t("umpiringPage.emptyTitle")}
               </Text>
               <Text style={styles.emptySubtitle}>
-                {isPt
-                  ? "Os jogos em que outro organizador te convidar como árbitro aparecerão aqui."
-                  : "Matches assigned to you by another organizer will appear here."}
+                {t("umpiringPage.emptySubtitle")}
               </Text>
             </View>
           }
