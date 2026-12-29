@@ -23,8 +23,7 @@ const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY || "";
 export default function TournamentSignupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
 
   const [tournament, setTournament] = useState<any | null>(null);
   const [participantCount, setParticipantCount] = useState<number>(0);
@@ -98,8 +97,8 @@ export default function TournamentSignupScreen() {
       setSuccess(true);
     } catch (e: any) {
       Alert.alert(
-        isPt ? "Erro na Inscrição" : "Registration Error",
-        e.message || (isPt ? "Ocorreu um erro ao submeter a inscrição." : "An error occurred while submitting registration.")
+        t("signupPage.errorTitle"),
+        e.message || t("signupPage.errorMsg")
       );
     } finally {
       setSubmitting(false);
@@ -109,24 +108,24 @@ export default function TournamentSignupScreen() {
   const handleSubmit = async () => {
     if (!teamName.trim() || !contactEmail.trim()) {
       Alert.alert(
-        isPt ? "Campos Obrigatórios" : "Required Fields",
-        isPt ? "Por favor preencha o nome da equipa e o email de contacto." : "Please enter a team name and contact email."
+        t("signupPage.requiredTitle"),
+        t("signupPage.requiredMsg")
       );
       return;
     }
 
     if (tournament?.status !== "pending") {
       Alert.alert(
-        isPt ? "Inscrições Encerradas" : "Registration Closed",
-        isPt ? "As inscrições para este torneio já não se encontram abertas." : "Registration for this tournament is no longer open."
+        t("signupPage.closedTitle"),
+        t("signupPage.closedMsg")
       );
       return;
     }
 
     if (isFull) {
       Alert.alert(
-        isPt ? "Torneio Completo" : "Tournament Full",
-        isPt ? "Este torneio atingiu o número máximo de vagas." : "This tournament has reached its maximum number of teams."
+        t("signupPage.fullTitle"),
+        t("signupPage.fullMsg")
       );
       return;
     }
@@ -164,22 +163,20 @@ export default function TournamentSignupScreen() {
             />
             <Text style={styles.successTitle}>
               {requiresConfirmation
-                ? isPt ? "Verifique o seu Email!" : "Check Your Email!"
-                : isPt ? "Inscrição Confirmada!" : "Registration Confirmed!"}
+                ? t("signupPage.checkEmailTitle")
+                : t("signupPage.confirmedTitle")}
             </Text>
             <Text style={styles.successSubtitle}>
               {requiresConfirmation
-                ? isPt
-                  ? `Enviámos um link de confirmação para ${contactEmail.trim().toLowerCase()} para concluir a inscrição da equipa `
-                  : `We sent a confirmation link to ${contactEmail.trim().toLowerCase()} to complete registration for `
-                : isPt ? "A equipa " : "Team "}
+                ? t("signupPage.checkEmailLead", { email: contactEmail.trim().toLowerCase() })
+                : t("signupPage.confirmedLead")}
               <Text style={{ color: "#f8fafc", fontWeight: "700" }}>{teamName}</Text>
               {requiresConfirmation
-                ? isPt ? ` no ${tournament?.name}.` : ` in ${tournament?.name}.`
-                : isPt ? ` foi inscrita com sucesso no ${tournament?.name}.` : ` has been successfully registered in ${tournament?.name}.`}
+                ? t("signupPage.inTournament", { name: tournament?.name || "" })
+                : t("signupPage.registeredInTournament", { name: tournament?.name || "" })}
             </Text>
             <TouchableOpacity style={styles.backHomeBtn} onPress={() => router.replace(`/tournament/${tournamentId}` as any)}>
-              <Text style={styles.backHomeBtnText}>{isPt ? "Ver Torneio" : "View Tournament"}</Text>
+              <Text style={styles.backHomeBtnText}>{t("signupPage.viewTournament")}</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -187,15 +184,13 @@ export default function TournamentSignupScreen() {
             {/* Centered Tournament Header matching Web */}
             <View style={styles.banner}>
               <Text style={styles.bannerSport}>
-                {(tournament?.sport_type || "").toUpperCase()} {isPt ? "INSCRIÇÃO" : "REGISTRATION"}
+                {(tournament?.sport_type || "").toUpperCase()} {t("signupPage.registrationBanner")}
               </Text>
               <Text style={styles.bannerTitle}>{tournament?.name}</Text>
               <View style={styles.slotsRow}>
                 <Ionicons name="people-outline" size={15} color={ScoreBoardTheme.textMuted} />
                 <Text style={styles.slotsText}>
-                  {isPt
-                    ? `${participantCount} / ${maxTeams} equipas inscritas`
-                    : `${participantCount} / ${maxTeams} teams registered`}
+                  {t("signupPage.teamsRegistered", { count: participantCount, max: maxTeams })}
                 </Text>
               </View>
             </View>
@@ -204,11 +199,11 @@ export default function TournamentSignupScreen() {
             <View style={styles.formCard}>
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Nome da Equipa ou Jogador" : "Team or Player Name"}
+                  {t("signupPage.teamOrPlayerName")}
                 </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder={isPt ? "ex: Lisbon Masters" : "e.g. Lisbon Masters"}
+                  placeholder={t("signupPage.teamPlaceholder")}
                   placeholderTextColor={ScoreBoardTheme.textMuted}
                   value={teamName}
                   onChangeText={setTeamName}
@@ -217,7 +212,7 @@ export default function TournamentSignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>
-                  {isPt ? "Email de Contacto" : "Contact Email"}
+                  {t("signupPage.contactEmail")}
                 </Text>
                 <TextInput
                   style={styles.input}
@@ -253,7 +248,7 @@ export default function TournamentSignupScreen() {
                           color={formResponses[field.id] ? "#4edea3" : "#64748b"}
                         />
                         <Text style={styles.checkboxLabel}>
-                          {isPt ? "Concordo / Confirmado" : "I agree / Confirmed"}
+                          {t("signupPage.agreeConfirmed")}
                         </Text>
                       </TouchableOpacity>
                     ) : (
@@ -261,7 +256,7 @@ export default function TournamentSignupScreen() {
                         style={styles.input}
                         placeholder={
                           field.placeholder ||
-                          (isPt ? `Introduza ${field.label.toLowerCase()}` : `Enter ${field.label.toLowerCase()}`)
+                          t("signupPage.enterField", { label: field.label.toLowerCase() })
                         }
                         placeholderTextColor={ScoreBoardTheme.textMuted}
                         value={formResponses[field.id] || ""}
@@ -287,8 +282,8 @@ export default function TournamentSignupScreen() {
                     <Ionicons name="person-add-outline" size={17} color={ScoreBoardTheme.surfaceContainerLowest} />
                     <Text style={styles.submitBtnText}>
                       {isFull
-                        ? isPt ? "Vagas Esgotadas" : "Tournament Full"
-                        : isPt ? "Inscrever no Torneio" : "Register for Tournament"}
+                        ? t("signupPage.tournamentFullBtn")
+                        : t("signupPage.registerBtn")}
                     </Text>
                   </View>
                 )}
