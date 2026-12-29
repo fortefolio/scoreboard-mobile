@@ -205,7 +205,7 @@ export default function ProfileScreen() {
 
     if (!trimmedUsername) {
       Alert.alert(
-        locale === "pt" ? "Aviso" : "Warning",
+        t("settingsPage.warningTitle"),
         t("settings.profile.errorEmptyUsername")
       );
       return;
@@ -216,8 +216,8 @@ export default function ProfileScreen() {
       trimmedDisplayName === initialDisplayName
     ) {
       Alert.alert(
-        locale === "pt" ? "Informação" : "Info",
-        locale === "pt" ? "Sem alterações para guardar" : "No changes to save"
+        t("settingsPage.infoTitle"),
+        t("settingsPage.noChangesToSave")
       );
       return;
     }
@@ -236,7 +236,7 @@ export default function ProfileScreen() {
 
         if (existingUser) {
           Alert.alert(
-            locale === "pt" ? "Erro" : "Error",
+            t("matchDetail.errorTitle"),
             t("settings.profile.errorUsernameTaken")
           );
           setSavingProfile(false);
@@ -254,19 +254,19 @@ export default function ProfileScreen() {
         .eq("id", user.id);
 
       if (error) {
-        Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(error, locale));
+        Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(error, locale));
       } else {
         setInitialUsername(trimmedUsername);
         setUsername(trimmedUsername);
         setInitialDisplayName(trimmedDisplayName || trimmedUsername);
         setDisplayName(trimmedDisplayName || trimmedUsername);
         Alert.alert(
-          locale === "pt" ? "Sucesso" : "Success",
+          t("matchDetail.successTitle"),
           t("settings.profile.success")
         );
       }
     } catch (err: any) {
-      Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(err, locale, "Failed to update profile"));
+      Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(err, locale, "Failed to update profile"));
     } finally {
       setSavingProfile(false);
     }
@@ -303,16 +303,16 @@ export default function ProfileScreen() {
         .eq("id", user.id);
 
       if (error) {
-        Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(error, locale));
+        Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(error, locale));
       } else {
         if (newLocale) setLocale(newLocale);
         Alert.alert(
-          locale === "pt" ? "Sucesso" : "Success",
+          t("matchDetail.successTitle"),
           t("settings.preferences.saved")
         );
       }
     } catch (err: any) {
-      Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(err, locale, "Failed to save preferences"));
+      Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(err, locale, "Failed to save preferences"));
     } finally {
       setSavingPreferences(false);
     }
@@ -329,7 +329,7 @@ export default function ProfileScreen() {
 
     if (hasPasswordIdentity && !currentPassword) {
       Alert.alert(
-        locale === "pt" ? "Aviso" : "Warning",
+        t("settingsPage.warningTitle"),
         t("settings.security.currentPasswordRequired")
       );
       return;
@@ -345,7 +345,7 @@ export default function ProfileScreen() {
 
         if (authError) {
           Alert.alert(
-            locale === "pt" ? "Aviso" : "Warning",
+            t("settingsPage.warningTitle"),
             t("settings.security.currentPasswordIncorrect")
           );
           setUpdatingPassword(false);
@@ -356,7 +356,7 @@ export default function ProfileScreen() {
       const validation = validatePassword(newPassword);
       if (!validation.isValid) {
         Alert.alert(
-          locale === "pt" ? "Aviso" : "Warning",
+          t("settingsPage.warningTitle"),
           t("settings.security.passwordLength")
         );
         setUpdatingPassword(false);
@@ -365,7 +365,7 @@ export default function ProfileScreen() {
 
       if (newPassword !== confirmPassword) {
         Alert.alert(
-          locale === "pt" ? "Aviso" : "Warning",
+          t("settingsPage.warningTitle"),
           t("settings.security.passwordMismatch")
         );
         setUpdatingPassword(false);
@@ -374,7 +374,7 @@ export default function ProfileScreen() {
 
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) {
-        Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(error, locale));
+        Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(error, locale));
       } else {
         await supabase.auth.signOut({ scope: "others" }).catch(() => {});
         setPasswordModalVisible(false);
@@ -382,12 +382,12 @@ export default function ProfileScreen() {
         setNewPassword("");
         setConfirmPassword("");
         Alert.alert(
-          locale === "pt" ? "Sucesso" : "Success",
+          t("matchDetail.successTitle"),
           t("settings.security.passwordUpdated")
         );
       }
     } catch (err: any) {
-      Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(err, locale, "Password update failed"));
+      Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(err, locale, "Password update failed"));
     } finally {
       setUpdatingPassword(false);
     }
@@ -402,7 +402,7 @@ export default function ProfileScreen() {
     try {
       const { data, error } = await supabase.rpc("export_user_data");
       if (error) {
-        Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(error, locale));
+        Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(error, locale));
         return;
       }
 
@@ -412,7 +412,7 @@ export default function ProfileScreen() {
         message: formattedJson,
       });
     } catch (err: any) {
-      Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(err, locale, "Export failed"));
+      Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(err, locale, "Export failed"));
     } finally {
       setExportingData(false);
     }
@@ -424,11 +424,7 @@ export default function ProfileScreen() {
     setDeleteError(null);
 
     if (deleteConfirmText.trim().toUpperCase() !== "DELETE") {
-      setDeleteError(
-        locale === "pt"
-          ? "Escreve DELETE para confirmar."
-          : "Please type DELETE to confirm."
-      );
+      setDeleteError(t("settingsPage.typeDeleteConfirm"));
       return;
     }
 
@@ -469,7 +465,7 @@ export default function ProfileScreen() {
 
       setDeleteModalVisible(false);
       Alert.alert(
-        locale === "pt" ? "Conta Eliminada" : "Account Deleted",
+        t("settingsPage.accountDeletedTitle"),
         t("settings.danger.deleteSuccess"),
         [{ text: "OK", onPress: () => signOut() }]
       );
@@ -483,8 +479,8 @@ export default function ProfileScreen() {
     if (!user || redeemingVoucher) return;
     if (!voucherCode.trim()) {
       Alert.alert(
-        locale === "pt" ? "Código Inválido" : "Invalid Code",
-        locale === "pt" ? "Introduza um código promocional." : "Please enter a voucher code."
+        t("settingsPage.invalidCodeTitle"),
+        t("settingsPage.enterVoucherPrompt")
       );
       return;
     }
@@ -497,19 +493,13 @@ export default function ProfileScreen() {
         setSubscriptionTier("pro");
         setVoucherCode("");
         Alert.alert(
-          locale === "pt" ? "Plano PRO Ativado" : "PRO Activated",
-          result.message ||
-            (locale === "pt"
-              ? "Código resgatado com sucesso! O seu plano PRO está ativo."
-              : "Voucher redeemed! Your PRO plan is now active.")
+          t("settingsPage.proActivatedTitle"),
+          result.message || t("settingsPage.voucherRedeemedMsg")
         );
       } else {
         Alert.alert(
-          locale === "pt" ? "Não foi possível resgatar" : "Redemption Failed",
-          result.message ||
-            (locale === "pt"
-              ? "Código inválido ou expirado."
-              : "Invalid or expired voucher code.")
+          t("settingsPage.redemptionFailedTitle"),
+          result.message || t("settingsPage.voucherInvalidMsg")
         );
       }
     } finally {
@@ -520,9 +510,7 @@ export default function ProfileScreen() {
   const handleSignOut = () => {
     Alert.alert(
       t("nav.signOut"),
-      locale === "pt"
-        ? "Tem a certeza de que pretende sair da sua conta?"
-        : "Are you sure you want to sign out?",
+      t("settingsPage.signOutConfirm"),
       [
         { text: t("common.cancel"), style: "cancel" },
         { text: t("nav.signOut"), style: "destructive", onPress: () => signOut() },
@@ -541,10 +529,7 @@ export default function ProfileScreen() {
         <View style={styles.settingsHeader}>
           <Text style={styles.settingsTitle}>{t("settings.title")}</Text>
           <Text style={styles.settingsSubtitle}>
-            {t("settings.subtitle") ||
-              (locale === "pt"
-                ? "Gerir perfil, preferências e segurança da conta"
-                : "Manage your profile, preferences, and account security")}
+            {t("settings.subtitle")}
           </Text>
         </View>
 
@@ -559,7 +544,7 @@ export default function ProfileScreen() {
               [
                 { key: "profile", label: t("settings.tabs.profile") },
                 { key: "preferences", label: t("settings.tabs.preferences") },
-                { key: "notifications", label: locale === "pt" ? "Notificações" : "Notifications" },
+                { key: "notifications", label: t("settingsPage.notificationsTab") },
                 { key: "security", label: t("settings.tabs.security") },
                 { key: "danger", label: t("settings.tabs.danger") },
               ] as const
@@ -590,10 +575,10 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.userInfo}>
               <Text style={styles.userEmail} numberOfLines={1}>
-                {locale === "pt" ? "Utilizador Convidado" : "Guest User"}
+                {t("settingsPage.guestUser")}
               </Text>
               <Text style={styles.userRole}>
-                {locale === "pt" ? "Modo Visitante" : "Guest Mode"}
+                {t("settingsPage.guestMode")}
               </Text>
             </View>
             <TouchableOpacity
@@ -662,7 +647,7 @@ export default function ProfileScreen() {
                   {/* Subscription Tier Badge matching Web */}
                   <View style={styles.fieldGroup}>
                     <Text style={styles.fieldLabel}>
-                      {locale === "pt" ? "Plano de Subscrição" : "Subscription Tier"}
+                      {t("settingsPage.subscriptionTier")}
                     </Text>
                     <View style={styles.tierBadge}>
                       <View
@@ -680,19 +665,17 @@ export default function ProfileScreen() {
                     <View style={{ marginBottom: 10 }}>
                       {subDetails?.cancel_at_period_end && subDetails?.current_period_end ? (
                         <Text style={styles.fieldHint}>
-                          {locale === "pt" ? "Cancela a " : "Cancels on "}
+                          {t("settingsPage.cancelsOn")}
                           {new Date(subDetails.current_period_end).toLocaleDateString()}
                         </Text>
                       ) : subDetails?.provider === "voucher" && subDetails?.current_period_end ? (
                         <Text style={styles.fieldHint}>
-                          {locale === "pt" ? "Ativo via voucher até " : "Active via voucher until "}
+                          {t("settingsPage.activeViaVoucherUntil")}
                           {new Date(subDetails.current_period_end).toLocaleDateString()}
                         </Text>
                       ) : subDetails?.provider === "stripe" ? (
                         <Text style={styles.fieldHint}>
-                          {locale === "pt"
-                            ? "Subscrito na Web · Gerir faturação em skorbrd.com/settings"
-                            : "Subscribed via Web · Manage billing at skorbrd.com/settings"}
+                          {t("settingsPage.subscribedViaWeb")}
                         </Text>
                       ) : null}
                       {subDetails?.provider !== "stripe" && subDetails?.provider !== "voucher" && (
@@ -703,7 +686,7 @@ export default function ProfileScreen() {
                             const res = await openManageSubscriptions();
                             if (!res.opened && res.error) {
                               Alert.alert(
-                                locale === "pt" ? "Subscrição" : "Subscription",
+                                t("settingsPage.subscriptionTitle"),
                                 res.error
                               );
                             }
@@ -711,7 +694,7 @@ export default function ProfileScreen() {
                           activeOpacity={0.8}
                         >
                           <Text style={styles.savePrefsButtonText}>
-                            {locale === "pt" ? "Gerir Subscrição" : "Manage Subscription"}
+                            {t("settingsPage.manageSubscription")}
                           </Text>
                         </TouchableOpacity>
                       )}
@@ -727,7 +710,7 @@ export default function ProfileScreen() {
                         activeOpacity={0.8}
                       >
                         <Text style={styles.primaryButtonText}>
-                          {locale === "pt" ? "Atualizar para ScoreBoard PRO" : "Upgrade to ScoreBoard PRO"}
+                          {t("settingsPage.upgradeToProFull")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -736,7 +719,7 @@ export default function ProfileScreen() {
                   {/* Redeem Promo / Club Voucher */}
                   <View style={styles.fieldGroup}>
                     <Text style={styles.fieldLabel}>
-                      {locale === "pt" ? "Código Promocional / Clube" : "Promo / Club Voucher"}
+                      {t("settingsPage.promoVoucherLabel")}
                     </Text>
                     <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
                       <TextInput
@@ -759,9 +742,7 @@ export default function ProfileScreen() {
                         <Text style={styles.primaryButtonText}>
                           {redeemingVoucher
                             ? "..."
-                            : locale === "pt"
-                            ? "Resgatar"
-                            : "Redeem"}
+                            : t("settingsPage.redeemBtn")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -1128,7 +1109,7 @@ export default function ProfileScreen() {
                               <View style={styles.rowItem}>
                                 <View style={{ flex: 1, paddingRight: 12 }}>
                                   <Text style={styles.rowLabel}>
-                                    {locale === "pt" ? "Ativar alertas" : "Enable alerts"}
+                                    {t("settingsPage.enableAlerts")}
                                   </Text>
                                 </View>
                                 <Switch
@@ -1212,7 +1193,7 @@ export default function ProfileScreen() {
                     <View style={styles.rowLeft}>
                       <Ionicons name="shield-checkmark-outline" size={20} color="#94a3b8" />
                       <Text style={styles.rowLabel}>
-                        {locale === "pt" ? "Autenticação 2FA" : "Two-Factor Auth (2FA)"}
+                        {t("settingsPage.twoFactorAuth")}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={16} color="#64748b" />
