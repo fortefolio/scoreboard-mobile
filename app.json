@@ -110,6 +110,7 @@
         }
       ],
       "./plugins/withAndroidSigning",
+      "./plugins/withRevenueCatPod",
       [
         "expo-screen-orientation",
         {
