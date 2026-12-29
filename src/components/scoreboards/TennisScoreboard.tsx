@@ -183,7 +183,11 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
 
   const handlePoint = async (
     winnerIdx: number,
-    extraEventData?: Record<string, any>
+    extraEventData?: Record<string, any>,
+    overrideStats?: {
+      aces: { home: number; away: number };
+      double_faults: { home: number; away: number };
+    }
   ) => {
     if (!canEdit) return;
     if (isAmericano) {
@@ -231,9 +235,13 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
     const prevState = scoresRef.current;
     undoStackRef.current = [...undoStackRef.current.slice(-29), prevState];
     const nextScores = calculateTennisScore(prevState, winnerIdx as 0 | 1, effectiveRules);
-    const existingStats = (prevState.tennis as any)?.stats;
+    const existingStats = overrideStats ?? (prevState.tennis as any)?.stats;
     if (existingStats) {
       (nextScores.tennis as any).stats = existingStats;
+    }
+    const existingDetailedStats = (prevState.tennis as any)?.detailed_stats;
+    if (existingDetailedStats) {
+      (nextScores.tennis as any).detailed_stats = existingDetailedStats;
     }
 
     scoresRef.current = nextScores;
@@ -282,9 +290,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
   };
 
   const tennisStatOptions = [
-    { key: "Ace", label: t("tennisBoard.statAce") },
     { key: "Winner", label: "Winner" },
-    { key: "Double Fault", label: t("tennisBoard.statDoubleFault") },
     { key: "Unforced Error", label: t("tennisBoard.statUnforcedError") },
   ];
 
@@ -294,7 +300,12 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
     playSound("tap");
 
     const prev = scoresRef.current;
-    const side = pendingStatTag.side;
+    const isErrorTag = tagKey === "Unforced Error" || tagKey === "Double Fault";
+    const side = isErrorTag
+      ? pendingStatTag.side === "home"
+        ? "away"
+        : "home"
+      : pendingStatTag.side;
     const existingDetailed = (prev.tennis as any)?.detailed_stats || { home: {}, away: {} };
     const nextDetailed = {
       ...existingDetailed,
@@ -368,6 +379,10 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
       setSets(prev.tennis.sets);
       setServerIdx(prev.serving_index);
       setIsTiebreakState(prev.tennis.is_tiebreak);
+      const prevStats = (prev.tennis as any)?.stats;
+      setAces(prevStats?.aces ?? { home: 0, away: 0 });
+      setDoubleFaults(prevStats?.double_faults ?? { home: 0, away: 0 });
+      setPendingStatTag(null);
 
       await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
@@ -417,15 +432,12 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
     const side = idx === 0 ? "home" : "away";
     const updated = { ...aces, [side]: aces[side] + 1 };
     setAces(updated);
-    scoresRef.current = {
-      ...scoresRef.current,
-      tennis: {
-        ...scoresRef.current.tennis,
-        stats: { aces: updated, double_faults: doubleFaults },
-      } as any,
-    };
 
-    await handlePoint(idx, { stat: "ace", stat_side: side });
+    await handlePoint(
+      idx,
+      { stat: "ace", stat_side: side },
+      { aces: updated, double_faults: doubleFaults }
+    );
   };
 
   const handleDoubleFault = async (serverPlayerIdx: number) => {
@@ -436,15 +448,12 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
     const oppIdx = serverPlayerIdx === 0 ? 1 : 0;
     const updated = { ...doubleFaults, [side]: doubleFaults[side] + 1 };
     setDoubleFaults(updated);
-    scoresRef.current = {
-      ...scoresRef.current,
-      tennis: {
-        ...scoresRef.current.tennis,
-        stats: { aces, double_faults: updated },
-      } as any,
-    };
 
-    await handlePoint(oppIdx, { stat: "double_fault", stat_side: side });
+    await handlePoint(
+      oppIdx,
+      { stat: "double_fault", stat_side: side },
+      { aces, double_faults: updated }
+    );
   };
 
   const toggleServer = async () => {

@@ -88,6 +88,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
   const [lastScoresSnapshot, setLastScoresSnapshot] = useState<any>(null);
   const [pendingStatTag, setPendingStatTag] = useState<{
     teamName: string;
+    side: "home" | "away";
     scoreLabel: string;
     setAdvanced: boolean;
   } | null>(null);
@@ -258,6 +259,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
       setLastScoresSnapshot(newScores);
       setPendingStatTag({
         teamName: teamIdx === 0 ? teamA : teamB,
+        side,
         scoreLabel: `${nextPoints[0]}-${nextPoints[1]}`,
         setAdvanced,
       });
@@ -288,7 +290,11 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
     playSound("tap");
 
     const vball = { ...(lastScoresSnapshot.volleyball || {}) };
-    const updatedSets = Array.isArray(vball.sets) ? [...vball.sets] : [];
+    const updatedSets = Array.isArray(lastScoresSnapshot.sets)
+      ? [...lastScoresSnapshot.sets]
+      : Array.isArray(vball.sets)
+      ? [...vball.sets]
+      : [];
     const updatedCurrentRallies = Array.isArray(vball.current_set_rallies)
       ? [...vball.current_set_rallies]
       : [];
@@ -311,7 +317,10 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
     const updatedScores = {
       ...lastScoresSnapshot,
       sets: updatedSets,
-      set_scores: updatedSets,
+      set_scores: updatedSets.map((s: any) => ({
+        home: s.home ?? s.team1 ?? 0,
+        away: s.away ?? s.team2 ?? 0,
+      })),
       volleyball: {
         ...vball,
         sets: updatedSets,
@@ -328,6 +337,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
         newScores: updatedScores,
         eventData: {
           type: "stat_tag",
+          side: pendingStatTag.side,
           stat_tag: tagKey,
         },
       });
@@ -357,7 +367,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
         matchId: matchData.id,
         newScores: prev,
         eventData: {
-          type: "correct_point",
+          type: "correct_score",
           side: teamIdx === 0 ? "home" : "away",
           points: prevPts,
         },
@@ -386,7 +396,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
       matchId: matchData.id,
       newScores: updated,
       eventData: {
-        type: "correct_point",
+        type: "correct_score",
         side: teamIdx === 0 ? "home" : "away",
         points: newPoints,
       },
