@@ -282,10 +282,10 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
   };
 
   const tennisStatOptions = [
-    { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
+    { key: "Ace", label: t("tennisBoard.statAce") },
     { key: "Winner", label: "Winner" },
-    { key: "Double Fault", label: locale === "pt" ? "Dupla Falta" : "Double Fault" },
-    { key: "Unforced Error", label: locale === "pt" ? "Erro Não Forçado" : "Unforced Error" },
+    { key: "Double Fault", label: t("tennisBoard.statDoubleFault") },
+    { key: "Unforced Error", label: t("tennisBoard.statUnforcedError") },
   ];
 
   const handleTagLastPoint = async (tagKey: string) => {
@@ -509,7 +509,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
       </View>
     ) : (
       <Text style={styles.receiverText}>
-        {(locale === "pt" ? "Recetor" : "Receiver")}
+        {t("tennisBoard.receiver")}
       </Text>
     );
 
@@ -524,7 +524,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
                 "SELECIONE QUEM SERVE PRIMEIRO"}
             </Text>
             <Text style={styles.tossSubtitle}>
-              {(locale === "pt" ? "Escolhe quem serve primeiro para iniciar o jogo" : "Choose who serves first to start the match")}
+              {t("tennisBoard.chooseFirstServer")}
             </Text>
             <View style={styles.tossButtonsRow}>
               <TouchableOpacity
@@ -559,7 +559,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
               >
                 <Ionicons name="arrow-back" size={14} color={ScoreBoardTheme.textMuted} />
                 <Text style={{ color: ScoreBoardTheme.textMuted, fontSize: 12, fontWeight: "600" }}>
-                  {locale === "pt" ? "Voltar ao jogo" : "Back to match"}
+                  {t("volleyballBoard.backToMatch")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -610,7 +610,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
                     testID="btn-df-home"
                     variant="secondary"
                     icon="close"
-                    label={(locale === "pt" ? "FD" : "DF")}
+                    label={t("tennisBoard.dfShort")}
                     onPress={() => handleDoubleFault(0)}
                     disabled={serverIdx !== 0}
                     style={serverIdx !== 0 ? styles.btnDisabled : undefined}
@@ -649,7 +649,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
           isAmericano ? (
             <View style={styles.centerColumn}>
               <Text style={styles.centerSetGameText}>
-                {locale === "pt" ? "Pontos Totais" : "Total Points"}
+                {t("tennisBoard.totalPoints")}
               </Text>
               <View style={styles.gamesBox}>
                 <Text style={styles.gamesLabel}>AMERICANO</Text>
@@ -664,7 +664,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
               {isTiebreak
                 ? "TIE-BREAK"
                 : `${"Set"} ${sets.length + 1} • ${
-                    (locale === "pt" ? "Jogo" : "Game")
+                    t("tennisBoard.gameLabel")
                   } ${games[0] + games[1] + 1}`}
             </Text>
 
@@ -793,7 +793,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
                     testID="btn-df-away"
                     variant="secondary"
                     icon="close"
-                    label={(locale === "pt" ? "FD" : "DF")}
+                    label={t("tennisBoard.dfShort")}
                     onPress={() => handleDoubleFault(1)}
                     disabled={serverIdx !== 1}
                     style={serverIdx !== 1 ? styles.btnDisabled : undefined}
@@ -817,9 +817,7 @@ export function TennisScoreboard({ matchData, rules, canEdit, isPro = false }: T
               if (!isPro) {
                 Alert.alert(
                   "ScoreBoard PRO",
-                  locale === "pt"
-                    ? "O modo de estatísticas detalhadas (Ás, Winner, Dupla Falta, Erro) está disponível no plano PRO."
-                    : "Detailed Stat Mode (Ace, Winner, Double Fault, Error) is available on ScoreBoard PRO."
+                  t("tennisBoard.proStatsInfo")
                 );
                 return;
               }
