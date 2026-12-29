@@ -117,7 +117,7 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
 
     if (mfaFactorId) {
       if (mfaCode.trim().length < 6) {
-        setErrorMsg(locale === "pt" ? "Introduz o código de 6 dígitos." : "Enter the 6-digit code.");
+        setErrorMsg(t("authModal.enter6DigitCode"));
         return;
       }
       setLoading(true);
@@ -245,9 +245,7 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
               <>
                 <Text style={styles.title}>
                   {mfaFactorId
-                    ? locale === "pt"
-                      ? "Verificação 2FA"
-                      : "2FA Verification"
+                    ? t("authModal.twoFactorVerify")
                     : mode === "login"
                     ? t("auth.welcomeBack")
                     : mode === "forgot"
@@ -267,9 +265,7 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
                   <View style={{ gap: 14 }}>
                     <View style={styles.fieldGroup}>
                       <Text style={styles.label}>
-                        {locale === "pt"
-                          ? "CÓDIGO DE AUTENTICAÇÃO (6 DÍGITOS)"
-                          : "AUTHENTICATOR CODE (6 DIGITS)"}
+                        {t("homePage.authCodeLabel").toUpperCase()}
                       </Text>
                       <TextInput
                         style={[styles.input, { letterSpacing: 6, fontSize: 18, textAlign: "center" }]}
@@ -291,7 +287,7 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
                         <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
                       ) : (
                         <Text style={styles.submitBtnText}>
-                          {locale === "pt" ? "Verificar Código" : "Verify Code"}
+                          {t("homePage.verifyCodeBtn")}
                         </Text>
                       )}
                     </TouchableOpacity>
@@ -320,7 +316,7 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
                     >
                       <Ionicons name="logo-google" size={18} color={ScoreBoardTheme.onSurface} />
                       <Text style={styles.googleBtnText}>
-                        {locale === "pt" ? "Continuar com Google" : "Continue with Google"}
+                        {t("homePage.continueGoogle")}
                       </Text>
                     </TouchableOpacity>
 
@@ -336,7 +332,7 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
 
                     <View style={styles.dividerRow}>
                       <View style={styles.dividerLine} />
-                      <Text style={styles.dividerText}>{locale === "pt" ? "ou" : "or"}</Text>
+                      <Text style={styles.dividerText}>{t("homePage.orDivider")}</Text>
                       <View style={styles.dividerLine} />
                     </View>
                   </View>

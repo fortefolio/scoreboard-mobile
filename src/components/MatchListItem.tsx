@@ -98,14 +98,14 @@ export function MatchListItem({
   }
 
   const statusText = isLive
-    ? t("status.live") || (locale === "pt" ? "Direto" : "Live")
+    ? t("status.live")
     : isFinished
-    ? t("status.finished") || (locale === "pt" ? "Terminado" : "Final")
+    ? t("status.finished")
     : isCancelled
-    ? t("status.cancelled") || (locale === "pt" ? "Cancelado" : "Cancelled")
+    ? t("status.cancelled")
     : isAbandoned
-    ? t("status.abandoned") || (locale === "pt" ? "Abandonado" : "Abandoned")
-    : t("status.scheduled") || (locale === "pt" ? "Agendado" : "Scheduled");
+    ? t("status.abandoned")
+    : t("status.scheduled");
 
   return (
     <TouchableOpacity

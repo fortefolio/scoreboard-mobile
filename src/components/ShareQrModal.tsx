@@ -27,8 +27,7 @@ export function ShareQrModal({
   title,
   onShare,
 }: ShareQrModalProps) {
-  const { locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
 
   const qrUri = useMemo(() => {
     if (!visible || !url) return null;
@@ -68,9 +67,7 @@ export function ShareQrModal({
             {title}
           </Text>
           <Text style={styles.subtitle}>
-            {isPt
-              ? "Aponte a câmara para abrir em direto"
-              : "Scan with any phone camera to open live"}
+            {t("shareQr.scanHint")}
           </Text>
 
           <View style={styles.qrFrame}>
@@ -95,7 +92,7 @@ export function ShareQrModal({
                 color={ScoreBoardTheme.surfaceContainerLowest}
               />
               <Text style={styles.shareBtnText}>
-                {isPt ? "Partilhar Ligação" : "Share Link"}
+                {t("shareQr.shareLink")}
               </Text>
             </TouchableOpacity>
           )}
