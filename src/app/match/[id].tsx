@@ -316,11 +316,11 @@ export default function MatchDetailScreen() {
       router.push(`/match/${matchIdStr}/scoreboard` as any);
     } catch (e: any) {
       Alert.alert(
-        locale === "pt" ? "Erro" : "Error",
+        t("matchDetail.errorTitle"),
         mapErrorToUserMessage(
           e,
           locale,
-          locale === "pt" ? "Não foi possível iniciar o marcador." : "Could not start scoreboard."
+          t("matchDetail.couldNotStartScoreboard")
         )
       );
     } finally {
@@ -378,14 +378,15 @@ export default function MatchDetailScreen() {
 
     const first = conflicts[0];
     Alert.alert(
-      locale === "pt" ? "Aviso de Horário" : "Schedule Overlap",
+      t("matchDetail.scheduleOverlapTitle"),
       first.type === "court"
-        ? locale === "pt"
-          ? `${first.court || "Este campo"} também tem "${first.otherMatchLabel}" por volta desta hora.`
-          : `${first.court || "This court"} also has "${first.otherMatchLabel}" around this time.`
-        : locale === "pt"
-        ? `Este árbitro já está atribuído a "${first.otherMatchLabel}" por volta desta hora.`
-        : `This referee is also assigned to "${first.otherMatchLabel}" around this time.`
+        ? t("matchDetail.courtOverlapWarning", {
+            court: first.court || "This court",
+            match: first.otherMatchLabel,
+          })
+        : t("matchDetail.refereeOverlapWarning", {
+            match: first.otherMatchLabel,
+          })
     );
   };
 
@@ -402,9 +403,9 @@ export default function MatchDetailScreen() {
       setUmpireSearchResults([]);
       fetchMatch();
       Alert.alert(
-        locale === "pt" ? "Sucesso" : "Success",
+        t("matchDetail.successTitle"),
         umpireId
-          ? (locale === "pt" ? "Árbitro designado com sucesso!" : "Referee appointed successfully!")
+          ? t("matchDetail.refereeAppointedSuccess")
           : t("match.umpireUnassigned")
       );
       if (umpireId) {
@@ -418,7 +419,7 @@ export default function MatchDetailScreen() {
         });
       }
     } catch (e: any) {
-      Alert.alert(locale === "pt" ? "Erro" : "Error", mapErrorToUserMessage(e, locale));
+      Alert.alert(t("matchDetail.errorTitle"), mapErrorToUserMessage(e, locale));
     }
   };
 
@@ -474,7 +475,7 @@ export default function MatchDetailScreen() {
     } catch (e: any) {
       setDeleteModalVisible(false);
       Alert.alert(
-        locale === "pt" ? "Erro" : "Error",
+        t("matchDetail.errorTitle"),
         mapErrorToUserMessage(e, locale)
       );
     } finally {
@@ -693,9 +694,9 @@ export default function MatchDetailScreen() {
                   onPress={() => toggleMute(matchIdStr, "match")}
                   activeOpacity={0.75}
                   accessibilityLabel={
-                    locale === "pt"
-                      ? "Ativar notificações"
-                      : "Unmute notifications"
+                    isMuted(matchIdStr, "match")
+                      ? t("matchDetail.unmuteNotifications")
+                      : t("matchDetail.muteNotifications")
                   }
                 >
                   <Ionicons
@@ -738,7 +739,7 @@ export default function MatchDetailScreen() {
               ) : (
                 <Text style={styles.statusBadge}>
                   {match.scores?.completion_reason === "expired"
-                    ? (locale === "pt" ? "Expirado" : "Expired")
+                    ? t("matchDetail.expired")
                     : isCompleted
                     ? t("status.completed") || "Completed"
                     : t("status.scheduled") || "Scheduled"}
@@ -945,7 +946,7 @@ export default function MatchDetailScreen() {
                   color={activeTab === "lineups" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant}
                 />
                 <Text numberOfLines={1} style={[styles.tabText, activeTab === "lineups" && styles.tabTextActive]}>
-                  {locale === "pt" ? "Plantéis" : "Lineups"}
+                  {t("matchDetail.lineupsTab")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1015,7 +1016,6 @@ export default function MatchDetailScreen() {
           const awayRoster: RosterPlayer[] = Array.isArray(match?.participants?.[1]?.players)
             ? match.participants[1].players
             : [];
-          const isPt = locale === "pt";
           const teams = [
             { name: teamAName, players: homeRoster },
             { name: teamBName, players: awayRoster },
@@ -1027,7 +1027,7 @@ export default function MatchDetailScreen() {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <Ionicons name="people-outline" size={16} color={ScoreBoardTheme.textMuted} />
                     <Text style={styles.sectionTitle}>
-                      {isPt ? "Plantéis" : "Team Lineups"}
+                      {t("matchDetail.teamLineups")}
                     </Text>
                   </View>
                   {canStart && (
@@ -1046,8 +1046,8 @@ export default function MatchDetailScreen() {
                       )}
                       <Text style={{ fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurfaceVariant }}>
                         {homeRoster.length === 0 && awayRoster.length === 0
-                          ? isPt ? "Adicionar plantel" : "Add roster"
-                          : isPt ? "Editar" : "Edit"}
+                          ? t("matchDetail.addRoster")
+                          : t("matchDetail.editRoster")}
                         {subscriptionTier !== "pro" ? " · PRO" : ""}
                       </Text>
                     </TouchableOpacity>
@@ -1112,7 +1112,7 @@ export default function MatchDetailScreen() {
                       </View>
                       {team.players.length === 0 ? (
                         <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
-                          {isPt ? "Sem jogadores adicionados" : "No players added"}
+                          {t("matchDetail.noPlayersAdded")}
                         </Text>
                       ) : hasRoles ? (
                         <View style={{ gap: 10 }}>
@@ -1120,7 +1120,7 @@ export default function MatchDetailScreen() {
                             <View style={{ gap: 6 }}>
                               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                                 <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
-                                  {isPt ? "Titulares" : "Starters"}
+                                  {t("matchDetail.starters")}
                                 </Text>
                                 <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
                                   {starters.length}
@@ -1133,7 +1133,7 @@ export default function MatchDetailScreen() {
                             <View style={{ gap: 6 }}>
                               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                                 <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
-                                  {isPt ? "Suplentes" : "Substitutes"}
+                                  {t("matchDetail.substitutes")}
                                 </Text>
                                 <Text style={{ fontSize: 11, color: ScoreBoardTheme.textMuted }}>
                                   {subs.length}
@@ -1208,12 +1208,8 @@ export default function MatchDetailScreen() {
                   <View style={[styles.ruleBox, styles.ruleBoxFull]}>
                     <Text style={styles.ruleBoxLabel}>
                       {match?.sport_type === "Volleyball"
-                        ? locale === "pt"
-                          ? "Substituições por equipa (por set)"
-                          : "Substitutions per team (per set)"
-                        : locale === "pt"
-                        ? "Substituições por equipa"
-                        : "Substitutions per team"}
+                        ? t("matchDetail.subsPerTeamPerSet")
+                        : t("matchDetail.subsPerTeam")}
                     </Text>
                     <Text style={styles.ruleBoxVal}>
                       {typeof match.settings?.max_substitutions === "number" &&
@@ -1223,9 +1219,7 @@ export default function MatchDetailScreen() {
                         ? "5"
                         : match?.sport_type === "Volleyball"
                         ? "6"
-                        : locale === "pt"
-                        ? "Ilimitadas"
-                        : "Unlimited"}
+                        : t("matchDetail.unlimited")}
                     </Text>
                   </View>
                 )}
@@ -1252,7 +1246,7 @@ export default function MatchDetailScreen() {
                   <Text style={styles.umpireName}>
                     {match.umpire_id
                       ? match.umpire?.display_name || (match.umpire?.username ? `@${match.umpire.username}` : null)
-                        ? `${match.umpire?.display_name || `@${match.umpire?.username}`}${user?.id === match.umpire_id ? ` (${locale === "pt" ? "Você" : "You"})` : ""}`
+                        ? `${match.umpire?.display_name || `@${match.umpire?.username}`}${user?.id === match.umpire_id ? ` (${t("matchDetail.you")})` : ""}`
                         : match.umpire_invite_status === "accepted" || match.umpire_id === match.organizer_id
                         ? t("match.umpireConfirmed")
                         : t("match.inviteSentPending")
@@ -1299,7 +1293,7 @@ export default function MatchDetailScreen() {
                   >
                     <Ionicons name="lock-closed-outline" size={16} color={ScoreBoardTheme.textMuted} />
                     <Text style={[styles.selfAssignBtnText, { color: ScoreBoardTheme.onSurfaceVariant }]}>
-                      {locale === "pt" ? "Nomear outro árbitro · PRO" : "Appoint another official · PRO"}
+                      {t("matchDetail.appointOtherOfficialPro")}
                     </Text>
                   </TouchableOpacity>
                 ) : (
@@ -1432,12 +1426,8 @@ export default function MatchDetailScreen() {
                 />
                 <Text style={styles.menuItemText}>
                   {isMuted(matchIdStr, "match")
-                    ? locale === "pt"
-                      ? "Ativar Notificações"
-                      : "Unmute Notifications"
-                    : locale === "pt"
-                    ? "Silenciar Notificações"
-                    : "Mute Notifications"}
+                    ? t("matchDetail.unmuteNotifications")
+                    : t("matchDetail.muteNotifications")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1451,7 +1441,7 @@ export default function MatchDetailScreen() {
             >
               <Ionicons name="flag-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
               <Text style={styles.menuItemText}>
-                {locale === "pt" ? "Denunciar" : "Report"}
+                {t("matchDetail.report")}
               </Text>
             </TouchableOpacity>
 
@@ -1465,7 +1455,7 @@ export default function MatchDetailScreen() {
               >
                 <Ionicons name="people-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
                 <Text style={styles.menuItemText}>
-                  {locale === "pt" ? "Plantéis das Equipas" : "Team Rosters"}
+                  {t("matchDetail.teamRosters")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1482,16 +1472,14 @@ export default function MatchDetailScreen() {
                       body: { matchId: matchIdStr, walkover: true, winnerIndex },
                     });
                     if (error) {
-                      Alert.alert(locale === "pt" ? "Erro" : "Error", error.message);
+                      Alert.alert(t("matchDetail.errorTitle"), error.message);
                     } else {
                       fetchMatch();
                     }
                   };
                   Alert.alert(
-                    locale === "pt" ? "Atribuir Walkover (W.O.)" : "Award Walkover (W.O.)",
-                    locale === "pt"
-                      ? "Selecione o vencedor que avança:"
-                      : "Select the winner advancing by walkover:",
+                    t("matchDetail.walkoverTitle"),
+                    t("matchDetail.walkoverSelectWinnerShort"),
                     [
                       { text: teamA, onPress: () => award(0) },
                       { text: teamB, onPress: () => award(1) },
@@ -1502,7 +1490,7 @@ export default function MatchDetailScreen() {
               >
                 <Ionicons name="ribbon-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
                 <Text style={styles.menuItemText}>
-                  {locale === "pt" ? "Atribuir Walkover (W.O.)" : "Award Walkover (W.O.)"}
+                  {t("matchDetail.walkoverTitle")}
                 </Text>
               </TouchableOpacity>
             )}
