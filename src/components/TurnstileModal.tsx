@@ -4,6 +4,21 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { ScoreBoardTheme } from "@/constants/theme";
 
+const ALLOWED_ORIGINS = new Set([
+  "https://skorbrd.com",
+  "https://challenges.cloudflare.com",
+]);
+const MAX_TURNSTILE_TOKEN_LENGTH = 4096;
+
+function isAllowedWebViewUrl(rawUrl: string): boolean {
+  if (!rawUrl || rawUrl === "about:blank") return true;
+  try {
+    return ALLOWED_ORIGINS.has(new URL(rawUrl).origin);
+  } catch {
+    return false;
+  }
+}
+
 interface TurnstileModalProps {
   visible: boolean;
   siteKey: string;
@@ -63,9 +78,17 @@ export function TurnstileModal({ visible, siteKey, onToken, onCancel }: Turnstil
   );
 
   const handleMessage = (event: WebViewMessageEvent) => {
+    if (!isAllowedWebViewUrl(event.nativeEvent.url ?? "")) {
+      return;
+    }
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data?.type === "token" && typeof data.token === "string" && data.token) {
+      if (
+        data?.type === "token" &&
+        typeof data.token === "string" &&
+        data.token.length > 0 &&
+        data.token.length <= MAX_TURNSTILE_TOKEN_LENGTH
+      ) {
         onToken(data.token);
       }
     } catch {
@@ -85,7 +108,12 @@ export function TurnstileModal({ visible, siteKey, onToken, onCancel }: Turnstil
           </View>
           <View style={styles.webviewContainer}>
             <WebView
-              originWhitelist={["https://*"]}
+              originWhitelist={[
+                "https://skorbrd.com",
+                "https://challenges.cloudflare.com",
+                "about:blank",
+              ]}
+              onShouldStartLoadWithRequest={(req) => isAllowedWebViewUrl(req.url)}
               source={{ html, baseUrl: "https://skorbrd.com" }}
               onMessage={handleMessage}
               javaScriptEnabled

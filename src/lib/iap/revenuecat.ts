@@ -85,7 +85,7 @@ export async function fetchProOfferings(): Promise<ProOfferingsSummary> {
 function hasActiveProEntitlement(customerInfo: any): boolean {
   const active = customerInfo?.entitlements?.active;
   if (!active || typeof active !== "object") return false;
-  return Boolean(active.pro || Object.keys(active).length > 0);
+  return Boolean(active.pro);
 }
 
 export async function purchaseProPackage(

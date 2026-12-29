@@ -7,7 +7,10 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { supabase } from "@/lib/supabase/client";
 import { clearOfflineQueue } from "@/lib/offline/offlineQueue";
-import { registerForPushNotificationsAsync } from "@/lib/notifications/push";
+import {
+  registerForPushNotificationsAsync,
+  unregisterPushTokenAsync,
+} from "@/lib/notifications/push";
 import { initRevenueCat, logOutRevenueCat } from "@/lib/iap/revenuecat";
 import { useLanguage } from "@/lib/i18n";
 
@@ -257,6 +260,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    const activeUserId = user?.id ?? lastUserIdRef.current;
+    if (activeUserId) {
+      await unregisterPushTokenAsync(activeUserId).catch(() => {});
+    }
     await clearOfflineQueue().catch(() => {});
     const { error } = await supabase.auth.signOut();
     return { error: error as Error | null };

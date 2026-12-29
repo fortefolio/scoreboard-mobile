@@ -35,8 +35,25 @@ module.exports = function withAndroidSigning(config) {
       contents = contents.replace(
         /release\s*\{\s*(?:\/\/[^\n]*\n\s*)*signingConfig\s+signingConfigs\.debug/,
         `release {
-            signingConfig((findProperty('SCOREBOARD_UPLOAD_STORE_FILE') ?: findProperty('MYAPP_UPLOAD_STORE_FILE') ?: System.getenv('SCOREBOARD_UPLOAD_STORE_FILE') ?: System.getenv('MYAPP_UPLOAD_STORE_FILE')) ? signingConfigs.release : signingConfigs.debug)`
+            def hasUploadStore = (findProperty('SCOREBOARD_UPLOAD_STORE_FILE') ?: findProperty('MYAPP_UPLOAD_STORE_FILE') ?: System.getenv('SCOREBOARD_UPLOAD_STORE_FILE') ?: System.getenv('MYAPP_UPLOAD_STORE_FILE'))
+            signingConfig(hasUploadStore ? signingConfigs.release : signingConfigs.debug)`
       );
+
+      contents += `
+
+gradle.taskGraph.whenReady { graph ->
+    def isReleaseBuild = graph.allTasks.any { task ->
+        task.name.toLowerCase().contains('release') &&
+            (task.name.startsWith('assemble') || task.name.startsWith('bundle') || task.name.startsWith('sign'))
+    }
+    if (isReleaseBuild) {
+        def rc = android.signingConfigs.release
+        if (!rc.storeFile || !rc.storePassword || !rc.keyAlias || !rc.keyPassword) {
+            throw new GradleException('Android release signing credentials missing (set SCOREBOARD_UPLOAD_* / MYAPP_UPLOAD_* or macOS Keychain entries). Refusing to fall back to debug.keystore.')
+        }
+    }
+}
+`;
     }
 
     cfg.modResults.contents = contents;

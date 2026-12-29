@@ -54,6 +54,23 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
     }
   }, [visible, initialMode]);
 
+  const checkMfaStepUp = async (): Promise<boolean> => {
+    const aalRes = await supabase.auth.mfa?.getAuthenticatorAssuranceLevel?.();
+    if (
+      aalRes?.data?.nextLevel === "aal2" &&
+      aalRes.data.currentLevel !== "aal2"
+    ) {
+      const { data: factorsData } = await supabase.auth.mfa.listFactors();
+      const totpFactor = factorsData?.totp?.find((f) => f.status === "verified");
+      if (totpFactor) {
+        setMfaFactorId(totpFactor.id);
+        setMfaCode("");
+        return true;
+      }
+    }
+    return false;
+  };
+
   const handleOAuth = async (provider: "google" | "apple") => {
     setErrorMsg(null);
     setLoading(true);
@@ -62,6 +79,9 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
       if (result.error) {
         setErrorMsg(mapErrorToUserMessage(result.error, locale));
       } else if (!result.cancelled) {
+        if (await checkMfaStepUp()) {
+          return;
+        }
         onClose();
       }
     } catch (err: any) {
@@ -139,18 +159,8 @@ export function AuthModal({ visible, onClose, initialMode = "login" }: AuthModal
         if (error) {
           setErrorMsg(mapErrorToUserMessage(error, locale));
         } else {
-          const aalRes = await supabase.auth.mfa?.getAuthenticatorAssuranceLevel?.();
-          if (
-            aalRes?.data?.nextLevel === "aal2" &&
-            aalRes.data.currentLevel !== "aal2"
-          ) {
-            const { data: factorsData } = await supabase.auth.mfa.listFactors();
-            const totpFactor = factorsData?.totp?.find((f) => f.status === "verified");
-            if (totpFactor) {
-              setMfaFactorId(totpFactor.id);
-              setMfaCode("");
-              return;
-            }
+          if (await checkMfaStepUp()) {
+            return;
           }
           onClose();
         }

@@ -156,12 +156,17 @@ export function TournamentRosterSection({
       );
       return;
     }
+    const escapeCsvCell = (value: unknown): string => {
+      const str = String(value ?? "");
+      const neutralized = /^[=+\-@\t\r\0]/.test(str) ? `'${str}` : str;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
     const header = isOrganizer ? "Seed,Team,Email" : "Seed,Team";
     const rows = participants.map((p, idx) => {
       const seed = String(p.seed ?? idx + 1).padStart(2, "0");
-      const safeName = `"${String(p.name || "").replace(/"/g, '""')}"`;
+      const safeName = escapeCsvCell(p.name);
       if (isOrganizer) {
-        const safeEmail = `"${String(p.contact_email || "").replace(/"/g, '""')}"`;
+        const safeEmail = escapeCsvCell(p.contact_email);
         return `${seed},${safeName},${safeEmail}`;
       }
       return `${seed},${safeName}`;

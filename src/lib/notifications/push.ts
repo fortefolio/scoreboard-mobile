@@ -6,6 +6,8 @@ import { Platform } from "react-native";
 export const MATCH_NOTIFICATION_CATEGORY = "match_updates";
 export const MUTE_MATCH_ACTION = "mute_match";
 
+let lastRegisteredPushToken: string | null = null;
+
 // Configure how notifications should be handled when app is open in foreground
 try {
   Notifications.setNotificationHandler?.({
@@ -73,6 +75,7 @@ export async function registerForPushNotificationsAsync(userId?: string): Promis
     const token = typeof tokenData?.data === "string" ? tokenData.data : String(tokenData);
 
     if (userId && token) {
+      lastRegisteredPushToken = token;
       await registerPushToken(userId, token);
     }
 
@@ -80,6 +83,39 @@ export async function registerForPushNotificationsAsync(userId?: string): Promis
   } catch (e) {
     console.warn("Could not register push token:", e);
     return null;
+  }
+}
+
+/**
+ * Removes the current device's push token from Supabase before sign-out so a
+ * subsequent user on a shared device never receives the previous user's pushes.
+ * Timed out after 2s so offline sign-out never hangs.
+ */
+export async function unregisterPushTokenAsync(userId: string): Promise<void> {
+  if (!userId || Platform.OS === "web") return;
+
+  try {
+    let token = lastRegisteredPushToken;
+    if (!token && Device.isDevice) {
+      const tokenData = await Notifications.getDevicePushTokenAsync?.();
+      if (tokenData) {
+        token = typeof tokenData.data === "string" ? tokenData.data : String(tokenData);
+      }
+    }
+    if (!token) return;
+
+    const deletePromise = supabase
+      .from("user_tokens")
+      .delete()
+      .eq("user_id", userId)
+      .eq("fcm_token", token);
+
+    const timeoutPromise = new Promise<void>((resolve) => setTimeout(resolve, 2000));
+    await Promise.race([deletePromise, timeoutPromise]);
+  } catch (e) {
+    console.warn("Could not unregister push token:", e);
+  } finally {
+    lastRegisteredPushToken = null;
   }
 }
 
