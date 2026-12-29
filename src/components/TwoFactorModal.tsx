@@ -14,6 +14,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase/client";
 import { generateQrBmpDataUri } from "@/lib/qr/qrBmp";
+import { useTranslation } from "@/lib/i18n";
 import { ScoreBoardTheme } from "@/constants/theme";
 
 interface TwoFactorModalProps {
@@ -26,10 +27,9 @@ interface TwoFactorModalProps {
 export function TwoFactorModal({
   visible,
   onClose,
-  locale,
   onStatusChange,
 }: TwoFactorModalProps) {
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [verifiedFactorId, setVerifiedFactorId] = useState<string | null>(null);
   const [pendingFactorId, setPendingFactorId] = useState<string | null>(null);
@@ -86,8 +86,8 @@ export function TwoFactorModal({
 
       if (error || !data) {
         Alert.alert(
-          isPt ? "Erro" : "Error",
-          error?.message || (isPt ? "Não foi possível iniciar 2FA." : "Could not start 2FA setup.")
+          t("twoFactor.errorTitle"),
+          error?.message || t("twoFactor.startFailed")
         );
         return;
       }
@@ -121,12 +121,12 @@ export function TwoFactorModal({
         code: code.trim(),
       });
       if (error) {
-        Alert.alert(isPt ? "Código inválido" : "Invalid code", error.message);
+        Alert.alert(t("twoFactor.invalidCodeTitle"), error.message);
         return;
       }
       Alert.alert(
         "2FA",
-        isPt ? "Autenticação de dois fatores ativada." : "Two-factor authentication enabled."
+        t("twoFactor.enabledToast")
       );
       setPendingFactorId(null);
       setTotpUri(null);
@@ -144,14 +144,14 @@ export function TwoFactorModal({
     try {
       const { error } = await supabase.auth.mfa.unenroll({ factorId: verifiedFactorId });
       if (error) {
-        Alert.alert(isPt ? "Erro" : "Error", error.message);
+        Alert.alert(t("twoFactor.errorTitle"), error.message);
         return;
       }
       setVerifiedFactorId(null);
       onStatusChange?.(false);
       Alert.alert(
         "2FA",
-        isPt ? "Autenticação de dois fatores desativada." : "Two-factor authentication disabled."
+        t("twoFactor.disabledToast")
       );
     } finally {
       setSubmitting(false);
@@ -164,7 +164,7 @@ export function TwoFactorModal({
         <View style={styles.card}>
           <View style={styles.header}>
             <Text style={styles.title}>
-              {isPt ? "Autenticação 2FA" : "Two-Factor Auth (2FA)"}
+              {t("twoFactor.titleShort")}
             </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Ionicons name="close" size={22} color="#94a3b8" />
@@ -179,7 +179,7 @@ export function TwoFactorModal({
                 <View style={styles.statusRow}>
                   <Ionicons name="shield-checkmark" size={22} color="#10b981" />
                   <Text style={styles.statusText}>
-                    {isPt ? "2FA ativo nesta conta." : "2FA is active on your account."}
+                    {t("twoFactor.accountActive")}
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -191,7 +191,7 @@ export function TwoFactorModal({
                     <ActivityIndicator color="#f87171" />
                   ) : (
                     <Text style={styles.dangerBtnText}>
-                      {isPt ? "Desativar 2FA" : "Disable 2FA"}
+                      {t("twoFactor.disableBtn")}
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -199,9 +199,7 @@ export function TwoFactorModal({
             ) : pendingFactorId && totpUri ? (
               <View style={styles.section}>
                 <Text style={styles.desc}>
-                  {isPt
-                    ? "Lê este QR code na tua app autenticadora e introduz o código de 6 dígitos."
-                    : "Scan this QR code in your authenticator app and enter the 6-digit code."}
+                  {t("twoFactor.scanQrDesc")}
                 </Text>
 
                 {qrUri ? (
@@ -213,7 +211,7 @@ export function TwoFactorModal({
                 {totpSecret ? (
                   <View style={styles.secretBox}>
                     <Text style={styles.secretLabel}>
-                      {isPt ? "Chave manual:" : "Setup key:"}
+                      {t("twoFactor.setupKeyLabel")}
                     </Text>
                     <Text style={styles.secretValue} selectable>
                       {totpSecret}
@@ -240,21 +238,19 @@ export function TwoFactorModal({
                     <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
                   ) : (
                     <Text style={styles.primaryBtnText}>
-                      {isPt ? "Verificar e Ativar" : "Verify & Enable"}
+                      {t("twoFactor.verifyAndEnable")}
                     </Text>
                   )}
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.cancelBtn} onPress={handleCancelEnroll}>
-                  <Text style={styles.cancelBtnText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+                  <Text style={styles.cancelBtnText}>{t("twoFactor.cancel")}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
               <View style={styles.section}>
                 <Text style={styles.desc}>
-                  {isPt
-                    ? "Protege a tua conta com um código de 6 dígitos de uma aplicação autenticadora."
-                    : "Protect your account with a 6-digit code from an authenticator app."}
+                  {t("twoFactor.descShort")}
                 </Text>
                 <TouchableOpacity
                   style={styles.primaryBtn}
@@ -265,7 +261,7 @@ export function TwoFactorModal({
                     <ActivityIndicator color={ScoreBoardTheme.surfaceContainerLowest} />
                   ) : (
                     <Text style={styles.primaryBtnText}>
-                      {isPt ? "Ativar 2FA" : "Enable 2FA"}
+                      {t("twoFactor.enableBtn")}
                     </Text>
                   )}
                 </TouchableOpacity>
