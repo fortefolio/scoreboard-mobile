@@ -38,7 +38,7 @@ import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
 import { SpiritScoreCard } from "@/components/match/SpiritScoreCard";
-import { computeMatchStats } from "@/lib/stats/computeMatchStats";
+import { computeMatchStats, computePlayerStats } from "@/lib/stats/computeMatchStats";
 import { findMatchScheduleConflicts } from "@/lib/tournaments/scheduleConflicts";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
 import { formatVersusTitle } from "@/lib/utils/formatName";
@@ -1293,7 +1293,10 @@ export default function MatchDetailScreen() {
           }
 
           const stats = computeMatchStats(match, events);
-          if (!stats.hasData) {
+          const playerStats = computePlayerStats(match, events);
+          const showAssists = playerStats.some((p) => p.assists > 0);
+          const showCards = playerStats.some((p) => p.yellowCards > 0 || p.redCards > 0);
+          if (!stats.hasData && playerStats.length === 0) {
             return (
               <View style={styles.tabContent}>
                 <View style={[styles.infoCard, { alignItems: "center", paddingVertical: 24 }]}>
@@ -1306,34 +1309,71 @@ export default function MatchDetailScreen() {
           }
 
           return (
-            <View style={styles.tabContent}>
-              <View style={[styles.infoCard, { gap: 14 }]}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
-                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface }}>{teamAName}</Text>
-                  <Text style={{ fontSize: 11, fontWeight: "600", color: ScoreBoardTheme.onSurfaceVariant, paddingHorizontal: 8 }}>{t("matchDetail.statsTab")}</Text>
-                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{teamBName}</Text>
+            <View style={[styles.tabContent, { gap: 12 }]}>
+              {stats.hasData && (
+                <View style={[styles.infoCard, { gap: 14 }]}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface }}>{teamAName}</Text>
+                    <Text style={{ fontSize: 11, fontWeight: "600", color: ScoreBoardTheme.onSurfaceVariant, paddingHorizontal: 8 }}>{t("matchDetail.statsTab")}</Text>
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{teamBName}</Text>
+                  </View>
+                  {stats.rows.map((row) => {
+                    const total = row.homeNum + row.awayNum;
+                    const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 50;
+                    const awayPct = total > 0 ? 100 - homePct : 50;
+                    return (
+                      <View key={row.key} style={{ gap: 6 }}>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                          <Text style={{ width: 44, fontSize: 13, fontWeight: "700", color: ScoreBoardTheme.onSurface }}>{row.home}</Text>
+                          <Text style={{ flex: 1, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "center" }}>
+                            {t(`matchStats.${row.labelKey}` as any)}
+                          </Text>
+                          <Text style={{ width: 44, fontSize: 13, fontWeight: "700", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{row.away}</Text>
+                        </View>
+                        <View style={{ height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden", flexDirection: "row" }}>
+                          <View style={{ width: `${homePct}%`, height: "100%", backgroundColor: "rgba(16,185,129,0.85)" }} />
+                          <View style={{ width: `${awayPct}%`, height: "100%", backgroundColor: "rgba(14,165,233,0.75)" }} />
+                        </View>
+                      </View>
+                    );
+                  })}
                 </View>
-                {stats.rows.map((row) => {
-                  const total = row.homeNum + row.awayNum;
-                  const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 50;
-                  const awayPct = total > 0 ? 100 - homePct : 50;
-                  return (
-                    <View key={row.key} style={{ gap: 6 }}>
-                      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                        <Text style={{ width: 44, fontSize: 13, fontWeight: "700", color: ScoreBoardTheme.onSurface }}>{row.home}</Text>
-                        <Text style={{ flex: 1, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "center" }}>
-                          {t(`matchStats.${row.labelKey}` as any)}
+              )}
+
+              {playerStats.length > 0 && (
+                <View style={[styles.infoCard, { gap: 10 }]}>
+                  <Text style={{ fontSize: 12, fontWeight: "700", color: ScoreBoardTheme.onSurface }}>
+                    {t("matchStats.playerStatsTitle")}
+                  </Text>
+                  <View style={{ flexDirection: "row", paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
+                    <Text style={{ flex: 1, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant }}>#</Text>
+                    <Text style={{ width: 44, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{t("matchStats.playerPts")}</Text>
+                    {showAssists && (
+                      <Text style={{ width: 44, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{t("matchStats.playerAst")}</Text>
+                    )}
+                    {showCards && (
+                      <Text style={{ width: 52, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{t("matchStats.playerCards")}</Text>
+                    )}
+                  </View>
+                  {playerStats.map((p) => (
+                    <View key={`${p.side}-${p.name}`} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 4 }}>
+                      <View style={{ flex: 1, paddingRight: 8 }}>
+                        <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface }}>{p.name}</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 10, color: ScoreBoardTheme.onSurfaceVariant }}>
+                          {p.side === "home" ? teamAName : teamBName}
                         </Text>
-                        <Text style={{ width: 44, fontSize: 13, fontWeight: "700", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{row.away}</Text>
                       </View>
-                      <View style={{ height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden", flexDirection: "row" }}>
-                        <View style={{ width: `${homePct}%`, height: "100%", backgroundColor: "rgba(16,185,129,0.85)" }} />
-                        <View style={{ width: `${awayPct}%`, height: "100%", backgroundColor: "rgba(14,165,233,0.75)" }} />
-                      </View>
+                      <Text style={{ width: 44, fontSize: 12, fontWeight: "700", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{p.points}</Text>
+                      {showAssists && (
+                        <Text style={{ width: 44, fontSize: 12, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{p.assists}</Text>
+                      )}
+                      {showCards && (
+                        <Text style={{ width: 52, fontSize: 12, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{p.yellowCards}/{p.redCards}</Text>
+                      )}
                     </View>
-                  );
-                })}
-              </View>
+                  ))}
+                </View>
+              )}
             </View>
           );
         })()}

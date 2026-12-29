@@ -40,9 +40,10 @@ interface BasketballScoreboardProps {
   matchData: any;
   rules?: any;
   canEdit: boolean;
+  isPro?: boolean;
 }
 
-export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballScoreboardProps) {
+export function BasketballScoreboard({ matchData, rules, canEdit, isPro = false }: BasketballScoreboardProps) {
   const { t, locale } = useLanguage();
   const defaultQuarterMinutes = rules?.quarter_minutes || 10;
   const defaultShotClock = rules?.shot_clock_seconds || 24;
@@ -207,11 +208,13 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
         },
       });
       if (error) throw error;
-      setPendingAttribution({
-        idempotencyKey,
-        side,
-        label: `+${pointsToAdd} (${side === "home" ? teamA : teamB})`,
-      });
+      if (isPro) {
+        setPendingAttribution({
+          idempotencyKey,
+          side,
+          label: `+${pointsToAdd} (${side === "home" ? teamA : teamB})`,
+        });
+      }
     } catch (e: any) {
       Alert.alert("Erro", "Falha ao registar pontos: " + e.message);
     }
@@ -681,7 +684,7 @@ export function BasketballScoreboard({ matchData, rules, canEdit }: BasketballSc
       rightActions={renderSideActions("away")}
       />
 
-      {canEdit && (
+      {canEdit && isPro && (
         <ScoreAttributionBar
           matchId={matchData.id}
           sportType={matchData.sport_type || "Basketball"}

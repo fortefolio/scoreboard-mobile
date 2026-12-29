@@ -326,7 +326,7 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
         },
         idempotencyKey
       );
-      if (isPro) {
+      if (isPro && statsMode) {
         setPendingAttribution({
           idempotencyKey,
           side,
