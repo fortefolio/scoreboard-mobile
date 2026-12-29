@@ -13,6 +13,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase/client";
 import { ScoreBoardTheme } from "@/constants/theme";
+import { useTranslation } from "@/lib/i18n";
 import {
   formatSavedTeamPlayersText,
   parseSavedTeamPlayersText,
@@ -32,11 +33,10 @@ export function SavedTeamsModal({
   visible,
   onClose,
   userId,
-  locale,
   onSelectTeam,
   onTeamsUpdated,
 }: SavedTeamsModalProps) {
-  const isPt = locale === "pt";
+  const { t } = useTranslation();
   const [teams, setTeams] = useState<SavedTeam[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -78,7 +78,7 @@ export function SavedTeamsModal({
   const handleSave = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      Alert.alert(isPt ? "Erro" : "Error", isPt ? "Introduz o nome da equipa." : "Enter a team name.");
+      Alert.alert(t("twoFactor.errorTitle"), t("savedTeams.enterTeamName"));
       return;
     }
 
@@ -107,7 +107,7 @@ export function SavedTeamsModal({
       resetEditor();
       await loadTeams();
     } catch (err: any) {
-      Alert.alert(isPt ? "Erro" : "Error", err?.message || "Failed to save team");
+      Alert.alert(t("twoFactor.errorTitle"), err?.message || t("savedTeams.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -120,7 +120,7 @@ export function SavedTeamsModal({
       .eq("id", id)
       .eq("owner_id", userId);
     if (error) {
-      Alert.alert(isPt ? "Erro" : "Error", error.message);
+      Alert.alert(t("twoFactor.errorTitle"), error.message);
       return;
     }
     if (editingId === id) resetEditor();
@@ -133,7 +133,7 @@ export function SavedTeamsModal({
         <View style={styles.card}>
           <View style={styles.header}>
             <Text style={styles.title}>
-              {isPt ? "Equipas Guardadas" : "Saved Teams"}
+              {t("savedTeams.titleShort")}
             </Text>
             <TouchableOpacity
               onPress={() => {
@@ -150,14 +150,14 @@ export function SavedTeamsModal({
             <View style={styles.editorBox}>
               <Text style={styles.sectionLabel}>
                 {editingId
-                  ? isPt ? "Editar Equipa" : "Edit Team"
-                  : isPt ? "Nova Equipa" : "New Saved Team"}
+                  ? t("savedTeams.editTeam")
+                  : t("savedTeams.newTeam")}
               </Text>
               <TextInput
                 style={styles.input}
                 value={name}
                 onChangeText={setName}
-                placeholder={isPt ? "Nome da equipa" : "Team name"}
+                placeholder={t("savedTeams.teamNamePlaceholder")}
                 placeholderTextColor="#64748b"
                 maxLength={80}
               />
@@ -172,7 +172,7 @@ export function SavedTeamsModal({
               <View style={styles.editorActions}>
                 {editingId && (
                   <TouchableOpacity onPress={resetEditor} style={styles.cancelBtn}>
-                    <Text style={styles.cancelBtnText}>{isPt ? "Cancelar" : "Cancel"}</Text>
+                    <Text style={styles.cancelBtnText}>{t("savedTeams.cancel")}</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
@@ -185,8 +185,8 @@ export function SavedTeamsModal({
                   ) : (
                     <Text style={styles.saveBtnText}>
                       {editingId
-                        ? isPt ? "Atualizar" : "Update"
-                        : isPt ? "Guardar" : "Save Team"}
+                        ? t("savedTeams.update")
+                        : t("savedTeams.saveTeam")}
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -194,14 +194,14 @@ export function SavedTeamsModal({
             </View>
 
             <Text style={styles.listHeading}>
-              {isPt ? "As Tuas Equipas" : "Your Saved Teams"} ({teams.length})
+              {t("savedTeams.yourTeams")} ({teams.length})
             </Text>
 
             {loading ? (
               <ActivityIndicator color={ScoreBoardTheme.onSurface} style={{ marginVertical: 20 }} />
             ) : teams.length === 0 ? (
               <Text style={styles.emptyText}>
-                {isPt ? "Ainda não tens equipas guardadas." : "No saved teams yet."}
+                {t("savedTeams.noSavedTeams")}
               </Text>
             ) : (
               <View style={styles.listBox}>
@@ -219,8 +219,8 @@ export function SavedTeamsModal({
                         {team.name}
                       </Text>
                       <Text style={styles.teamMeta}>
-                        {team.players?.length || 0} {isPt ? "jogadores" : "players"}
-                        {onSelectTeam ? (isPt ? " · Tocar para usar" : " · Tap to pick") : ""}
+                        {team.players?.length || 0} {team.players?.length === 1 ? t("savedTeams.playerOne") : t("savedTeams.playerMany")}
+                        {onSelectTeam ? t("savedTeams.tapToPick") : ""}
                       </Text>
                     </TouchableOpacity>
 
