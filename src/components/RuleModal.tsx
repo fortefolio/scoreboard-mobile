@@ -44,8 +44,7 @@ export function RuleModal({
   initialCountry,
   canEditLocation = true,
 }: RuleModalProps) {
-  const { t, locale } = useLanguage();
-  const isPt = locale === "pt";
+  const { t } = useLanguage();
 
   const isBasketball = sportType === "Basketball";
   const isFootball = isGoalBasedSport(sportType);
@@ -179,11 +178,11 @@ export function RuleModal({
                 <View style={{ flexDirection: "row", gap: 10 }}>
                   <View style={[styles.fieldGroup, { flex: 1 }]}>
                     <Text style={styles.label}>
-                      {isPt ? "Cidade (Opcional)" : "City (Optional)"}
+                      {t("ruleModal.cityOptional")}
                     </Text>
                     <TextInput
                       style={styles.input}
-                      placeholder={isPt ? "ex. Lisboa" : "e.g. Lisbon"}
+                      placeholder={t("ruleModal.cityPlaceholder")}
                       placeholderTextColor="#64748b"
                       value={city}
                       onChangeText={setCity}
@@ -192,11 +191,11 @@ export function RuleModal({
                   </View>
                   <View style={[styles.fieldGroup, { flex: 1 }]}>
                     <Text style={styles.label}>
-                      {isPt ? "País (Opcional)" : "Country (Optional)"}
+                      {t("ruleModal.countryOptional")}
                     </Text>
                     <TextInput
                       style={styles.input}
-                      placeholder={isPt ? "ex. Portugal" : "e.g. Portugal"}
+                      placeholder={t("ruleModal.countryPlaceholder")}
                       placeholderTextColor="#64748b"
                       value={country}
                       onChangeText={setCountry}
@@ -261,9 +260,7 @@ export function RuleModal({
                   {isUltimate && (
                     <View style={styles.fieldGroup}>
                       <Text style={styles.label}>
-                        {isPt
-                          ? "Meta de Pontos (Intervalo automático a metade)"
-                          : "Point Target (Halftime at half)"}
+                        {t("ruleModal.pointTargetHalftime")}
                       </Text>
                       <TextInput
                         style={[styles.input, { marginBottom: 8 }]}
@@ -319,12 +316,12 @@ export function RuleModal({
               {isStrictFootball && (
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>
-                    {locale === "pt" ? "Substituições por equipa" : "Substitutions per team"}
+                    {t("ruleModal.subsPerTeam")}
                   </Text>
                   <View style={styles.pillRow}>
                     {(
                       [
-                        { value: null, label: locale === "pt" ? "Ilimitadas" : "Unlimited" },
+                        { value: null, label: t("ruleModal.unlimited") },
                         { value: 3, label: "3" },
                         { value: 5, label: "5" },
                         { value: 6, label: "6" },
@@ -393,14 +390,12 @@ export function RuleModal({
                   {isVolleyball && (
                     <View style={styles.fieldGroup}>
                       <Text style={styles.label}>
-                        {locale === "pt"
-                          ? "Substituições por equipa (por set)"
-                          : "Substitutions per team (per set)"}
+                        {t("ruleModal.subsPerTeamPerSet")}
                       </Text>
                       <View style={styles.pillRow}>
                         {(
                           [
-                            { value: null, label: locale === "pt" ? "Ilimitadas" : "Unlimited" },
+                            { value: null, label: t("ruleModal.unlimited") },
                             { value: 6, label: "6" },
                             { value: 12, label: "12" },
                           ] as const

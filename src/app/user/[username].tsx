@@ -27,7 +27,6 @@ export default function PublicUserProfileScreen() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
   const { t, locale } = useLanguage();
-  const isPt = locale === "pt";
 
   const [profileUser, setProfileUser] = useState<any | null>(null);
   const [matches, setMatches] = useState<any[]>([]);
@@ -159,7 +158,7 @@ export default function PublicUserProfileScreen() {
         <View style={styles.centered}>
           <Ionicons name="person-remove-outline" size={48} color="#ef4444" />
           <Text style={styles.emptyTitle}>
-            {isPt ? "Utilizador não encontrado" : "User not found"}
+            {t("userProfile.notFoundTitle")}
           </Text>
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
             <Text style={styles.backBtnText}>{t("common.back") || "Back"}</Text>
@@ -173,7 +172,7 @@ export default function PublicUserProfileScreen() {
     profileUser.username || profileUser.email?.split("@")[0] || "user";
   const memberSince = profileUser.created_at
     ? new Date(profileUser.created_at).toLocaleDateString(
-        isPt ? "pt-PT" : "en-US",
+        locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-US",
         { month: "short", year: "numeric" }
       )
     : null;
@@ -189,7 +188,7 @@ export default function PublicUserProfileScreen() {
           <Ionicons name="arrow-back" size={18} color={ScoreBoardTheme.onSurface} />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>
-          {isPt ? "Perfil Público" : "Public Profile"}
+          {t("userProfile.publicProfile")}
         </Text>
         <View style={{ width: 32 }} />
       </View>
@@ -217,9 +216,7 @@ export default function PublicUserProfileScreen() {
               <Text style={styles.tierText}>
                 {profileUser.subscription_tier === "pro"
                   ? "PRO"
-                  : isPt
-                  ? "ORGANIZADOR"
-                  : "ORGANIZER"}
+                  : t("userProfile.organizerBadge").toUpperCase()}
               </Text>
             </View>
           </View>
@@ -228,7 +225,7 @@ export default function PublicUserProfileScreen() {
             <View style={styles.memberSinceRow}>
               <Ionicons name="calendar-outline" size={12} color={ScoreBoardTheme.textMuted} />
               <Text style={styles.memberSinceText}>
-                {isPt ? `Membro desde ${memberSince}` : `Member since ${memberSince}`}
+                {`${t("userProfile.memberSince")} ${memberSince}`}
               </Text>
             </View>
           )}
@@ -244,7 +241,7 @@ export default function PublicUserProfileScreen() {
             }}
           >
             <Text style={[styles.tabText, activeTab === "matches" && styles.tabTextActive]}>
-              {isPt ? `Jogos (${matches.length})` : `Matches (${matches.length})`}
+              {`${t("tournamentsPage.tabMatches")} (${matches.length})`}
             </Text>
           </TouchableOpacity>
 
@@ -256,7 +253,7 @@ export default function PublicUserProfileScreen() {
             }}
           >
             <Text style={[styles.tabText, activeTab === "tournaments" && styles.tabTextActive]}>
-              {isPt ? `Torneios (${tournaments.length})` : `Tournaments (${tournaments.length})`}
+              {`${t("capabilities.footerTournaments")} (${tournaments.length})`}
             </Text>
           </TouchableOpacity>
         </View>
@@ -300,12 +297,8 @@ export default function PublicUserProfileScreen() {
           <View style={styles.emptyCard}>
             <Text style={styles.emptyCardText}>
               {activeTab === "matches"
-                ? isPt
-                  ? "Nenhum jogo público encontrado."
-                  : "No public matches found."
-                : isPt
-                ? "Nenhum torneio público encontrado."
-                : "No public tournaments found."}
+                ? t("userProfile.noPublicMatches")
+                : t("userProfile.noPublicTournaments")}
             </Text>
           </View>
         ) : activeTab === "matches" ? (
