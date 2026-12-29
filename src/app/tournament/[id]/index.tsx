@@ -298,7 +298,7 @@ export default function TournamentDetailScreen() {
     const validEnd = end && !isNaN(end.getTime()) ? end : null;
     if (!validStart && !validEnd) return null;
     const fmt = (d: Date) =>
-      d.toLocaleDateString(isPt ? "pt-PT" : "en-GB", {
+      d.toLocaleDateString(locale === "pt" ? "pt-PT" : locale === "es" ? "es-ES" : "en-GB", {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -321,14 +321,12 @@ export default function TournamentDetailScreen() {
     if (!tournament || !isOrganizer) return;
 
     Alert.alert(
-      isPt ? "Gerar Competição" : "Generate Tournament",
-      isPt
-        ? "Deseja gerar a chave/fase de grupos com base nas equipas inscritas?"
-        : "Generate the bracket/group stage for all registered teams?",
+      t("tournamentsPage.generateTitle"),
+      t("tournamentsPage.generateConfirm"),
       [
-        { text: isPt ? "Cancelar" : "Cancel", style: "cancel" },
+        { text: t("tournamentsPage.cancel"), style: "cancel" },
         {
-          text: isPt ? "Gerar" : "Generate",
+          text: t("tournamentsPage.generate"),
           onPress: async () => {
             setGeneratingBracket(true);
             try {
@@ -343,10 +341,8 @@ export default function TournamentDetailScreen() {
               const teamNames = partData?.map((p: any) => p.name) || [];
               if (teamNames.length < 2) {
                 Alert.alert(
-                  isPt ? "Equipas Insuficientes" : "Insufficient Teams",
-                  isPt
-                    ? "É necessário ter pelo menos 2 equipas inscritas para gerar a competição."
-                    : "At least 2 teams are required to generate the tournament."
+                  t("tournamentsPage.insufficientTeamsTitle"),
+                  t("tournamentsPage.insufficientTeamsMsg")
                 );
                 setGeneratingBracket(false);
                 return;
@@ -365,14 +361,14 @@ export default function TournamentDetailScreen() {
               if (invokeError) throw invokeError;
 
               Alert.alert(
-                isPt ? "Sucesso" : "Success",
-                isPt ? "Chaveamento gerado com sucesso!" : "Bracket generated successfully!"
+                t("matchDetail.successTitle"),
+                t("tournamentsPage.bracketGenerated")
               );
               fetchTournamentData();
             } catch (err: any) {
               Alert.alert(
-                isPt ? "Erro ao Gerar" : "Generation Error",
-                err?.message || (isPt ? "Ocorreu um erro ao gerar a chave." : "Failed to generate bracket.")
+                t("tournamentsPage.generationErrorTitle"),
+                err?.message || t("tournamentsPage.generationErrorMsg")
               );
             } finally {
               setGeneratingBracket(false);
@@ -432,12 +428,8 @@ export default function TournamentDetailScreen() {
                   onPress={() => toggleMute(tournamentId, "tournament")}
                   accessibilityLabel={
                     isMuted(tournamentId, "tournament")
-                      ? locale === "pt"
-                        ? "Ativar notificações"
-                        : "Unmute notifications"
-                      : locale === "pt"
-                      ? "Silenciar notificações"
-                      : "Mute notifications"
+                      ? t("matchDetail.unmuteNotifications")
+                      : t("matchDetail.muteNotifications")
                   }
                 >
                   <Ionicons
@@ -507,16 +499,10 @@ export default function TournamentDetailScreen() {
               {isOngoing && <View style={styles.liveDot} />}
               <Text style={styles.statusPillText}>
                 {isOngoing
-                  ? isPt
-                    ? "A Decorrer"
-                    : "Ongoing"
+                  ? t("tournamentsPage.statusOngoing")
                   : isCompleted
-                  ? isPt
-                    ? "Terminado"
-                    : "Completed"
-                  : isPt
-                  ? "Pendente"
-                  : "Pending"}
+                  ? t("tournamentsPage.statusCompleted")
+                  : t("tournamentsPage.statusPending")}
               </Text>
             </View>
 
@@ -563,7 +549,7 @@ export default function TournamentDetailScreen() {
                 color={safeActiveTab === "teams" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
               />
               <Text style={[styles.tabText, safeActiveTab === "teams" && styles.tabTextActive]}>
-                {isPt ? "Equipas" : "Teams"}
+                {t("tournamentsPage.tabTeams")}
               </Text>
             </TouchableOpacity>
 
@@ -579,7 +565,7 @@ export default function TournamentDetailScreen() {
                     color={safeActiveTab === "standings" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
                   />
                   <Text style={[styles.tabText, safeActiveTab === "standings" && styles.tabTextActive]}>
-                    {isPt ? "Classificação" : "Standings"}
+                    {t("tournamentsPage.tabStandings")}
                   </Text>
                 </TouchableOpacity>
 
@@ -593,7 +579,7 @@ export default function TournamentDetailScreen() {
                     color={safeActiveTab === "group_matches" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
                   />
                   <Text style={[styles.tabText, safeActiveTab === "group_matches" && styles.tabTextActive]}>
-                    {isPt ? "Jogos" : "Matches"}
+                    {t("tournamentsPage.tabMatches")}
                   </Text>
                 </TouchableOpacity>
               </>
@@ -614,7 +600,7 @@ export default function TournamentDetailScreen() {
                   color={safeActiveTab === "bracket" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
                 />
                 <Text style={[styles.tabText, safeActiveTab === "bracket" && styles.tabTextActive]}>
-                  {isPt ? "Chave" : "Bracket"}
+                  {t("tournamentsPage.tabBracket")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -634,7 +620,7 @@ export default function TournamentDetailScreen() {
                   color={safeActiveTab === "settings" ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
                 />
                 <Text style={[styles.tabText, safeActiveTab === "settings" && styles.tabTextActive]}>
-                  {isPt ? "Definições" : "Settings"}
+                  {t("tournamentsPage.tabSettings")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -663,14 +649,14 @@ export default function TournamentDetailScreen() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Ionicons name="warning-outline" size={16} color="#fbbf24" />
                   <Text style={{ color: "#fbbf24", fontSize: 12, fontWeight: "700" }}>
-                    {isPt ? "Aviso de Sobreposição de Horário" : "Schedule Overlap Warning"}
+                    {t("tournamentsPage.scheduleOverlapWarning")}
                   </Text>
                 </View>
                 {conflicts.slice(0, 3).map((c, idx) => (
                   <Text key={`${c.type}-${idx}`} style={{ color: "#fde68a", fontSize: 11, lineHeight: 16 }}>
                     {c.type === "court"
                       ? `• ${c.court || "Court"}: ${c.labelA} & ${c.labelB}`
-                      : `• ${isPt ? "Árbitro repetido" : "Same referee"}: ${c.labelA} & ${c.labelB}`}
+                      : `• ${t("tournamentsPage.sameReferee")}: ${c.labelA} & ${c.labelB}`}
                   </Text>
                 ))}
               </View>
@@ -702,7 +688,7 @@ export default function TournamentDetailScreen() {
                     {grpMatches.length === 0 ? (
                       <View style={styles.emptyCard}>
                         <Text style={styles.emptySubtitle}>
-                          {isPt ? "Sem jogos neste grupo." : "No matches in this group."}
+                          {t("tournamentsPage.noMatchesInGroup")}
                         </Text>
                       </View>
                     ) : (
@@ -754,8 +740,8 @@ export default function TournamentDetailScreen() {
                     <Ionicons name="sparkles" size={15} color={ScoreBoardTheme.surfaceContainerLowest} style={{ marginRight: 4 }} />
                     <Text style={styles.organizerGenerateBtnText}>
                       {isPending || bracketMatches.length === 0
-                        ? isPt ? "Gerar Chave" : "Generate Bracket"
-                        : isPt ? "Regenerar Chave" : "Regenerate Bracket"}
+                        ? t("tournamentsPage.generateBracket")
+                        : t("tournamentsPage.regenerateBracket")}
                     </Text>
                   </>
                 )}
@@ -770,12 +756,14 @@ export default function TournamentDetailScreen() {
           <View style={styles.tabContent}>
             <View style={styles.rosterSummaryCard}>
               <Text style={styles.rosterSummaryTitle}>
-                {isPt ? "Definições do Torneio" : "Tournament Settings"}
+                {t("tournamentsPage.tournamentSettings")}
               </Text>
               <Text style={[styles.rosterSummarySub, { marginTop: 4, marginBottom: 14 }]}>
-                {isPt
-                  ? `Visibilidade: ${tournament.visibility || "public"} · Máx. Equipas: ${Number(tournament?.settings?.max_teams) || 16} · Campos: ${Number(tournament?.settings?.number_of_courts) || 1}`
-                  : `Visibility: ${tournament.visibility || "public"} · Max Teams: ${Number(tournament?.settings?.max_teams) || 16} · Courts: ${Number(tournament?.settings?.number_of_courts) || 1}`}
+                {t("tournamentsPage.settingsSummary", {
+                  visibility: tournament.visibility || "public",
+                  maxTeams: Number(tournament?.settings?.max_teams) || 16,
+                  courts: Number(tournament?.settings?.number_of_courts) || 1,
+                })}
               </Text>
               <TouchableOpacity
                 style={styles.manageRosterBtn}
@@ -784,7 +772,7 @@ export default function TournamentDetailScreen() {
               >
                 <Ionicons name="settings-outline" size={14} color={ScoreBoardTheme.surfaceContainerLowest} />
                 <Text style={styles.manageRosterBtnText}>
-                  {isPt ? "Editar Definições" : "Edit Settings"}
+                  {t("tournamentsPage.editSettings")}
                 </Text>
               </TouchableOpacity>
             </View>

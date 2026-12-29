@@ -237,7 +237,7 @@ describe("Mobile Tournament Creation — Feature Parity Tests", () => {
 
       expect(screen.queryByTestId("tournament-name-input")).toBeNull();
       await waitFor(() => {
-        expect(screen.getByText(/Unlock full tournament brackets|Desbloqueia quadros de eliminação/i)).toBeTruthy();
+        expect(screen.getByText(/Unlock elimination brackets|Desbloqueia quadros de eliminação/i)).toBeTruthy();
       });
     });
 
