@@ -21,6 +21,7 @@ import { CreateTournamentModal } from "@/components/tournament/CreateTournamentM
 import { TournamentListSkeleton } from "@/components/common/Skeleton";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { useAuth } from "@/components/AuthProvider";
+import { useBlockedUsers } from "@/lib/hooks/useBlockedUsers";
 import { useTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
 import { fetchUserSubscriptionTier } from "@/lib/subscriptions";
@@ -31,6 +32,7 @@ const TOURNAMENTS_PER_PAGE = 8;
 export default function TournamentsFeedScreen() {
   const { t, locale } = useTranslation();
   const { user } = useAuth();
+  const { blockedIds } = useBlockedUsers();
   const router = useRouter();
   const flatListRef = useRef<FlatList>(null);
 
@@ -129,6 +131,9 @@ export default function TournamentsFeedScreen() {
   // Filter & sort tournaments
   const filteredTournaments = useMemo(() => {
     const filtered = tournaments.filter((tItem) => {
+      if (tItem.organizer_id && blockedIds.includes(tItem.organizer_id)) {
+        return false;
+      }
       if (selectedSport !== "all" && tItem.sport_type?.toLowerCase() !== selectedSport.toLowerCase()) {
         return false;
       }
@@ -152,7 +157,7 @@ export default function TournamentsFeedScreen() {
       const tB = new Date(b.start_date || b.created_at || 0).getTime();
       return sortOrder === "desc" ? tB - tA : tA - tB;
     });
-  }, [tournaments, selectedSport, statusFilter, searchQuery, sortOrder]);
+  }, [tournaments, selectedSport, statusFilter, searchQuery, sortOrder, blockedIds]);
 
   const totalPages = Math.max(1, Math.ceil(filteredTournaments.length / TOURNAMENTS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);

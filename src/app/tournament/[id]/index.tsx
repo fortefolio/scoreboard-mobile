@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/lib/i18n";
 import { useFollow } from "@/lib/hooks/useFollow";
+import { useBlockedUsers } from "@/lib/hooks/useBlockedUsers";
 import { MatchCard } from "@/components/MatchCard";
 import { TopBar } from "@/components/TopBar";
 import { SportFavoriteButton } from "@/components/FollowButton";
@@ -38,6 +39,7 @@ export default function TournamentDetailScreen() {
   const { t, locale } = useLanguage();
   const { user } = useAuth();
   const { isFollowing, toggleFollow, isMuted, toggleMute } = useFollow();
+  const { isBlocked, blockUser, unblockUser } = useBlockedUsers();
   const isPt = locale === "pt";
 
   const tournamentId = (Array.isArray(id) ? id[0] : id) || "";
@@ -480,6 +482,60 @@ export default function TournamentDetailScreen() {
                   color={ScoreBoardTheme.onSurfaceVariant}
                 />
               </TouchableOpacity>
+              {user?.id && tournament?.organizer_id && tournament.organizer_id !== user.id && (
+                <TouchableOpacity
+                  style={styles.iconBtn}
+                  accessibilityLabel={isBlocked(tournament.organizer_id) ? "Unblock user" : "Block user"}
+                  onPress={() => {
+                    const targetId = tournament.organizer_id as string;
+                    const alreadyBlocked = isBlocked(targetId);
+                    if (alreadyBlocked) {
+                      Alert.alert(
+                        "Unblock user?",
+                        "You will see matches and tournaments from this user again.",
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Unblock",
+                            onPress: async () => {
+                              const { error } = await unblockUser(targetId);
+                              if (error) {
+                                Alert.alert("Error", "Could not unblock user.");
+                              }
+                            },
+                          },
+                        ]
+                      );
+                    } else {
+                      Alert.alert(
+                        "Block user?",
+                        "You won't see matches or tournaments created by this user.",
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Block user",
+                            style: "destructive",
+                            onPress: async () => {
+                              const { error } = await blockUser(targetId);
+                              if (error) {
+                                Alert.alert("Error", "Could not block user.");
+                              } else {
+                                router.back();
+                              }
+                            },
+                          },
+                        ]
+                      );
+                    }
+                  }}
+                >
+                  <Ionicons
+                    name="ban-outline"
+                    size={17}
+                    color={isBlocked(tournament.organizer_id) ? ScoreBoardTheme.onSurfaceVariant : "#ef4444"}
+                  />
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 

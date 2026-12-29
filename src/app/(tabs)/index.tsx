@@ -29,6 +29,7 @@ import {
 } from "@/components/home/TechnicalCapabilitiesSection";
 import { useAuth } from "@/components/AuthProvider";
 import { useSafeRefresh } from "@/lib/hooks/useSafeRefresh";
+import { useBlockedUsers } from "@/lib/hooks/useBlockedUsers";
 import { useTranslation } from "@/lib/i18n";
 import {
   findAdjacentActiveDays,
@@ -51,6 +52,7 @@ const MATCHES_PER_PAGE = 12;
 export default function MatchesFeedScreen() {
   const { t, locale } = useTranslation();
   const { user } = useAuth();
+  const { blockedIds } = useBlockedUsers();
   const router = useRouter();
   const flatListRef = useRef<FlatList>(null);
   const feedDividerYRef = useRef<number>(0);
@@ -244,6 +246,9 @@ export default function MatchesFeedScreen() {
   // Filter & sort matches (base without day filter, then Option C-Hybrid day filter)
   const baseFilteredMatches = useMemo(() => {
     const filtered = matches.filter((m) => {
+      if (m.organizer_id && blockedIds.includes(m.organizer_id)) {
+        return false;
+      }
       if (selectedSport !== "all" && m.sport_type?.toLowerCase() !== selectedSport.toLowerCase()) {
         return false;
       }
@@ -276,7 +281,7 @@ export default function MatchesFeedScreen() {
       const tB = new Date(b.scheduled_at || b.created_at || 0).getTime();
       return sortOrder === "desc" ? tB - tA : tA - tB;
     });
-  }, [matches, selectedSport, statusFilter, searchQuery, sortOrder]);
+  }, [matches, selectedSport, statusFilter, searchQuery, sortOrder, blockedIds]);
 
   const filteredMatches = useMemo(() => {
     if (isSearchingMatches) return baseFilteredMatches;

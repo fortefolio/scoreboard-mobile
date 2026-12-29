@@ -20,6 +20,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/lib/i18n";
 import { mapErrorToUserMessage } from "@/lib/errors/mapError";
 import { useFollow } from "@/lib/hooks/useFollow";
+import { useBlockedUsers } from "@/lib/hooks/useBlockedUsers";
 import { TopBar } from "@/components/TopBar";
 import { FollowButton, SportFavoriteButton } from "@/components/FollowButton";
 import { ShareQrModal } from "@/components/ShareQrModal";
@@ -92,6 +93,7 @@ export default function MatchDetailScreen() {
   const { t, locale } = useLanguage();
   const { user } = useAuth();
   const { isFollowing, toggleFollow, isMuted, toggleMute } = useFollow();
+  const { isBlocked, blockUser, unblockUser } = useBlockedUsers();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [match, setMatch] = useState<any | null>(null);
@@ -1594,6 +1596,69 @@ export default function MatchDetailScreen() {
                 {t("matchDetail.report")}
               </Text>
             </TouchableOpacity>
+
+            {user?.id && match?.organizer_id && match.organizer_id !== user.id && (
+              <TouchableOpacity
+                style={[styles.menuItem, styles.menuItemDivider]}
+                onPress={() => {
+                  const targetId = match.organizer_id as string;
+                  const alreadyBlocked = isBlocked(targetId);
+                  setMenuOpen(false);
+                  if (alreadyBlocked) {
+                    Alert.alert(
+                      "Unblock user?",
+                      "You will see matches and tournaments from this user again.",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Unblock",
+                          onPress: async () => {
+                            const { error } = await unblockUser(targetId);
+                            if (error) {
+                              Alert.alert("Error", "Could not unblock user.");
+                            }
+                          },
+                        },
+                      ]
+                    );
+                  } else {
+                    Alert.alert(
+                      "Block user?",
+                      "You won't see matches or tournaments created by this user.",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Block user",
+                          style: "destructive",
+                          onPress: async () => {
+                            const { error } = await blockUser(targetId);
+                            if (error) {
+                              Alert.alert("Error", "Could not block user.");
+                            } else {
+                              router.back();
+                            }
+                          },
+                        },
+                      ]
+                    );
+                  }
+                }}
+              >
+                <Ionicons
+                  name="ban-outline"
+                  size={17}
+                  color={isBlocked(match.organizer_id) ? ScoreBoardTheme.onSurfaceVariant : "#ef4444"}
+                />
+                <Text
+                  style={[
+                    styles.menuItemText,
+                    !isBlocked(match.organizer_id) && { color: "#ef4444" },
+                  ]}
+                >
+                  {isBlocked(match.organizer_id) ? "Unblock user" : "Block user"}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             {canStart && isTeamRosterSport(match?.sport_type) && (
               <TouchableOpacity
