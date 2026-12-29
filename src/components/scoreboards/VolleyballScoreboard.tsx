@@ -95,16 +95,16 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
   const isVolleySport = !isBadminton && !isTableTennis && !isPickleball;
   const statTagOptions = isVolleySport
     ? [
-        { key: "Spike", label: locale === "pt" ? "Ataque" : "Spike" },
-        { key: "Block", label: locale === "pt" ? "Bloco" : "Block" },
-        { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
-        { key: "Opp. Error", label: locale === "pt" ? "Erro Adv." : "Opp. Error" },
+        { key: "Spike", label: t("volleyballBoard.statSpike") },
+        { key: "Block", label: t("volleyballBoard.statBlock") },
+        { key: "Ace", label: t("volleyballBoard.statAce") },
+        { key: "Opp. Error", label: t("volleyballBoard.statOppError") },
       ]
     : [
         { key: "Winner", label: "Winner" },
-        { key: "Ace", label: locale === "pt" ? "Ás" : "Ace" },
-        { key: "Forced Error", label: locale === "pt" ? "Erro Forçado" : "Forced Error" },
-        { key: "Unforced Error", label: locale === "pt" ? "Erro Não Forçado" : "Unforced Error" },
+        { key: "Ace", label: t("volleyballBoard.statAce") },
+        { key: "Forced Error", label: t("volleyballBoard.statForcedError") },
+        { key: "Unforced Error", label: t("volleyballBoard.statUnforcedError") },
       ];
 
   useEffect(() => {
@@ -483,7 +483,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
       </View>
     ) : (
       <Text style={styles.receiverText}>
-        {(locale === "pt" ? "A Receber" : "Receiving")}
+        {t("volleyballBoard.receiving")}
       </Text>
     );
 
@@ -498,7 +498,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
                 "QUEM EFETUA O PRIMEIRO SERVIÇO?"}
             </Text>
             <Text style={styles.tossSubtitle}>
-              {(locale === "pt" ? "Escolhe quem serve primeiro para iniciar o jogo" : "Choose who serves first to start the match")}
+              {t("volleyballBoard.chooseFirstServer")}
             </Text>
             <View style={styles.tossButtonsRow}>
               <TouchableOpacity
@@ -533,7 +533,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
               >
                 <Ionicons name="arrow-back" size={14} color={ScoreBoardTheme.textMuted} />
                 <Text style={{ color: ScoreBoardTheme.textMuted, fontSize: 12, fontWeight: "600" }}>
-                  {locale === "pt" ? "Voltar ao jogo" : "Back to match"}
+                  {t("volleyballBoard.backToMatch")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -573,7 +573,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
               <ScoreboardActionButton
                 testID="btn-timeout-home"
                 variant="secondary"
-                label={(locale === "pt" ? "Desc" : "TO")}
+                label={t("volleyballBoard.toShort")}
                 onPress={() => handleTimeout("home")}
                 disabled={timeouts.home <= 0}
                 style={timeouts.home <= 0 ? styles.btnDisabled : undefined}
@@ -581,7 +581,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
               <ScoreboardActionButton
                 testID="btn-srv-home"
                 variant="secondary"
-                label={(locale === "pt" ? "Serv" : "Srv")}
+                label={t("volleyballBoard.srvShort")}
                 onPress={toggleServer}
               />
             </>
@@ -602,7 +602,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
                 </View>
                 <View style={styles.badgePill}>
                   <Text style={styles.badgeText}>
-                    {(locale === "pt" ? "Desc" : "TO")}:{" "}
+                    {t("volleyballBoard.toShort")}:{" "}
                     <Text style={styles.digitalBadgeNum}>{timeouts.home}/2</Text>
                   </Text>
                 </View>
@@ -628,7 +628,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
             </Text>
 
             <Text style={styles.rulesMetaText}>
-              {(locale === "pt" ? `À melhor de ${defaultMaxSets} Sets` : `Best of ${defaultMaxSets} Sets`)}{" "}
+              {t("volleyballBoard.bestOfSets", { n: defaultMaxSets })}{" "}
               • {t("scoreboard.volleyball.deuceAdv2") || "DEUCE (+2 Adv)"}
             </Text>
 
@@ -663,7 +663,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
                 </View>
                 <View style={styles.badgePill}>
                   <Text style={styles.badgeText}>
-                    {(locale === "pt" ? "Desc" : "TO")}:{" "}
+                    {t("volleyballBoard.toShort")}:{" "}
                     <Text style={styles.digitalBadgeNum}>{timeouts.away}/2</Text>
                   </Text>
                 </View>
@@ -691,7 +691,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
               <ScoreboardActionButton
                 testID="btn-timeout-away"
                 variant="secondary"
-                label={(locale === "pt" ? "Desc" : "TO")}
+                label={t("volleyballBoard.toShort")}
                 onPress={() => handleTimeout("away")}
                 disabled={timeouts.away <= 0}
                 style={timeouts.away <= 0 ? styles.btnDisabled : undefined}
@@ -699,7 +699,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
               <ScoreboardActionButton
                 testID="btn-srv-away"
                 variant="secondary"
-                label={(locale === "pt" ? "Serv" : "Srv")}
+                label={t("volleyballBoard.srvShort")}
                 onPress={toggleServer}
               />
               {supportsSubstitutions(matchData?.sport_type) && (
@@ -727,9 +727,7 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
               if (!isPro) {
                 Alert.alert(
                   "ScoreBoard PRO",
-                  locale === "pt"
-                    ? "O modo de estatísticas detalhadas (Ataque, Bloco, Ás, Erro) está disponível no plano PRO."
-                    : "Detailed Stat Mode (Spike, Block, Ace, Error) is available on ScoreBoard PRO."
+                  t("volleyballBoard.proStatsInfo")
                 );
                 return;
               }
