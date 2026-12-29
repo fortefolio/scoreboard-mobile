@@ -274,7 +274,7 @@ export const en: Translations = {
     umpireUnassigned: "Umpire unassigned.",
     noUmpireAssigned: "No Umpire Assigned",
     awaitingUmpire: "Awaiting Umpire Assignment",
-    searchUmpirePlaceholder: "Search by name or email...",
+    searchUmpirePlaceholder: "Search by name or username...",
     startScoreboard: "Start Scoreboard",
     openScoreboard: "Open Referee Console",
     openScoreboardUpper: "OPEN REFEREE CONSOLE",

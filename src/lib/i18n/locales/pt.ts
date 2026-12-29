@@ -274,7 +274,7 @@ export const pt: Translations = {
     umpireUnassigned: "Árbitro desatribuído com sucesso.",
     noUmpireAssigned: "Nenhum Árbitro Atribuído",
     awaitingUmpire: "A aguardar atribuição de árbitro",
-    searchUmpirePlaceholder: "Pesquisar por nome ou email...",
+    searchUmpirePlaceholder: "Pesquisar por nome ou utilizador...",
     startScoreboard: "Iniciar Marcador",
     openScoreboard: "Abrir Consola de Árbitro",
     openScoreboardUpper: "ABRIR CONSOLA DE ÁRBITRO",
