@@ -37,7 +37,7 @@ function getRelativeTime(
 }
 
 export default function NotificationsScreen() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -45,7 +45,17 @@ export default function NotificationsScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [pendingInvitationMatchIds, setPendingInvitationMatchIds] = useState<Set<string>>(new Set());
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [menuNotification, setMenuNotification] = useState<any | null>(null);
+
+  const toggleExpanded = useCallback((id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     if (!user) {
@@ -410,6 +420,29 @@ export default function NotificationsScreen() {
                         ? item.title
                         : bodyText;
 
+                    const rawHistoryLines: string[] = Array.isArray(data.history)
+                      ? data.history.filter(
+                          (line: unknown): line is string =>
+                            typeof line === "string" && line.trim().length > 0
+                        )
+                      : typeof bodyText === "string" && bodyText.includes("\n")
+                      ? bodyText
+                          .split(/\r?\n/)
+                          .map((line: string) => line.trim())
+                          .filter(Boolean)
+                      : [];
+                    const historyLines: string[] =
+                      rawHistoryLines.length > 1 ? rawHistoryLines.slice(1) : [];
+                    const isExpanded = expandedIds.has(item.id);
+                    const isPt = locale === "pt";
+                    const toggleLabel = isExpanded
+                      ? isPt
+                        ? "Ocultar atualizações"
+                        : "Hide updates"
+                      : isPt
+                      ? `${historyLines.length} ${historyLines.length === 1 ? "atualização anterior" : "atualizações anteriores"}`
+                      : `${historyLines.length} earlier ${historyLines.length === 1 ? "update" : "updates"}`;
+
                     return (
                       <>
                         <Text
@@ -423,6 +456,41 @@ export default function NotificationsScreen() {
                           <Text style={styles.itemBody} numberOfLines={1}>
                             {cleanSubline}
                           </Text>
+                        ) : null}
+
+                        {historyLines.length > 0 ? (
+                          <View style={styles.historyWrap}>
+                            <TouchableOpacity
+                              onPress={(e) => {
+                                e?.stopPropagation?.();
+                                toggleExpanded(item.id);
+                              }}
+                              style={styles.historyToggle}
+                              activeOpacity={0.7}
+                              accessibilityRole="button"
+                              accessibilityState={{ expanded: isExpanded }}
+                            >
+                              <Text style={styles.historyToggleText}>{toggleLabel}</Text>
+                              <Ionicons
+                                name={isExpanded ? "chevron-up" : "chevron-down"}
+                                size={13}
+                                color={ScoreBoardTheme.onSurfaceVariant}
+                              />
+                            </TouchableOpacity>
+                            {isExpanded ? (
+                              <View style={styles.historyList}>
+                                {historyLines.slice(0, 4).map((line, idx) => (
+                                  <Text
+                                    key={idx}
+                                    style={styles.historyLine}
+                                    numberOfLines={1}
+                                  >
+                                    {line}
+                                  </Text>
+                                ))}
+                              </View>
+                            ) : null}
+                          </View>
                         ) : null}
                       </>
                     );
@@ -710,6 +778,33 @@ const styles = StyleSheet.create({
     color: ScoreBoardTheme.textMuted,
     lineHeight: 17,
     marginTop: 2,
+  },
+  historyWrap: {
+    marginTop: 8,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: ScoreBoardTheme.borderSubtle,
+  },
+  historyToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    alignSelf: "flex-start",
+    paddingVertical: 2,
+  },
+  historyToggleText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurfaceVariant,
+  },
+  historyList: {
+    marginTop: 6,
+    gap: 4,
+  },
+  historyLine: {
+    fontSize: 11,
+    color: ScoreBoardTheme.textMuted,
+    lineHeight: 15,
   },
   rightActions: {
     flexDirection: "row",
