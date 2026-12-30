@@ -95,11 +95,18 @@ export function PlayByPlayTable({
             : 0;
         const teamName = side === 0 ? teamAName : teamBName;
 
+        const rawScoreAfter = data.score_after;
         const scoreAfter =
-          data.score_after ||
-          (data.home_score !== undefined && data.away_score !== undefined
+          typeof rawScoreAfter === "string"
+            ? rawScoreAfter
+            : rawScoreAfter &&
+              typeof rawScoreAfter === "object" &&
+              rawScoreAfter.home !== undefined &&
+              rawScoreAfter.away !== undefined
+            ? `${rawScoreAfter.home} - ${rawScoreAfter.away}`
+            : data.home_score !== undefined && data.away_score !== undefined
             ? `${data.home_score} - ${data.away_score}`
-            : null);
+            : null;
 
         const minuteLabel =
           data.minute !== undefined && data.minute !== null

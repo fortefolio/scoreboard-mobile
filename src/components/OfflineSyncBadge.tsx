@@ -3,10 +3,31 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "rea
 import { Ionicons } from "@expo/vector-icons";
 import { subscribeQueueChanges, flushOfflineQueue } from "@/lib/offline/offlineQueue";
 import { supabase } from "@/lib/supabase/client";
+import { useLanguage } from "@/lib/i18n";
 
 export function OfflineSyncBadge({ matchId }: { matchId?: string }) {
+  const { locale } = useLanguage();
   const [pendingCount, setPendingCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
+
+  const labelText = syncing
+    ? locale === "pt"
+      ? "A sincronizar..."
+      : locale === "es"
+      ? "Sincronizando..."
+      : "Syncing..."
+    : locale === "pt"
+    ? `${pendingCount} ${pendingCount === 1 ? "ponto pendente" : "pontos pendentes"}`
+    : locale === "es"
+    ? `${pendingCount} ${pendingCount === 1 ? "evento pendiente" : "eventos pendientes"}`
+    : `${pendingCount} ${pendingCount === 1 ? "pending update" : "pending updates"}`;
+
+  const ariaLabel =
+    locale === "pt"
+      ? "Sincronizar eventos offline"
+      : locale === "es"
+      ? "Sincronizar eventos sin conexión"
+      : "Sync offline events";
 
   useEffect(() => {
     const unsub = subscribeQueueChanges((count) => {
@@ -32,18 +53,14 @@ export function OfflineSyncBadge({ matchId }: { matchId?: string }) {
       onPress={handleManualSync}
       style={styles.badgeContainer}
       accessibilityRole="button"
-      accessibilityLabel="Sincronizar eventos offline"
+      accessibilityLabel={ariaLabel}
     >
       {syncing ? (
         <ActivityIndicator size="small" color="#f59e0b" style={{ marginRight: 6 }} />
       ) : (
         <Ionicons name="cloud-offline-outline" size={16} color="#f59e0b" style={{ marginRight: 6 }} />
       )}
-      <Text style={styles.badgeText}>
-        {syncing
-          ? "A sincronizar..."
-          : `${pendingCount} ${pendingCount === 1 ? "ponto pendente" : "pontos pendentes"}`}
-      </Text>
+      <Text style={styles.badgeText}>{labelText}</Text>
     </TouchableOpacity>
   );
 }

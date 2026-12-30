@@ -233,6 +233,7 @@ interface SubstitutionModalProps {
   maxSubstitutions?: number | null;
   substitutionsUsed?: { home: number; away: number };
   volleyballSetSubs?: { home: SetSubstitutionEntry[]; away: SetSubstitutionEntry[] };
+  unavailablePlayers?: { home: string[]; away: string[] };
   onSubmit: (side: "home" | "away", playerOut: string, playerIn: string) => void;
 }
 
@@ -244,6 +245,7 @@ export function SubstitutionModal({
   maxSubstitutions = null,
   substitutionsUsed,
   volleyballSetSubs,
+  unavailablePlayers,
   onSubmit,
 }: SubstitutionModalProps) {
   const { t } = useLanguage();
@@ -290,13 +292,20 @@ export function SubstitutionModal({
     requiredReturnPlayer || showAllInStep || primaryList.length === 0
       ? activeRoster
       : primaryList;
+  const unavailableSet = new Set(
+    (unavailablePlayers?.[side] || []).map((name) => name.trim().toLowerCase())
+  );
   const visiblePlayers = baseList.filter(
     (p) => {
-      if (step === "in" && p.name.toLowerCase() === playerOut.trim().toLowerCase()) {
+      const lowerName = p.name.trim().toLowerCase();
+      if (!vbConstraints && unavailableSet.has(lowerName)) {
+        return false;
+      }
+      if (step === "in" && lowerName === playerOut.trim().toLowerCase()) {
         return false;
       }
       if (requiredReturnPlayer) {
-        return p.name.toLowerCase() === requiredReturnPlayer.toLowerCase();
+        return lowerName === requiredReturnPlayer.toLowerCase();
       }
       return true;
     }
@@ -385,9 +394,25 @@ export function SubstitutionModal({
           )}
 
           {lastLoggedPill && (
-            <Text style={{ fontSize: 11, color: "#34d399", marginTop: 6 }}>
-              {t("scoreboard.attribution.subLogged", { summary: lastLoggedPill })}
-            </Text>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                marginTop: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+                backgroundColor: ScoreBoardTheme.surfaceContainer,
+                borderWidth: 1,
+                borderColor: ScoreBoardTheme.borderSubtle,
+              }}
+            >
+              <Ionicons name="checkmark-circle-outline" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
+              <Text style={{ fontSize: 12, color: ScoreBoardTheme.onSurfaceVariant, flex: 1 }} numberOfLines={1}>
+                {t("scoreboard.attribution.subLogged", { summary: lastLoggedPill })}
+              </Text>
+            </View>
           )}
 
           {requiredReturnPlayer && (
@@ -433,8 +458,16 @@ export function SubstitutionModal({
                     setShowAllInStep(false);
                     setShowCustomInput(false);
                   }}
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
+                    borderRadius: 6,
+                    backgroundColor: ScoreBoardTheme.surfaceContainer,
+                    borderWidth: 1,
+                    borderColor: ScoreBoardTheme.borderSubtle,
+                  }}
                 >
-                  <Text style={{ fontSize: 11, color: "#fda4af", fontWeight: "600" }}>
+                  <Text style={{ fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, fontWeight: "500" }}>
                     ↓ {playerOut} ×
                   </Text>
                 </TouchableOpacity>
@@ -468,11 +501,11 @@ export function SubstitutionModal({
                       onPress={() => handleSelectPlayer(p.name)}
                       style={[
                         styles.playerChip,
-                        { minWidth: "47%", flexGrow: 1, paddingVertical: 9 },
+                        { minWidth: "47%", flexGrow: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 },
                         isLocked && { opacity: 0.35 },
                         selected && {
-                          borderColor: step === "out" ? "#f43f5e" : "#10b981",
-                          backgroundColor: ScoreBoardTheme.surfaceContainer,
+                          borderColor: ScoreBoardTheme.onSurface,
+                          backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
                         },
                       ]}
                     >
@@ -484,7 +517,7 @@ export function SubstitutionModal({
                 })}
                 <TouchableOpacity
                   onPress={() => setShowCustomInput(true)}
-                  style={[styles.playerChip, { minWidth: "47%", flexGrow: 1, paddingVertical: 9, borderStyle: "dashed" }]}
+                  style={[styles.playerChip, { minWidth: "47%", flexGrow: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, borderStyle: "dashed" }]}
                 >
                   <Text style={[styles.playerChipText, { color: ScoreBoardTheme.textMuted }]}>
                     {t("scoreboard.attribution.customName")}
@@ -535,7 +568,7 @@ export function SubstitutionModal({
                 onPress={() => commitSub(true)}
                 style={[styles.cancelBtn, { flex: 0, paddingHorizontal: 14 }]}
               >
-                <Text style={styles.cancelText}>+1</Text>
+                <Text style={styles.cancelText}>+1 Sub</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity

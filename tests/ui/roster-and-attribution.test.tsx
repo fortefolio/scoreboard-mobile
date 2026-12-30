@@ -278,4 +278,34 @@ describe("Mobile RosterModal, ScoreAttributionBar, SubstitutionModal & PlayByPla
       expect(onClose).toHaveBeenCalled();
     });
   });
+
+  it("SubstitutionModal hides players already subbed out or in when unavailablePlayers is provided", () => {
+    render(
+      <SubstitutionModal
+        visible={true}
+        onClose={vi.fn()}
+        teamNames={["Benfica", "Sporting"]}
+        rosters={[
+          [
+            { id: "14-pavlidis", name: "Pavlidis", number: 14, role: "starter" },
+            { id: "8-aursnes", name: "Aursnes", number: 8, role: "starter" },
+            { id: "9-duran", name: "Duran", number: 9, role: "sub" },
+            { id: "10-sudakov", name: "Sudakov", number: 10, role: "sub" },
+          ],
+          [],
+        ]}
+        unavailablePlayers={{ home: ["Pavlidis", "Duran"], away: [] }}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    // Step 1: Out (starters) — Pavlidis is already subbed out, Aursnes remains
+    expect(screen.queryByText("#14 Pavlidis")).toBeNull();
+    expect(screen.getByText("#8 Aursnes")).toBeTruthy();
+
+    // Advance to Step 2: In (subs) — Duran is already subbed in, Sudakov remains
+    fireEvent.click(screen.getByText("#8 Aursnes"));
+    expect(screen.queryByText("#9 Duran")).toBeNull();
+    expect(screen.getByText("#10 Sudakov")).toBeTruthy();
+  });
 });

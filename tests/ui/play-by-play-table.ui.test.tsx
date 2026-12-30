@@ -95,6 +95,31 @@ describe("PlayByPlayTable undo reconciliation & formatting", () => {
     expect(screen.queryByText(/15:01:00|15:00:00/)).not.toBeInTheDocument();
   });
 
+  it("formats object score_after ({ home, away }) without throwing React child error", () => {
+    render(
+      <PlayByPlayTable
+        events={[
+          {
+            id: "to-1",
+            created_at: "2026-12-30T17:19:00Z",
+            event_data: {
+              type: "timeout",
+              side: "home",
+              score_after: { home: 12, away: 10 },
+            },
+          },
+        ]}
+        teamAName="Kairós"
+        teamBName="Viana"
+        emptyText="No events"
+        formatFallback={(team) => team}
+      />
+    );
+
+    expect(screen.getByText("12 - 10")).toBeInTheDocument();
+    expect(screen.getByText(/Timeout/)).toBeInTheDocument();
+  });
+
   it("renders Football timeline events newest-first", () => {
     const events = [
       {

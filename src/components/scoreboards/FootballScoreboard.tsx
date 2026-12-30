@@ -147,6 +147,9 @@ export function FootballScoreboard({
   const [enteredSubs, setEnteredSubs] = useState<{ home: string[]; away: string[] }>(
     matchData.scores?.football?.entered_subs || { home: [], away: [] }
   );
+  const [exitedSubs, setExitedSubs] = useState<{ home: string[]; away: string[] }>(
+    matchData.scores?.football?.exited_subs || { home: [], away: [] }
+  );
   const [timeouts, setTimeouts] = useState<{ home: number; away: number }>(
     matchData.scores?.football?.timeouts || { home: 2, away: 2 }
   );
@@ -1048,6 +1051,10 @@ export function FootballScoreboard({
         rosters={rosters}
         maxSubstitutions={rules?.max_substitutions ?? matchData?.settings?.max_substitutions ?? null}
         substitutionsUsed={substitutionsUsed}
+        unavailablePlayers={{
+          home: [...enteredSubs.home, ...exitedSubs.home],
+          away: [...enteredSubs.away, ...exitedSubs.away],
+        }}
         onSubmit={(side, playerOut, playerIn) => {
           const minute = Math.floor(elapsedSeconds / 60) + 1;
           const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };
@@ -1055,10 +1062,19 @@ export function FootballScoreboard({
             ...enteredSubs,
             [side]: Array.from(new Set([...enteredSubs[side], playerIn])),
           };
+          const nextExited = {
+            ...exitedSubs,
+            [side]: Array.from(new Set([...exitedSubs[side], playerOut])),
+          };
           setSubstitutionsUsed(nextSubs);
           setEnteredSubs(nextEntered);
+          setExitedSubs(nextExited);
           void persistFootballState(
-            { substitutions_used: nextSubs, entered_subs: nextEntered },
+            {
+              substitutions_used: nextSubs,
+              entered_subs: nextEntered,
+              exited_subs: nextExited,
+            },
             {
               type: "substitution",
               side,
