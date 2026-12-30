@@ -168,6 +168,18 @@ export default function MatchDetailScreen() {
   const [editingGoalEvent, setEditingGoalEvent] = useState<EditableGoalEvent | null>(null);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deletingMatch, setDeletingMatch] = useState(false);
+  const tabMetricsRef = useRef({ layoutWidth: 0, contentWidth: 0, offsetX: 0 });
+  const [tabScrollFade, setTabScrollFade] = useState({ left: false, right: false });
+
+  const updateTabScrollFade = useCallback(() => {
+    const { layoutWidth, contentWidth, offsetX } = tabMetricsRef.current;
+    const maxOffset = Math.max(0, contentWidth - layoutWidth);
+    const left = offsetX > 4;
+    const right = maxOffset > 4 && offsetX < maxOffset - 4;
+    setTabScrollFade((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right }
+    );
+  }, []);
 
   // Fetch match details and events
   const fetchMatch = useCallback(async () => {
@@ -906,6 +918,19 @@ export default function MatchDetailScreen() {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.tabsScrollContent}
+            scrollEventThrottle={16}
+            onLayout={(e) => {
+              tabMetricsRef.current.layoutWidth = e.nativeEvent.layout.width;
+              updateTabScrollFade();
+            }}
+            onContentSizeChange={(contentWidth) => {
+              tabMetricsRef.current.contentWidth = contentWidth;
+              updateTabScrollFade();
+            }}
+            onScroll={(e) => {
+              tabMetricsRef.current.offsetX = e.nativeEvent.contentOffset.x;
+              updateTabScrollFade();
+            }}
           >
             <TouchableOpacity
               style={[styles.tabBtn, activeTab === "progress" && styles.tabBtnActive]}
@@ -996,6 +1021,8 @@ export default function MatchDetailScreen() {
               </Text>
             </TouchableOpacity>
           </ScrollView>
+          {tabScrollFade.left && <View pointerEvents="none" style={styles.tabFadeLeft} />}
+          {tabScrollFade.right && <View pointerEvents="none" style={styles.tabFadeRight} />}
         </View>
 
         {/* TAB 1: SCORE PROGRESS & EVENTS */}
@@ -1210,6 +1237,24 @@ export default function MatchDetailScreen() {
                   <Text style={styles.ruleBoxVal}>{match.court || t("match.notDefined")}</Text>
                 </View>
 
+                <View style={styles.ruleBox}>
+                  <Text style={styles.ruleBoxLabel}>
+                    {locale === "pt" ? "Cidade" : locale === "es" ? "Ciudad" : "City"}
+                  </Text>
+                  <Text style={styles.ruleBoxVal}>
+                    {match.location_city || t("match.notDefined")}
+                  </Text>
+                </View>
+
+                <View style={styles.ruleBox}>
+                  <Text style={styles.ruleBoxLabel}>
+                    {locale === "pt" ? "País" : locale === "es" ? "País" : "Country"}
+                  </Text>
+                  <Text style={styles.ruleBoxVal}>
+                    {match.location_country || t("match.notDefined")}
+                  </Text>
+                </View>
+
                 {match.sport_type === "Padel" && (
                   <View style={[styles.ruleBox, styles.ruleBoxFull]}>
                     <Text style={styles.ruleBoxLabel}>{t("match.advantageRule")}</Text>
@@ -1298,6 +1343,18 @@ export default function MatchDetailScreen() {
           const playerStats = computePlayerStats(match, events);
           const showAssists = playerStats.some((p) => p.assists > 0);
           const showCards = playerStats.some((p) => p.yellowCards > 0 || p.redCards > 0);
+          const sportLower = (match.sport_type || "").toLowerCase();
+          const isGoalSport =
+            sportLower.includes("football") ||
+            sportLower.includes("soccer") ||
+            sportLower.includes("futsal") ||
+            sportLower.includes("ultimate") ||
+            sportLower.includes("handball");
+          const scoreColLabel = isGoalSport
+            ? t("matchStats.goals")
+            : t("matchStats.playerPts");
+          const playerColLabel =
+            locale === "pt" ? "Jogador" : locale === "es" ? "Jugador" : "Player";
           if (!stats.hasData && playerStats.length === 0) {
             return (
               <View style={styles.tabContent}>
@@ -1313,28 +1370,70 @@ export default function MatchDetailScreen() {
           return (
             <View style={[styles.tabContent, { gap: 12 }]}>
               {stats.hasData && (
-                <View style={[styles.infoCard, { gap: 14 }]}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
-                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface }}>{teamAName}</Text>
-                    <Text style={{ fontSize: 11, fontWeight: "600", color: ScoreBoardTheme.onSurfaceVariant, paddingHorizontal: 8 }}>{t("matchDetail.statsTab")}</Text>
-                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{teamBName}</Text>
+                <View style={[styles.infoCard, { gap: 16 }]}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }}>
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, fontWeight: "600", color: ScoreBoardTheme.onSurface }}>{teamAName}</Text>
+                    <Text style={{ fontSize: 11, fontWeight: "500", color: ScoreBoardTheme.textMuted, paddingHorizontal: 8 }}>{t("matchDetail.statsTab")}</Text>
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, fontWeight: "600", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{teamBName}</Text>
                   </View>
                   {stats.rows.map((row) => {
                     const total = row.homeNum + row.awayNum;
-                    const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 50;
-                    const awayPct = total > 0 ? 100 - homePct : 50;
+                    const homePct = total > 0 ? Math.round((row.homeNum / total) * 100) : 0;
+                    const awayPct = total > 0 ? 100 - homePct : 0;
+                    const homeLeads = row.homeNum > row.awayNum;
+                    const awayLeads = row.awayNum > row.homeNum;
+                    const homeBarColor = homeLeads
+                      ? ScoreBoardTheme.onSurface
+                      : ScoreBoardTheme.textMuted;
+                    const awayBarColor = awayLeads
+                      ? ScoreBoardTheme.onSurface
+                      : ScoreBoardTheme.textMuted;
                     return (
-                      <View key={row.key} style={{ gap: 6 }}>
+                      <View key={row.key} style={{ gap: 8 }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                          <Text style={{ width: 44, fontSize: 13, fontWeight: "700", color: ScoreBoardTheme.onSurface }}>{row.home}</Text>
-                          <Text style={{ flex: 1, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "center" }}>
+                          <Text
+                            style={{
+                              width: 44,
+                              fontSize: 13,
+                              fontWeight: homeLeads ? "600" : "400",
+                              color: homeLeads || total === 0 ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant,
+                              fontVariant: ["tabular-nums"],
+                            }}
+                          >
+                            {row.home}
+                          </Text>
+                          <Text style={{ flex: 1, fontSize: 12, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "center" }}>
                             {t(`matchStats.${row.labelKey}` as any)}
                           </Text>
-                          <Text style={{ width: 44, fontSize: 13, fontWeight: "700", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{row.away}</Text>
+                          <Text
+                            style={{
+                              width: 44,
+                              fontSize: 13,
+                              fontWeight: awayLeads ? "600" : "400",
+                              color: awayLeads || total === 0 ? ScoreBoardTheme.onSurface : ScoreBoardTheme.onSurfaceVariant,
+                              textAlign: "right",
+                              fontVariant: ["tabular-nums"],
+                            }}
+                          >
+                            {row.away}
+                          </Text>
                         </View>
-                        <View style={{ height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden", flexDirection: "row" }}>
-                          <View style={{ width: `${homePct}%`, height: "100%", backgroundColor: "rgba(16,185,129,0.85)" }} />
-                          <View style={{ width: `${awayPct}%`, height: "100%", backgroundColor: "rgba(14,165,233,0.75)" }} />
+                        <View
+                          style={{
+                            height: 4,
+                            borderRadius: 2,
+                            backgroundColor: ScoreBoardTheme.borderSubtle,
+                            overflow: "hidden",
+                            flexDirection: "row",
+                            gap: homePct > 0 && awayPct > 0 ? 2 : 0,
+                          }}
+                        >
+                          {homePct > 0 && (
+                            <View style={{ flex: homePct, height: "100%", backgroundColor: homeBarColor, borderRadius: 2 }} />
+                          )}
+                          {awayPct > 0 && (
+                            <View style={{ flex: awayPct, height: "100%", backgroundColor: awayBarColor, borderRadius: 2 }} />
+                          )}
                         </View>
                       </View>
                     );
@@ -1343,34 +1442,43 @@ export default function MatchDetailScreen() {
               )}
 
               {playerStats.length > 0 && (
-                <View style={[styles.infoCard, { gap: 10 }]}>
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: ScoreBoardTheme.onSurface }}>
+                <View style={[styles.infoCard, { gap: 4 }]}>
+                  <Text style={{ fontSize: 13, fontWeight: "600", color: ScoreBoardTheme.onSurface, marginBottom: 8 }}>
                     {t("matchStats.playerStatsTitle")}
                   </Text>
-                  <View style={{ flexDirection: "row", paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
-                    <Text style={{ flex: 1, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant }}>#</Text>
-                    <Text style={{ width: 44, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{t("matchStats.playerPts")}</Text>
+                  <View style={{ flexDirection: "row", paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: ScoreBoardTheme.borderSubtle }}>
+                    <Text style={{ flex: 1, fontSize: 11, fontWeight: "500", color: ScoreBoardTheme.textMuted }}>{playerColLabel}</Text>
+                    <Text style={{ width: 52, fontSize: 11, fontWeight: "500", color: ScoreBoardTheme.textMuted, textAlign: "right" }}>{scoreColLabel}</Text>
                     {showAssists && (
-                      <Text style={{ width: 44, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{t("matchStats.playerAst")}</Text>
+                      <Text style={{ width: 44, fontSize: 11, fontWeight: "500", color: ScoreBoardTheme.textMuted, textAlign: "right" }}>{t("matchStats.playerAst")}</Text>
                     )}
                     {showCards && (
-                      <Text style={{ width: 52, fontSize: 11, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{t("matchStats.playerCards")}</Text>
+                      <Text style={{ width: 56, fontSize: 11, fontWeight: "500", color: ScoreBoardTheme.textMuted, textAlign: "right" }}>{t("matchStats.playerCards")}</Text>
                     )}
                   </View>
-                  {playerStats.map((p) => (
-                    <View key={`${p.side}-${p.name}`} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 4 }}>
+                  {playerStats.map((p, idx) => (
+                    <View
+                      key={`${p.side}-${p.name}`}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderBottomWidth: idx === playerStats.length - 1 ? 0 : 1,
+                        borderBottomColor: ScoreBoardTheme.borderGhost,
+                      }}
+                    >
                       <View style={{ flex: 1, paddingRight: 8 }}>
-                        <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "600", color: ScoreBoardTheme.onSurface }}>{p.name}</Text>
-                        <Text numberOfLines={1} style={{ fontSize: 10, color: ScoreBoardTheme.onSurfaceVariant }}>
+                        <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "500", color: ScoreBoardTheme.onSurface }}>{p.name}</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 11, color: ScoreBoardTheme.textMuted, marginTop: 2 }}>
                           {p.side === "home" ? teamAName : teamBName}
                         </Text>
                       </View>
-                      <Text style={{ width: 44, fontSize: 12, fontWeight: "700", color: ScoreBoardTheme.onSurface, textAlign: "right" }}>{p.points}</Text>
+                      <Text style={{ width: 52, fontSize: 13, fontWeight: "600", color: ScoreBoardTheme.onSurface, textAlign: "right", fontVariant: ["tabular-nums"] }}>{p.points}</Text>
                       {showAssists && (
-                        <Text style={{ width: 44, fontSize: 12, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{p.assists}</Text>
+                        <Text style={{ width: 44, fontSize: 13, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right", fontVariant: ["tabular-nums"] }}>{p.assists}</Text>
                       )}
                       {showCards && (
-                        <Text style={{ width: 52, fontSize: 12, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right" }}>{p.yellowCards}/{p.redCards}</Text>
+                        <Text style={{ width: 56, fontSize: 13, color: ScoreBoardTheme.onSurfaceVariant, textAlign: "right", fontVariant: ["tabular-nums"] }}>{p.yellowCards}/{p.redCards}</Text>
                       )}
                     </View>
                   ))}
@@ -1389,11 +1497,13 @@ export default function MatchDetailScreen() {
 
             <View style={styles.infoCard}>
               <View style={styles.umpireRow}>
-                <Ionicons
-                  name="shield-checkmark"
-                  size={24}
-                  color={match.umpire_id ? "#4edea3" : "#64748b"}
-                />
+                <View style={styles.umpireIconBox}>
+                  <Ionicons
+                    name={match.umpire_id ? "shield-checkmark-outline" : "shield-outline"}
+                    size={20}
+                    color={match.umpire_id ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
+                  />
+                </View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={styles.umpireName}>
                     {match.umpire_id
@@ -1421,7 +1531,7 @@ export default function MatchDetailScreen() {
             {isOrganizer && (
               <View style={styles.appointSection}>
                 <Text style={styles.subSectionTitle}>
-                  {t("match.appointOtherRefereeUpper") || t("match.appointOtherReferee")}
+                  {t("match.appointOtherReferee")}
                 </Text>
 
                 {/* Quick Action: Assign Myself as Referee */}
@@ -1430,7 +1540,7 @@ export default function MatchDetailScreen() {
                     style={styles.selfAssignBtn}
                     onPress={() => assignUmpire(user.id)}
                   >
-                    <Ionicons name="person-circle-outline" size={18} color="#38bdf8" />
+                    <Ionicons name="person-circle-outline" size={18} color={ScoreBoardTheme.onSurface} />
                     <Text style={styles.selfAssignBtnText}>
                       {t("match.assignMyselfAsReferee")}
                     </Text>
@@ -1453,7 +1563,7 @@ export default function MatchDetailScreen() {
                     <TextInput
                       style={styles.searchInput}
                       placeholder={t("match.searchUmpirePlaceholder")}
-                      placeholderTextColor="#64748b"
+                      placeholderTextColor={ScoreBoardTheme.textMuted}
                       value={umpireSearch}
                       onChangeText={searchUmpires}
                       onFocus={() => {
@@ -1485,7 +1595,7 @@ export default function MatchDetailScreen() {
                           <Text style={styles.searchUserEmail}>@{u.username}</Text>
                         )}
                     </View>
-                    <Ionicons name="person-add-outline" size={18} color="#4edea3" />
+                    <Ionicons name="person-add-outline" size={18} color={ScoreBoardTheme.onSurfaceVariant} />
                   </TouchableOpacity>
                 ))}
 
@@ -1493,8 +1603,9 @@ export default function MatchDetailScreen() {
                   <TouchableOpacity
                     style={styles.unassignBtn}
                     onPress={() => assignUmpire(null)}
+                    activeOpacity={0.8}
                   >
-                    <Ionicons name="person-remove-outline" size={16} color="#f87171" />
+                    <Ionicons name="person-remove-outline" size={16} color={ScoreBoardTheme.error} />
                     <Text style={styles.unassignBtnText}>
                       {t("match.unassignUmpire")}
                     </Text>
@@ -2369,12 +2480,36 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   tabsRow: {
+    position: "relative",
+    overflow: "hidden",
     backgroundColor: ScoreBoardTheme.surfaceContainerLow,
     borderRadius: 10,
     padding: 3,
     marginBottom: 16,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  tabFadeLeft: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: 32,
+    borderTopLeftRadius: 9,
+    borderBottomLeftRadius: 9,
+    experimental_backgroundImage:
+      "linear-gradient(90deg, rgba(15, 18, 26, 0.96) 0%, rgba(15, 18, 26, 0) 100%)",
+  },
+  tabFadeRight: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: 32,
+    borderTopRightRadius: 9,
+    borderBottomRightRadius: 9,
+    experimental_backgroundImage:
+      "linear-gradient(270deg, rgba(15, 18, 26, 0.96) 0%, rgba(15, 18, 26, 0) 100%)",
   },
   tabsScrollContent: {
     flexGrow: 1,
@@ -2422,16 +2557,18 @@ const styles = StyleSheet.create({
   editRulesBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#1e293b",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 8,
-    gap: 4,
+    gap: 6,
   },
   editRulesBtnText: {
-    color: "#a5b4fc",
-    fontSize: 11,
-    fontWeight: "700",
+    color: ScoreBoardTheme.onSurface,
+    fontSize: 12,
+    fontWeight: "500",
   },
   infoCard: {
     backgroundColor: ScoreBoardTheme.surfaceContainer,
@@ -2492,14 +2629,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  umpireIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   umpireName: {
     fontSize: 14,
-    fontWeight: "700",
-    color: "#f8fafc",
+    fontWeight: "600",
+    color: ScoreBoardTheme.onSurface,
   },
   umpireSub: {
     fontSize: 12,
-    color: "#94a3b8",
+    color: ScoreBoardTheme.textMuted,
     marginTop: 2,
   },
   appointSection: {
@@ -2509,9 +2656,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(56, 189, 248, 0.15)",
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
     borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.3)",
+    borderColor: ScoreBoardTheme.borderSubtle,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -2519,53 +2666,54 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   selfAssignBtnText: {
-    color: "#38bdf8",
-    fontSize: 12,
-    fontWeight: "700",
-    textTransform: "uppercase",
+    color: ScoreBoardTheme.onSurface,
+    fontSize: 13,
+    fontWeight: "500",
   },
   unassignBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 8,
-    paddingVertical: 8,
-    gap: 6,
+    marginTop: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: "rgba(229, 72, 77, 0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(229, 72, 77, 0.25)",
+    gap: 8,
   },
   unassignBtnText: {
-    color: "#f87171",
-    fontSize: 12,
-    fontWeight: "700",
-    textTransform: "uppercase",
+    color: ScoreBoardTheme.error,
+    fontSize: 13,
+    fontWeight: "500",
   },
   subSectionTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#94a3b8",
+    fontSize: 12,
+    fontWeight: "500",
+    color: ScoreBoardTheme.onSurfaceVariant,
     marginBottom: 8,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   searchInput: {
-    backgroundColor: "#151b2d",
+    backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
     borderWidth: 1,
-    borderColor: "#232d4b",
+    borderColor: ScoreBoardTheme.borderSubtle,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: "#f8fafc",
-    fontSize: 13,
+    color: ScoreBoardTheme.onSurface,
+    fontSize: 14,
     marginBottom: 8,
   },
   searchUserItem: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#151b2d",
+    backgroundColor: ScoreBoardTheme.surfaceContainer,
     borderWidth: 1,
-    borderColor: "#232d4b",
+    borderColor: ScoreBoardTheme.borderSubtle,
     borderRadius: 10,
     padding: 12,
-    marginBottom: 6,
+    marginBottom: 8,
   },
   searchUserName: {
     fontSize: 13,

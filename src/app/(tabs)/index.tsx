@@ -442,18 +442,25 @@ export default function MatchesFeedScreen() {
             <TouchableOpacity
               style={styles.clearBtn}
               onPress={() => handleSelectDay(adjacentActiveDays.prevDay!)}
+              activeOpacity={0.75}
             >
+              <Ionicons
+                name="chevron-back"
+                size={14}
+                color={ScoreBoardTheme.onSurfaceVariant}
+              />
               <Text style={styles.clearBtnText}>
-                ← {formatShortDay(adjacentActiveDays.prevDay, todayKey, locale)}
+                {formatShortDay(adjacentActiveDays.prevDay, todayKey, locale)}
               </Text>
             </TouchableOpacity>
           )}
           {!isSearchingMatches && selectedDay !== todayKey && (
             <TouchableOpacity
-              style={styles.clearBtn}
+              style={styles.emptyPrimaryBtn}
               onPress={() => handleSelectDay(todayKey)}
+              activeOpacity={0.8}
             >
-              <Text style={styles.clearBtnText}>
+              <Text style={styles.emptyPrimaryBtnText}>
                 {t("homePage.today")}
               </Text>
             </TouchableOpacity>
@@ -462,14 +469,24 @@ export default function MatchesFeedScreen() {
             <TouchableOpacity
               style={styles.clearBtn}
               onPress={() => handleSelectDay(adjacentActiveDays.nextDay!)}
+              activeOpacity={0.75}
             >
               <Text style={styles.clearBtnText}>
-                {formatShortDay(adjacentActiveDays.nextDay, todayKey, locale)} →
+                {formatShortDay(adjacentActiveDays.nextDay, todayKey, locale)}
               </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={14}
+                color={ScoreBoardTheme.onSurfaceVariant}
+              />
             </TouchableOpacity>
           )}
           {hasActiveFilters && (
-            <TouchableOpacity style={styles.clearBtn} onPress={clearFilters}>
+            <TouchableOpacity
+              style={styles.clearBtn}
+              onPress={clearFilters}
+              activeOpacity={0.75}
+            >
               <Text style={styles.clearBtnText}>
                 {t("common.clearFilters") || "Clear Filters"}
               </Text>
@@ -670,26 +687,42 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   emptySubtitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "400",
     color: ScoreBoardTheme.textMuted,
     textAlign: "center",
-    marginTop: 4,
-    lineHeight: 18,
+    marginTop: 6,
+    lineHeight: 20,
+    maxWidth: 280,
   },
   clearBtn: {
-    marginTop: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingVertical: 10,
+    borderRadius: 10,
   },
   clearBtnText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "500",
-    color: ScoreBoardTheme.primary,
+    color: ScoreBoardTheme.onSurface,
+  },
+  emptyPrimaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: ScoreBoardTheme.onSurface,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  emptyPrimaryBtnText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: ScoreBoardTheme.surfaceDim,
   },
   guestEmptyCard: {
     backgroundColor: "#11141c",
@@ -721,7 +754,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 8,
-    marginTop: 4,
+    marginTop: 20,
   },
   fallbackBanner: {
     flexDirection: "row",

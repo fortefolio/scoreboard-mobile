@@ -52,6 +52,7 @@ export function CreateMatchModal({
   const [sport, setSport] = useState<string>(SUPPORTED_SPORTS[0].value);
   const [matchDate, setMatchDate] = useState("");
   const [datePickerVisible, setDatePickerVisible] = useState(false);
+  const [court, setCourt] = useState("");
   const [locationCity, setLocationCity] = useState("");
   const [locationCountry, setLocationCountry] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -71,6 +72,7 @@ export function CreateMatchModal({
     setSavedPickerTarget(null);
     setSport(SUPPORTED_SPORTS[0].value);
     setMatchDate("");
+    setCourt("");
     setLocationCity("");
     setLocationCountry("");
     setSubmitting(false);
@@ -133,6 +135,7 @@ export function CreateMatchModal({
           tournament_id: null,
           status: "scheduled",
           scheduled_at: finalDate,
+          court: court.trim() || null,
           location_city: locationCity.trim() || null,
           location_country: locationCountry.trim() || null,
         })
@@ -324,7 +327,30 @@ export function CreateMatchModal({
               </Text>
             </View>
 
-            <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+            <View style={[styles.fieldGroup, { marginTop: 12 }]}>
+              <Text style={styles.label}>
+                {t("match.venueCourt")}
+              </Text>
+              <TextInput
+                style={styles.input}
+                placeholder={
+                  locale === "pt"
+                    ? "Ex.: Estádio da Luz"
+                    : locale === "es"
+                    ? "Ej.: Campo Central"
+                    : "e.g., Central Court"
+                }
+                placeholderTextColor="#64748b"
+                value={court}
+                onChangeText={setCourt}
+                onFocus={scrollToBottom}
+                editable={!submitting}
+                maxLength={120}
+                testID="match-venue-input"
+              />
+            </View>
+
+            <View style={{ flexDirection: "row", gap: 10 }}>
               <View style={[styles.fieldGroup, { flex: 1 }]}>
                 <Text style={styles.label}>
                   {t("createMatch.cityOptional")}

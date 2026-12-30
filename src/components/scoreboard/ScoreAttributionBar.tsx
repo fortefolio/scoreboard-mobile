@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   View,
   Text,
@@ -656,7 +657,7 @@ export function EventAttributionModal({
                 {teamName}
               </Text>
             </View>
-            <TouchableOpacity onPress={onClose}>
+            <TouchableOpacity onPress={onClose} hitSlop={8}>
               <Ionicons name="close" size={20} color={ScoreBoardTheme.textMuted} />
             </TouchableOpacity>
           </View>
@@ -726,15 +727,23 @@ export function EventAttributionModal({
           </ScrollView>
 
           <View style={styles.teamTabs}>
-            <TouchableOpacity onPress={onClose} style={styles.cancelBtn} disabled={saving}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.cancelBtn, saving && { opacity: 0.5 }]}
+              disabled={saving}
+            >
               <Text style={styles.cancelText}>{t("common.cancel")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => void handleSave()}
               disabled={saving || !scorer.trim()}
-              style={[styles.confirmBtn, (!scorer.trim() || saving) && { opacity: 0.4 }]}
+              style={[styles.confirmBtn, (!scorer.trim() || saving) && { opacity: 0.6 }]}
             >
-              <Text style={styles.confirmText}>{t("common.save")}</Text>
+              {saving ? (
+                <ActivityIndicator size="small" color={ScoreBoardTheme.surfaceDim} />
+              ) : (
+                <Text style={styles.confirmText}>{t("common.save")}</Text>
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -872,9 +881,9 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
     color: ScoreBoardTheme.onSurfaceVariant,
-    marginBottom: 4,
+    marginBottom: 6,
   },
   modalInput: {
     backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
@@ -882,33 +891,35 @@ const styles = StyleSheet.create({
     borderColor: ScoreBoardTheme.borderSubtle,
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingVertical: 10,
     color: ScoreBoardTheme.onSurface,
-    fontSize: 13,
-    marginBottom: 8,
+    fontSize: 14,
+    marginBottom: 12,
   },
   cancelBtn: {
     flex: 1,
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
     alignItems: "center",
   },
   cancelText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
     color: ScoreBoardTheme.onSurfaceVariant,
   },
   confirmBtn: {
     flex: 1,
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: "#10b981",
+    backgroundColor: ScoreBoardTheme.onSurface,
     alignItems: "center",
   },
   confirmText: {
     fontSize: 13,
-    fontWeight: "700",
-    color: "#ffffff",
+    fontWeight: "600",
+    color: ScoreBoardTheme.surfaceDim,
   },
 });

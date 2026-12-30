@@ -149,6 +149,18 @@ export default function RefereeScoreboardScreen() {
     };
   }, [matchIdStr]);
 
+  const handleScoresUpdated = useCallback((nextScores: any, nextStatus?: string) => {
+    setMatch((prev: any) =>
+      prev
+        ? {
+            ...prev,
+            scores: nextScores ?? prev.scores,
+            ...(nextStatus ? { status: nextStatus } : {}),
+          }
+        : prev
+    );
+  }, []);
+
   const isOrganizer = Boolean(user && match?.organizer_id === user.id);
   const isUmpire = Boolean(
     user && match?.umpire_id === user.id && match?.umpire_invite_status === "accepted"
@@ -179,18 +191,6 @@ export default function RefereeScoreboardScreen() {
       </SafeAreaView>
     );
   }
-
-  const handleScoresUpdated = useCallback((nextScores: any, nextStatus?: string) => {
-    setMatch((prev: any) =>
-      prev
-        ? {
-            ...prev,
-            scores: nextScores ?? prev.scores,
-            ...(nextStatus ? { status: nextStatus } : {}),
-          }
-        : prev
-    );
-  }, []);
 
   // Render sport-specific console
   const renderScoreboard = () => {

@@ -238,4 +238,44 @@ describe("Mobile RosterModal, ScoreAttributionBar, SubstitutionModal & PlayByPla
     expect(screen.getByText((_, node) => node?.getAttribute("dir") === "auto" && node?.textContent === "Sporting · Zalazar")).toBeTruthy();
     expect(screen.queryByText(/Benfica · Point/i)).toBeNull();
   });
+
+  it("RosterModal saves both teams when both tabs are edited before hitting Save", async () => {
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <RosterModal
+        visible={true}
+        onClose={onClose}
+        matchId="m-both"
+        teamNames={["Benfica", "Sporting"]}
+        initialRosters={[[], []]}
+        onSaved={onSaved}
+      />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(/10 Lionel/i), {
+      target: { value: "14 Pavlidis" },
+    });
+    fireEvent.click(screen.getByText("Sporting"));
+    fireEvent.change(screen.getByPlaceholderText(/10 Lionel/i), {
+      target: { value: "17 Zalazar" },
+    });
+    fireEvent.click(screen.getByText(/Guardar Plantel|Save Roster/i));
+
+    await waitFor(() => {
+      expect(rpcMock).toHaveBeenCalledWith("update_match_rosters", {
+        p_match_id: "m-both",
+        p_team_index: 0,
+        p_players: [{ id: "14-pavlidis", name: "Pavlidis", number: 14 }],
+      });
+      expect(rpcMock).toHaveBeenCalledWith("update_match_rosters", {
+        p_match_id: "m-both",
+        p_team_index: 1,
+        p_players: [{ id: "17-zalazar", name: "Zalazar", number: 17 }],
+      });
+      expect(onSaved).toHaveBeenCalledTimes(2);
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
 });

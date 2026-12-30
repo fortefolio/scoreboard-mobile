@@ -60,19 +60,35 @@ export function RosterModal({
   const parsedPreview = parseBulkRosterText(textByTeam[activeTeam]);
 
   const handleSave = async () => {
-    const players = parseBulkRosterText(textByTeam[activeTeam]);
+    const initialSerialized: [string, string] = [
+      serializeRosterPlayers(initialRosters[0] || []),
+      serializeRosterPlayers(initialRosters[1] || []),
+    ];
+    const teamsToSave: (0 | 1)[] = [];
+    for (const idx of [0, 1] as const) {
+      if (textByTeam[idx].trim() !== initialSerialized[idx].trim()) {
+        teamsToSave.push(idx);
+      }
+    }
+    if (teamsToSave.length === 0) {
+      teamsToSave.push(activeTeam);
+    }
+
     setSaving(true);
     try {
-      const { error } = await supabase.rpc("update_match_rosters", {
-        p_match_id: matchId,
-        p_team_index: activeTeam,
-        p_players: players,
-      });
-      if (error) {
-        Alert.alert(t("twoFactor.errorTitle"), error.message);
-        return;
+      for (const idx of teamsToSave) {
+        const players = parseBulkRosterText(textByTeam[idx]);
+        const { error } = await supabase.rpc("update_match_rosters", {
+          p_match_id: matchId,
+          p_team_index: idx,
+          p_players: players,
+        });
+        if (error) {
+          Alert.alert(t("twoFactor.errorTitle"), error.message);
+          return;
+        }
+        onSaved?.(idx, players);
       }
-      onSaved?.(activeTeam, players);
       onClose();
     } catch (err: any) {
       Alert.alert(t("twoFactor.errorTitle"), err?.message || t("rosterModal.saveFailed"));
@@ -100,20 +116,24 @@ export function RosterModal({
           </View>
 
           <View style={styles.tabs}>
-            {([0, 1] as const).map((idx) => (
-              <TouchableOpacity
-                key={idx}
-                onPress={() => setActiveTeam(idx)}
-                style={[styles.tab, activeTeam === idx && styles.tabActive]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[styles.tabText, activeTeam === idx && styles.tabTextActive]}
+            {([0, 1] as const).map((idx) => {
+              const count = parseBulkRosterText(textByTeam[idx]).length;
+              const baseLabel = teamNames[idx] || (idx === 0 ? "Home" : "Away");
+              return (
+                <TouchableOpacity
+                  key={idx}
+                  onPress={() => setActiveTeam(idx)}
+                  style={[styles.tab, activeTeam === idx && styles.tabActive]}
                 >
-                  {teamNames[idx] || (idx === 0 ? "Home" : "Away")}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.tabText, activeTeam === idx && styles.tabTextActive]}
+                  >
+                    {count > 0 ? `${baseLabel} (${count})` : baseLabel}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           <TextInput
@@ -198,12 +218,20 @@ export function RosterModal({
           )}
 
           <View style={styles.actions}>
-            <TouchableOpacity onPress={onClose} style={styles.cancelBtn} disabled={saving}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.cancelBtn, saving && { opacity: 0.5 }]}
+              disabled={saving}
+            >
               <Text style={styles.cancelText}>{t("rosterModal.cancel")}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleSave} style={styles.saveBtn} disabled={saving}>
+            <TouchableOpacity
+              onPress={handleSave}
+              style={[styles.saveBtn, saving && { opacity: 0.6 }]}
+              disabled={saving}
+            >
               {saving ? (
-                <ActivityIndicator size="small" color="#ffffff" />
+                <ActivityIndicator size="small" color={ScoreBoardTheme.surfaceDim} />
               ) : (
                 <Text style={styles.saveText}>{t("rosterModal.saveBtn")}</Text>
               )}
@@ -324,26 +352,28 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
+    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
     alignItems: "center",
   },
   cancelText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
     color: ScoreBoardTheme.onSurfaceVariant,
   },
   saveBtn: {
     flex: 1,
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: "#10b981",
+    backgroundColor: ScoreBoardTheme.onSurface,
     alignItems: "center",
   },
   saveText: {
     fontSize: 13,
-    fontWeight: "700",
-    color: "#ffffff",
+    fontWeight: "600",
+    color: ScoreBoardTheme.surfaceDim,
   },
 });
