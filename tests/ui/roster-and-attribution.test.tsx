@@ -1,8 +1,10 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { Alert } from "react-native";
 import { RosterModal } from "../../src/components/RosterModal";
 import {
+  EventAttributionModal,
   ScoreAttributionBar,
   SubstitutionModal,
 } from "../../src/components/scoreboard/ScoreAttributionBar";
@@ -167,5 +169,73 @@ describe("Mobile RosterModal, ScoreAttributionBar, SubstitutionModal & PlayByPla
     expect(screen.getByText((_, node) => node?.getAttribute("dir") === "auto" && node?.textContent === "Benfica · Rafa (ast. Arthur)")).toBeTruthy();
     expect(screen.getByText((_, node) => node?.getAttribute("dir") === "auto" && node?.textContent === "Braga · Yellow Card")).toBeTruthy();
     expect(screen.getByText((_, node) => node?.getAttribute("dir") === "auto" && node?.textContent === "Benfica · SUB ↑ Neres ↓ Rafa")).toBeTruthy();
+  });
+
+  it("EventAttributionModal shows an Alert and stays open when saving attribution fails", async () => {
+    const alertSpy = vi.spyOn(Alert, "alert");
+    const onClose = vi.fn();
+    const onSaved = vi.fn();
+    rpcMock.mockResolvedValueOnce({ error: { message: "Attribution RPC failed" } });
+
+    render(
+      <EventAttributionModal
+        visible={true}
+        onClose={onClose}
+        matchId="m-1"
+        sportType="Football"
+        event={{
+          id: "e-1",
+          side: "home",
+          minute: 17,
+        }}
+        teamName="Benfica"
+        players={[{ id: "10-prestiani", name: "Prestiani", number: 10 }]}
+        onSaved={onSaved}
+      />
+    );
+
+    fireEvent.click(screen.getAllByText("#10 Prestiani")[0]);
+    fireEvent.click(screen.getByText(/^Guardar$|^Save$/i));
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalled();
+      expect(onSaved).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  it("PlayByPlayTable hides internal clock_toggle and control events instead of showing Point", () => {
+    render(
+      <PlayByPlayTable
+        teamAName="Benfica"
+        teamBName="Sporting"
+        events={[
+          {
+            id: "e-goal",
+            created_at: new Date().toISOString(),
+            event_data: {
+              type: "goal",
+              side: "away",
+              minute: 1,
+              scorer_name: "Zalazar",
+            },
+          },
+          {
+            id: "e-clock",
+            created_at: new Date().toISOString(),
+            event_data: {
+              type: "clock_toggle",
+              is_running: true,
+              elapsed_seconds: 0,
+            },
+          },
+        ]}
+        emptyText="No events"
+        formatFallback={(team) => `Point recorded for ${team}`}
+      />
+    );
+
+    expect(screen.getByText((_, node) => node?.getAttribute("dir") === "auto" && node?.textContent === "Sporting · Zalazar")).toBeTruthy();
+    expect(screen.queryByText(/Benfica · Point/i)).toBeNull();
   });
 });

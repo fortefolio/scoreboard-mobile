@@ -38,12 +38,23 @@ export function PlayByPlayTable({
     );
   }
 
-  // Reconcile goal undo/correction events chronologically before displaying newest-first
+  // Hide internal scoreboard control events (clock toggles, toss, etc.) and reconcile goal undo/corrections
+  const HIDDEN_EVENT_TYPES = new Set([
+    "clock_toggle",
+    "stoppage_time",
+    "period_change",
+    "toss_coin",
+    "start_scoreboard",
+    "server_change",
+  ]);
   const reconciledEvents = (() => {
     const chrono = [...events].reverse();
     const active: any[] = [];
     for (const ev of chrono) {
       const tType = ev?.event_data?.type;
+      if (tType && HIDDEN_EVENT_TYPES.has(tType)) {
+        continue;
+      }
       if (tType === "correct_goal" || tType === "goal_reverted") {
         const revertSide = ev?.event_data?.side || "home";
         const lastIdx = active.findLastIndex(
@@ -58,6 +69,19 @@ export function PlayByPlayTable({
     }
     return active.reverse();
   })();
+
+  if (reconciledEvents.length === 0) {
+    return (
+      <View style={styles.emptyCard}>
+        <Ionicons
+          name="analytics-outline"
+          size={32}
+          color={ScoreBoardTheme.textMuted}
+        />
+        <Text style={styles.emptyText}>{emptyText}</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.tableCard}>

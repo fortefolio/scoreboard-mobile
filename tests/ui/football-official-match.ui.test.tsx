@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { Alert } from "react-native";
 import { FootballScoreboard } from "@/components/scoreboards/FootballScoreboard";
 
 const insertMock = vi.fn().mockResolvedValue({ error: null });
@@ -194,5 +195,116 @@ describe("Mobile Football UI Interaction Tests — Official Match (Sporting CP v
         ])
       );
     });
+  });
+
+  it("preserves goals, current, period, stoppage_minutes, red_cards, corners, and fouls when recording a yellow card", async () => {
+    const onScoresUpdated = vi.fn();
+    const matchWithState = {
+      ...mockFootballMatch,
+      scores: {
+        goals: [1, 1],
+        current: { home: 1, away: 1 },
+        football: {
+          goals: [1, 1],
+          period: "1ª Parte",
+          elapsed_seconds: 1200,
+          is_clock_running: true,
+          stoppage_minutes: 2,
+          yellow_cards: { home: 0, away: 1 },
+          red_cards: { home: 0, away: 0 },
+          corners: { home: 3, away: 2 },
+          fouls: { home: 5, away: 4 },
+        },
+      },
+    };
+
+    render(
+      <FootballScoreboard
+        matchData={matchWithState}
+        canEdit={true}
+        onScoresUpdated={onScoresUpdated}
+      />
+    );
+
+    const yellowBtns = screen.getAllByText("CA");
+    fireEvent.click(yellowBtns[0]);
+
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scores: expect.objectContaining({
+            current: { home: 1, away: 1 },
+            goals: [1, 1],
+            football: expect.objectContaining({
+              goals: [1, 1],
+              period: "1ª Parte",
+              stoppage_minutes: 2,
+              yellow_cards: { home: 1, away: 1 },
+              red_cards: { home: 0, away: 0 },
+              corners: { home: 3, away: 2 },
+              fouls: { home: 5, away: 4 },
+            }),
+          }),
+        })
+      );
+      expect(onScoresUpdated.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          current: { home: 1, away: 1 },
+          goals: [1, 1],
+          football: expect.objectContaining({
+            yellow_cards: { home: 1, away: 1 },
+          }),
+        })
+      );
+    });
+  });
+
+  it("ignores stale prop rerenders that would revert a freshly scored goal", async () => {
+    const { rerender } = render(
+      <FootballScoreboard matchData={mockFootballMatch} canEdit={true} />
+    );
+
+    const goalBtns = screen.getAllByText("Golo");
+    fireEvent.click(goalBtns[0]); // 1 - 0
+
+    // Simulate a stale realtime/prop payload arriving with 0 - 0
+    rerender(
+      <FootballScoreboard
+        matchData={{
+          ...mockFootballMatch,
+          scores: {
+            ...mockFootballMatch.scores,
+            current: { home: 0, away: 0 },
+            goals: [0, 0],
+            football: {
+              ...mockFootballMatch.scores.football,
+              goals: [0, 0],
+            },
+          },
+        }}
+        canEdit={true}
+      />
+    );
+
+    // Home team score stays 1, away team score stays 0
+    expect(screen.getAllByText("1").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("0").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("shows an Alert when saving a football event fails", async () => {
+    const alertSpy = vi.spyOn(Alert, "alert");
+    const atomicScoring = await import("@/lib/scoring/atomicScoring");
+    const atomicSpy = vi
+      .spyOn(atomicScoring, "recordMatchEventAtomic")
+      .mockResolvedValueOnce({ error: { message: "Network error" } } as any);
+
+    render(<FootballScoreboard matchData={mockFootballMatch} canEdit={true} />);
+    const goalBtns = screen.getAllByText("Golo");
+    fireEvent.click(goalBtns[0]);
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalled();
+    });
+    atomicSpy.mockRestore();
   });
 });

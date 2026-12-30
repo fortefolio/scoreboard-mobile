@@ -168,4 +168,54 @@ describe("Mobile Basketball UI Interaction Tests — FIBA Liga Betclic (SL Benfi
       ])
     );
   });
+
+  it("accumulates rapid consecutive taps from latest local state and calls onScoresUpdated", async () => {
+    const onScoresUpdated = vi.fn();
+    render(
+      <BasketballScoreboard
+        matchData={mockFibaBasketballMatch}
+        canEdit={true}
+        onScoresUpdated={onScoresUpdated}
+      />
+    );
+
+    // Rapid taps before parent prop updates
+    fireEvent.click(screen.getByTestId("btn-plus1-home"));
+    const plus2Btns = screen.getAllByText("+2");
+    fireEvent.click(plus2Btns[0]);
+    const plus3Btns = screen.getAllByText("+3");
+    fireEvent.click(plus3Btns[0]);
+
+    await waitFor(() => {
+      expect(onScoresUpdated).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          current: { home: 6, away: 0 },
+        })
+      );
+      expect(screen.getByText("6")).toBeInTheDocument();
+    });
+  });
+
+  it("shows an Alert when -1 score correction fails", async () => {
+    const alertSpy = vi.spyOn(Alert, "alert");
+    updateMock.mockReturnValueOnce({
+      eq: vi.fn().mockResolvedValue({ error: { message: "Update failed" } }),
+    });
+
+    const matchWithScore = {
+      ...mockFibaBasketballMatch,
+      scores: {
+        ...mockFibaBasketballMatch.scores,
+        current: { home: 2, away: 0 },
+      },
+    };
+    render(<BasketballScoreboard matchData={matchWithScore} canEdit={true} />);
+
+    const undoBtns = screen.getAllByText("-1");
+    fireEvent.click(undoBtns[0]);
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalled();
+    });
+  });
 });

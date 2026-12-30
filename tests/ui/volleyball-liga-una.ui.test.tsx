@@ -219,4 +219,38 @@ describe("Mobile Volleyball UI Interaction Tests — FPV Liga UNA Seguros (Clube
     rerender(<VolleyballScoreboard matchData={trailingReachesEightMatch} canEdit={true} />);
     expect(screen.queryByText(/TROCA DE CAMPO|COURT SWITCH/i)).not.toBeInTheDocument();
   });
+
+  it("propagates updated scores via onScoresUpdated when a point is scored", async () => {
+    const onScoresUpdated = vi.fn();
+    const matchWithServer = {
+      ...mockVolleyball136Match,
+      scores: {
+        ...mockVolleyball136Match.scores,
+        serving_index: 0,
+      },
+    };
+
+    render(
+      <VolleyballScoreboard
+        matchData={matchWithServer}
+        canEdit={true}
+        onScoresUpdated={onScoresUpdated}
+      />
+    );
+
+    const pointButtons = screen.getAllByText("Pt");
+    fireEvent.click(pointButtons[0]);
+
+    await waitFor(() => {
+      expect(onScoresUpdated.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          current: { home: 1, away: 0 },
+          volleyball: expect.objectContaining({
+            current_points: [1, 0],
+            timeouts: { home: 2, away: 2 },
+          }),
+        })
+      );
+    });
+  });
 });
