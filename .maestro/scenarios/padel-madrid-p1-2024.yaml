@@ -1,0 +1,31 @@
+appId: com.skorbrd.scoreboard
+tags:
+  - nightly
+  - scenario
+  - padel
+---
+# Generated from scoreboard-web/tests/scenarios (padel-madrid-p1-2024)
+# Expected final score: 2 - 0
+- extendedWaitUntil:
+    visible:
+      id: "scoreboard-screen"
+    timeout: 15000
+- tapOn:
+    id: "toss-home-btn"
+    optional: true
+- tapOn:
+    id: "btn-point-home"
+- tapOn:
+    id: "btn-point-away"
+- tapOn:
+    id: "btn-undo-away"
+- tapOn:
+    id: "btn-point-home"
+- tapOn:
+    id: "end-match-btn"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|End Match|Terminar"
+    optional: true
+- assertNotVisible:
+    text: "Something went wrong"

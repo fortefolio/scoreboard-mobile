@@ -1,0 +1,31 @@
+appId: com.skorbrd.scoreboard
+tags:
+  - nightly
+  - scenario
+  - tennis
+---
+# Generated from scoreboard-web/tests/scenarios (tennis-atp-wimbledon-2024)
+# Expected final score: 1 - 1
+- extendedWaitUntil:
+    visible:
+      id: "scoreboard-screen"
+    timeout: 15000
+- tapOn:
+    id: "toss-home-btn"
+    optional: true
+- tapOn:
+    id: "btn-point-home"
+- tapOn:
+    id: "btn-point-home"
+- tapOn:
+    id: "btn-undo-home"
+- tapOn:
+    id: "btn-point-away"
+- tapOn:
+    id: "end-match-btn"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|End Match|Terminar"
+    optional: true
+- assertNotVisible:
+    text: "Something went wrong"

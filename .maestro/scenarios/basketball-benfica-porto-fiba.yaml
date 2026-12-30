@@ -1,0 +1,74 @@
+appId: com.skorbrd.scoreboard
+tags:
+  - nightly
+  - scenario
+  - basketball
+---
+# Generated from scoreboard-web/tests/scenarios (basketball-benfica-porto-fiba)
+# Expected final score: 12 - 9
+- extendedWaitUntil:
+    visible:
+      id: "scoreboard-screen"
+    timeout: 15000
+- tapOn:
+    text: "Start|Iniciar"
+    optional: true
+- tapOn:
+    id: "btn-plus3-home"
+- tapOn:
+    id: "btn-plus2-away"
+- tapOn:
+    id: "btn-foul-away"
+- tapOn:
+    id: "btn-plus1-home"
+- tapOn:
+    id: "btn-undo-home"
+- tapOn:
+    id: "btn-plus1-home"
+- tapOn:
+    text: "Sub|Substitu"
+    optional: true
+- tapOn:
+    text: "Douglas"
+    optional: true
+- tapOn:
+    text: "Barbosa"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|Log Sub"
+    optional: true
+- tapOn:
+    id: "btn-timeout-away"
+    optional: true
+- tapOn:
+    id: "period-cycle-btn"
+    optional: true
+- tapOn:
+    id: "btn-plus3-away"
+- tapOn:
+    id: "btn-plus2-home"
+- tapOn:
+    id: "period-cycle-btn"
+    optional: true
+- tapOn:
+    id: "btn-plus3-home"
+- tapOn:
+    id: "btn-plus2-away"
+- tapOn:
+    id: "period-cycle-btn"
+    optional: true
+- tapOn:
+    id: "btn-plus3-home"
+- tapOn:
+    id: "btn-plus2-away"
+- tapOn:
+    text: "Pause|Pausar"
+    optional: true
+- tapOn:
+    id: "end-match-btn"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|End Match|Terminar"
+    optional: true
+- assertNotVisible:
+    text: "Something went wrong"

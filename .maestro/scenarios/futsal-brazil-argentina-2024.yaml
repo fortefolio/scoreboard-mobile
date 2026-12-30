@@ -1,0 +1,57 @@
+appId: com.skorbrd.scoreboard
+tags:
+  - nightly
+  - scenario
+  - futsal
+---
+# Generated from scoreboard-web/tests/scenarios (futsal-brazil-argentina-2024)
+# Expected final score: 2 - 1
+- extendedWaitUntil:
+    visible:
+      id: "scoreboard-screen"
+    timeout: 15000
+- tapOn:
+    text: "Start|Iniciar"
+    optional: true
+- tapOn:
+    id: "btn-goal-home"
+- tapOn:
+    id: "btn-foul-away"
+- tapOn:
+    id: "btn-goal-home"
+- tapOn:
+    id: "btn-undo-home"
+- tapOn:
+    id: "btn-goal-home"
+- tapOn:
+    id: "btn-yc-away"
+- tapOn:
+    text: "Pause|Pausar"
+    optional: true
+- tapOn:
+    id: "period-cycle-btn"
+    optional: true
+- tapOn:
+    id: "period-cycle-btn"
+    optional: true
+- tapOn:
+    text: "Start|Iniciar"
+    optional: true
+- tapOn:
+    id: "btn-timeout-away"
+    optional: true
+- tapOn:
+    id: "btn-goal-away"
+- tapOn:
+    id: "btn-foul-home"
+- tapOn:
+    text: "Pause|Pausar"
+    optional: true
+- tapOn:
+    id: "end-match-btn"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|End Match|Terminar"
+    optional: true
+- assertNotVisible:
+    text: "Something went wrong"

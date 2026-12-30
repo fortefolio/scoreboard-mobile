@@ -1,0 +1,40 @@
+appId: com.skorbrd.scoreboard
+tags:
+  - nightly
+  - scenario
+  - ultimate-frisbee
+---
+# Generated from scoreboard-web/tests/scenarios (ultimate-frisbee-audl-2022)
+# Expected final score: 1 - 1
+- extendedWaitUntil:
+    visible:
+      id: "scoreboard-screen"
+    timeout: 15000
+- tapOn:
+    text: "Start|Iniciar"
+    optional: true
+- tapOn:
+    id: "btn-goal-home"
+- tapOn:
+    id: "btn-turnover-away"
+    optional: true
+- tapOn:
+    id: "btn-timeout-home"
+    optional: true
+- tapOn:
+    id: "btn-goal-away"
+- tapOn:
+    id: "btn-undo-away"
+- tapOn:
+    id: "btn-goal-away"
+- tapOn:
+    text: "Pause|Pausar"
+    optional: true
+- tapOn:
+    id: "end-match-btn"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|End Match|Terminar"
+    optional: true
+- assertNotVisible:
+    text: "Something went wrong"

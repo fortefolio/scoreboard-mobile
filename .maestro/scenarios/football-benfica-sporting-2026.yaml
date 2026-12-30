@@ -1,0 +1,112 @@
+appId: com.skorbrd.scoreboard
+tags:
+  - nightly
+  - scenario
+  - football
+---
+# Generated from scoreboard-web/tests/scenarios (football-benfica-sporting-2026)
+# Expected final score: 3 - 1
+- extendedWaitUntil:
+    visible:
+      id: "scoreboard-screen"
+    timeout: 15000
+- tapOn:
+    text: "Start|Iniciar"
+    optional: true
+- tapOn:
+    id: "btn-yc-home"
+- tapOn:
+    id: "btn-goal-home"
+- tapOn:
+    id: "btn-yc-away"
+- tapOn:
+    id: "btn-goal-away"
+- tapOn:
+    id: "btn-goal-home"
+- tapOn:
+    id: "btn-corner-home"
+- tapOn:
+    text: "Pause|Pausar"
+    optional: true
+- tapOn:
+    id: "period-cycle-btn"
+    optional: true
+- tapOn:
+    id: "period-cycle-btn"
+    optional: true
+- tapOn:
+    text: "Start|Iniciar"
+    optional: true
+- tapOn:
+    id: "btn-yc-away"
+- tapOn:
+    text: "Sub|Substitu"
+    optional: true
+- tapOn:
+    text: "Pavlidis"
+    optional: true
+- tapOn:
+    text: "Durán"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|Log Sub"
+    optional: true
+- tapOn:
+    text: "Sub|Substitu"
+    optional: true
+- tapOn:
+    text: "Aursnes"
+    optional: true
+- tapOn:
+    text: "Lukébakio"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|Log Sub"
+    optional: true
+- tapOn:
+    text: "Sub|Substitu"
+    optional: true
+- tapOn:
+    text: "Gonçalves"
+    optional: true
+- tapOn:
+    text: "Trincão"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|Log Sub"
+    optional: true
+- tapOn:
+    id: "btn-yc-home"
+- tapOn:
+    id: "btn-foul-away"
+- tapOn:
+    id: "btn-goal-home"
+- tapOn:
+    id: "btn-undo-home"
+- tapOn:
+    id: "btn-goal-home"
+- tapOn:
+    id: "btn-yc-away"
+- tapOn:
+    text: "Sub|Substitu"
+    optional: true
+- tapOn:
+    text: "Fresneda"
+    optional: true
+- tapOn:
+    text: "Araújo"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|Log Sub"
+    optional: true
+- tapOn:
+    text: "Pause|Pausar"
+    optional: true
+- tapOn:
+    id: "end-match-btn"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|End Match|Terminar"
+    optional: true
+- assertNotVisible:
+    text: "Something went wrong"

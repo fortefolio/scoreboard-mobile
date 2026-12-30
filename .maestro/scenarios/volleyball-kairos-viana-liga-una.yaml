@@ -1,0 +1,64 @@
+appId: com.skorbrd.scoreboard
+tags:
+  - nightly
+  - scenario
+  - volleyball
+---
+# Generated from scoreboard-web/tests/scenarios (volleyball-kairos-viana-liga-una)
+# Expected final score: 3 - 2
+- extendedWaitUntil:
+    visible:
+      id: "scoreboard-screen"
+    timeout: 15000
+- tapOn:
+    id: "toss-home-btn"
+    optional: true
+- tapOn:
+    id: "btn-point-home"
+- tapOn:
+    id: "btn-point-away"
+- tapOn:
+    id: "btn-timeout-home"
+    optional: true
+- tapOn:
+    text: "Sub|Substitu"
+    optional: true
+- tapOn:
+    text: "Oliveira"
+    optional: true
+- tapOn:
+    text: "Martins"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|Log Sub"
+    optional: true
+- tapOn:
+    id: "btn-point-home"
+- tapOn:
+    id: "btn-undo-home"
+- tapOn:
+    id: "btn-point-home"
+- tapOn:
+    text: "Sub|Substitu"
+    optional: true
+- tapOn:
+    text: "Martins"
+    optional: true
+- tapOn:
+    text: "Oliveira"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|Log Sub"
+    optional: true
+- tapOn:
+    id: "btn-point-away"
+- tapOn:
+    id: "btn-point-home"
+- tapOn:
+    id: "end-match-btn"
+    optional: true
+- tapOn:
+    text: "Confirm|Confirmar|End Match|Terminar"
+    optional: true
+- assertNotVisible:
+    text: "Something went wrong"
