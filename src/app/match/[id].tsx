@@ -1045,6 +1045,7 @@ export default function MatchDetailScreen() {
                   minute: ev.event_data?.minute,
                   scorer_name: ev.event_data?.scorer_name,
                   assist_name: ev.event_data?.assist_name,
+                  eventType: ev.event_data?.type,
                 })
               }
             />

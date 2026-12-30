@@ -18,4 +18,20 @@ describe("Scoreboard Modal Orientation Guard (iOS/iPadOS)", () => {
       expect(tag).toContain('"landscape"');
     }
   });
+
+  it("every Modal in FootballScoreboard.tsx declares supportedOrientations including landscape", () => {
+    const filePath = path.resolve(
+      __dirname,
+      "../../src/components/scoreboards/FootballScoreboard.tsx"
+    );
+    const source = fs.readFileSync(filePath, "utf8");
+
+    const modalTags = source.match(/<Modal[\s\S]*?>/g) || [];
+    expect(modalTags.length).toBeGreaterThanOrEqual(1);
+
+    for (const tag of modalTags) {
+      expect(tag).toContain("supportedOrientations");
+      expect(tag).toContain('"landscape"');
+    }
+  });
 });

@@ -142,7 +142,8 @@ export function PlayByPlayTable({
             return parts.length > 0 ? `SUB ${parts.join(" ")}` : "SUB";
           }
           if (data.type === "card") {
-            return data.card === "red" ? "Red Card" : "Yellow Card";
+            const label = data.card === "red" ? "Red Card" : "Yellow Card";
+            return data.scorer_name ? `${label} · ${data.scorer_name}` : label;
           }
           if (data.scorer_name) {
             return `${data.scorer_name}${
@@ -150,10 +151,10 @@ export function PlayByPlayTable({
             }`;
           }
           if (rawDescription === `Point recorded for ${teamName}`) {
-            return "Point";
+            return data.type === "goal" ? "Goal" : "Point";
           }
           if (rawDescription === `Ponto registado para ${teamName}`) {
-            return "Ponto";
+            return data.type === "goal" ? "Golo" : "Ponto";
           }
           if (rawDescription.endsWith(` (${teamName})`)) {
             return rawDescription.slice(0, -(` (${teamName})`).length);
@@ -161,7 +162,12 @@ export function PlayByPlayTable({
           return rawDescription;
         })();
 
-        const canEditGoal = Boolean(canEdit && data.type === "goal" && ev.id && onEditGoalEvent);
+        const canEditGoal = Boolean(
+          canEdit &&
+            (data.type === "goal" || data.type === "card") &&
+            ev.id &&
+            onEditGoalEvent
+        );
 
         const leftLabel = minuteLabel || scoreAfter;
         const rightScore = minuteLabel && scoreAfter ? scoreAfter : null;

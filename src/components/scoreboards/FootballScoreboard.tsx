@@ -291,6 +291,26 @@ export function FootballScoreboard({
     return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
+  const formatStoppageElapsed = (extraSecs: number) => {
+    const mins = Math.floor(extraSecs / 60);
+    const secs = extraSecs % 60;
+    return `+${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const regulationEndSeconds =
+    matchData?.sport_type !== "Futsal" && !isUltimate
+      ? period === "1ª Parte" || period === "1st Half"
+        ? 45 * 60
+        : period === "2ª Parte" || period === "2nd Half"
+        ? 90 * 60
+        : null
+      : null;
+  const isInStoppageTime =
+    regulationEndSeconds !== null && elapsedSeconds > regulationEndSeconds;
+  const stoppageElapsedSeconds = isInStoppageTime
+    ? elapsedSeconds - regulationEndSeconds
+    : 0;
+
   const persistFootballState = async (
     updates: any,
     eventData?: Record<string, any>,
@@ -464,6 +484,7 @@ export function FootballScoreboard({
     triggerHaptic("heavy");
     playSound("chime");
     const minute = Math.floor(elapsedSeconds / 60) + 1;
+    const idempotencyKey = createIdempotencyKey();
 
     if (cardType === "yellow") {
       const updated = {
@@ -474,7 +495,9 @@ export function FootballScoreboard({
       setYellowCards(updated);
       await persistFootballState(
         { yellow_cards: updated },
-        { type: "card", card: "yellow", side, period: latestStateRef.current.period, minute }
+        { type: "card", card: "yellow", side, period: latestStateRef.current.period, minute },
+        undefined,
+        idempotencyKey
       );
     } else {
       const updated = {
@@ -485,8 +508,19 @@ export function FootballScoreboard({
       setRedCards(updated);
       await persistFootballState(
         { red_cards: updated },
-        { type: "card", card: "red", side, period: latestStateRef.current.period, minute }
+        { type: "card", card: "red", side, period: latestStateRef.current.period, minute },
+        undefined,
+        idempotencyKey
       );
+    }
+
+    if (isPro && statsMode) {
+      setPendingAttribution({
+        idempotencyKey,
+        side,
+        label: `${cardType === "red" ? "Red Card" : "Yellow Card"} (${side === "home" ? teamA : teamB})`,
+        noAssist: true,
+      });
     }
   };
 
@@ -908,10 +942,18 @@ export function FootballScoreboard({
               style={[
                 styles.clockDigital,
                 isClockRunning && styles.clockDigitalRunning,
+                isInStoppageTime && styles.clockDigitalStoppage,
               ]}
             >
-              {formatTime(elapsedSeconds)}
+              {isInStoppageTime && regulationEndSeconds !== null
+                ? formatTime(regulationEndSeconds)
+                : formatTime(elapsedSeconds)}
             </Text>
+            {isInStoppageTime && (
+              <Text style={styles.clockStoppageElapsed}>
+                {formatStoppageElapsed(stoppageElapsedSeconds)}
+              </Text>
+            )}
           </TouchableOpacity>
 
           <View style={styles.clockControlsRow}>
@@ -1033,6 +1075,7 @@ export function FootballScoreboard({
         visible={periodMenuOpen}
         transparent
         animationType="fade"
+        supportedOrientations={["portrait", "portrait-upside-down", "landscape", "landscape-left", "landscape-right"]}
         onRequestClose={() => setPeriodMenuOpen(false)}
       >
         <TouchableOpacity
@@ -1237,6 +1280,17 @@ const styles = StyleSheet.create({
   },
   clockDigitalRunning: {
     color: ScoreBoardTheme.onSurface,
+  },
+  clockDigitalStoppage: {
+    color: ScoreBoardTheme.tertiary,
+  },
+  clockStoppageElapsed: {
+    fontFamily: "Digital7Mono",
+    fontSize: 13,
+    color: ScoreBoardTheme.tertiary,
+    textAlign: "center",
+    marginTop: 2,
+    fontVariant: ["tabular-nums"],
   },
   clockControlsRow: {
     flexDirection: "row",

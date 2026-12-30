@@ -28,6 +28,7 @@ export interface PendingAttribution {
   idempotencyKey: string;
   side: "home" | "away";
   label: string;
+  noAssist?: boolean;
 }
 
 interface ScoreAttributionBarProps {
@@ -48,7 +49,7 @@ export function ScoreAttributionBar({
   onPlayerAdded,
 }: ScoreAttributionBarProps) {
   const { t } = useLanguage();
-  const allowAssists = supportsAssists(sportType);
+  const allowAssists = !pending?.noAssist && supportsAssists(sportType);
 
   const [scorerName, setScorerName] = useState("");
   const [assistName, setAssistName] = useState("");
@@ -562,6 +563,7 @@ export interface EditableGoalEvent {
   minute?: number;
   scorer_name?: string;
   assist_name?: string;
+  eventType?: string;
 }
 
 interface EventAttributionModalProps {
@@ -586,7 +588,8 @@ export function EventAttributionModal({
   onSaved,
 }: EventAttributionModalProps) {
   const { t } = useLanguage();
-  const allowAssist = supportsAssists(sportType);
+  const isCardEvent = event?.eventType === "card";
+  const allowAssist = !isCardEvent && supportsAssists(sportType);
 
   const [scorer, setScorer] = useState("");
   const [assist, setAssist] = useState("");
@@ -650,7 +653,9 @@ export function EventAttributionModal({
           <View style={styles.barHeader}>
             <View style={{ flex: 1 }}>
               <Text style={styles.modalTitle}>
-                {t("scoreboard.attribution.goalAttribution")}
+                {isCardEvent
+                  ? t("scoreboard.attribution.cardPlayer") || "Assign Player"
+                  : t("scoreboard.attribution.goalAttribution")}
               </Text>
               <Text style={{ fontSize: 12, color: ScoreBoardTheme.textMuted, marginTop: 2 }} numberOfLines={1}>
                 {event.minute ? `${event.minute}' · ` : ""}
