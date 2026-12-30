@@ -141,6 +141,6 @@ describe("GroupedMatchList & MatchListItem", () => {
       </LanguageProvider>
     );
     expect(screen.queryByTestId("icon-star-outline")).not.toBeInTheDocument();
-    expect(screen.getByTestId("icon-football")).toBeInTheDocument();
+    expect(screen.getByTestId("icon-soccer")).toBeInTheDocument();
   });
 });
