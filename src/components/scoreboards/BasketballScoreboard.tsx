@@ -41,9 +41,16 @@ interface BasketballScoreboardProps {
   rules?: any;
   canEdit: boolean;
   isPro?: boolean;
+  onScoresUpdated?: (scores: any, status?: string) => void;
 }
 
-export function BasketballScoreboard({ matchData, rules, canEdit, isPro = false }: BasketballScoreboardProps) {
+export function BasketballScoreboard({
+  matchData,
+  rules,
+  canEdit,
+  isPro = false,
+  onScoresUpdated,
+}: BasketballScoreboardProps) {
   const { t, locale } = useLanguage();
   const defaultQuarterMinutes = rules?.quarter_minutes || 10;
   const defaultShotClock = rules?.shot_clock_seconds || 24;
@@ -175,14 +182,16 @@ export function BasketballScoreboard({ matchData, rules, canEdit, isPro = false 
     triggerHaptic("medium");
     playSound("tap");
 
-    // Optimistic UI update
-    setScores((prev) => ({ ...prev, [side]: prev[side] + pointsToAdd }));
+    // Optimistic UI update using latest prop/state without dropping rapid taps
+    const currentScores = matchData?.scores || {};
+    const baseHome = scores.home;
+    const baseAway = scores.away;
+    const nextHome = baseHome + (side === "home" ? pointsToAdd : 0);
+    const nextAway = baseAway + (side === "away" ? pointsToAdd : 0);
+    setScores({ home: nextHome, away: nextAway });
     setShotClock(defaultShotClock);
 
     try {
-      const currentScores = matchData?.scores || {};
-      const nextHome = (currentScores.current?.home ?? scores.home) + (side === "home" ? pointsToAdd : 0);
-      const nextAway = (currentScores.current?.away ?? scores.away) + (side === "away" ? pointsToAdd : 0);
       const newScores = {
         ...currentScores,
         current: {
@@ -194,9 +203,10 @@ export function BasketballScoreboard({ matchData, rules, canEdit, isPro = false 
           total_points: [nextHome, nextAway],
         },
       };
+      onScoresUpdated?.(newScores);
 
       const idempotencyKey = createIdempotencyKey();
-      const { error } = await recordMatchEventAtomic(supabase, {
+      const { error, data } = await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
         newScores,
         idempotencyKey,
@@ -208,6 +218,7 @@ export function BasketballScoreboard({ matchData, rules, canEdit, isPro = false 
         },
       });
       if (error) throw error;
+      if (data?.scores) onScoresUpdated?.(data.scores, data.status);
       if (isPro) {
         setPendingAttribution({
           idempotencyKey,
@@ -243,7 +254,8 @@ export function BasketballScoreboard({ matchData, rules, canEdit, isPro = false 
       },
     };
 
-    await recordMatchEventAtomic(supabase, {
+    onScoresUpdated?.(updated);
+    const { error, data } = await recordMatchEventAtomic(supabase, {
       matchId: matchData.id,
       newScores: updated,
       eventData: {
@@ -252,6 +264,11 @@ export function BasketballScoreboard({ matchData, rules, canEdit, isPro = false 
         current: updatedScore,
       },
     });
+    if (error) {
+      Alert.alert(t("common.error") || "Error", "Failed to update score: " + error.message);
+    } else if (data?.scores) {
+      onScoresUpdated?.(data.scores, data.status);
+    }
   };
 
   const handleFoul = async (side: "home" | "away") => {

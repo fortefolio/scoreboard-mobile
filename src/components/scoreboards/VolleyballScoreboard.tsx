@@ -33,9 +33,16 @@ interface VolleyballScoreboardProps {
   rules?: any;
   canEdit: boolean;
   isPro?: boolean;
+  onScoresUpdated?: (scores: any, status?: string) => void;
 }
 
-export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false }: VolleyballScoreboardProps) {
+export function VolleyballScoreboard({
+  matchData,
+  rules,
+  canEdit,
+  isPro = false,
+  onScoresUpdated,
+}: VolleyballScoreboardProps) {
   const { t, locale } = useLanguage();
   const { onBack } = useScoreboardChrome();
   const isBeachVolleyball = matchData.sport_type === "Beach Volleyball";
@@ -268,10 +275,12 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
     }
 
     try {
-      await recordMatchEventAtomic(supabase, {
+      const nextStatus = nextEngineState.match_won ? "completed" : undefined;
+      onScoresUpdated?.(newScores, nextStatus);
+      const { error, data } = await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
         newScores,
-        newStatus: nextEngineState.match_won ? "completed" : undefined,
+        newStatus: nextStatus,
         eventData: {
           type: "point_won",
           side,
@@ -279,6 +288,8 @@ export function VolleyballScoreboard({ matchData, rules, canEdit, isPro = false 
           score_after: `${nextPoints[0]} - ${nextPoints[1]}`,
         },
       });
+      if (error) throw error;
+      if (data?.scores) onScoresUpdated?.(data.scores, data.status);
     } catch (e: any) {
       Alert.alert("Erro", "Falha ao registar ponto: " + e.message);
     }

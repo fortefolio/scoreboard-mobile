@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  Alert,
   View,
   Text,
   TouchableOpacity,
@@ -616,10 +617,20 @@ export function EventAttributionModal({
         p_event_id: event.id,
         p_attribution: attribution,
       });
-      if (!error) {
-        onSaved?.(event.id, attribution);
-        onClose();
+      if (error) {
+        Alert.alert(
+          t("common.error") || "Error",
+          error.message || "Could not save attribution. Please try again."
+        );
+        return;
       }
+      onSaved?.(event.id, attribution);
+      onClose();
+    } catch (err: any) {
+      Alert.alert(
+        t("common.error") || "Error",
+        err?.message || "Could not save attribution. Please try again."
+      );
     } finally {
       setSaving(false);
     }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -180,6 +180,18 @@ export default function RefereeScoreboardScreen() {
     );
   }
 
+  const handleScoresUpdated = useCallback((nextScores: any, nextStatus?: string) => {
+    setMatch((prev: any) =>
+      prev
+        ? {
+            ...prev,
+            scores: nextScores ?? prev.scores,
+            ...(nextStatus ? { status: nextStatus } : {}),
+          }
+        : prev
+    );
+  }, []);
+
   // Render sport-specific console
   const renderScoreboard = () => {
     switch (match.sport_type) {
@@ -191,13 +203,37 @@ export default function RefereeScoreboardScreen() {
       case "Pickleball":
       case "Badminton":
       case "Table Tennis":
-        return <VolleyballScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
+        return (
+          <VolleyballScoreboard
+            matchData={match}
+            rules={rules}
+            canEdit={canEdit}
+            isPro={isPro}
+            onScoresUpdated={handleScoresUpdated}
+          />
+        );
       case "Football":
       case "Futsal":
       case "Ultimate Frisbee":
-        return <FootballScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
+        return (
+          <FootballScoreboard
+            matchData={match}
+            rules={rules}
+            canEdit={canEdit}
+            isPro={isPro}
+            onScoresUpdated={handleScoresUpdated}
+          />
+        );
       case "Basketball":
-        return <BasketballScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
+        return (
+          <BasketballScoreboard
+            matchData={match}
+            rules={rules}
+            canEdit={canEdit}
+            isPro={isPro}
+            onScoresUpdated={handleScoresUpdated}
+          />
+        );
       default:
         return <TennisScoreboard matchData={match} rules={rules} canEdit={canEdit} isPro={isPro} />;
     }

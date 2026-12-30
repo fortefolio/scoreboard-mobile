@@ -43,6 +43,7 @@ interface FootballScoreboardProps {
   rules?: any;
   canEdit: boolean;
   isPro?: boolean;
+  onScoresUpdated?: (scores: any, status?: string) => void;
 }
 
 function formatFootballPeriodLabel(period: string, locale: string): string {
@@ -69,7 +70,13 @@ function formatFootballPeriodLabel(period: string, locale: string): string {
   return enMap[period] ?? period;
 }
 
-export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }: FootballScoreboardProps) {
+export function FootballScoreboard({
+  matchData,
+  rules,
+  canEdit,
+  isPro = false,
+  onScoresUpdated,
+}: FootballScoreboardProps) {
   const { t, locale } = useLanguage();
   const isTablet = useIsTablet();
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
@@ -152,14 +159,76 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
 
   const timerRef = useRef<any>(null);
   const clockBaseElapsedRef = useRef<number>(initialElapsed);
+  const latestScoresRef = useRef<any>(matchData?.scores || {});
+  const localWriteSeqRef = useRef<number>(0);
+  const lastLocalUpdateAtRef = useRef<number>(0);
+  const latestStateRef = useRef({
+    goals,
+    period,
+    elapsedSeconds,
+    isClockRunning,
+    clockStartedAt,
+    stoppageMinutes,
+    yellowCards,
+    redCards,
+    corners,
+    fouls,
+    timeouts,
+    pullingTeam,
+    turnovers,
+  });
+
+  latestStateRef.current = {
+    goals,
+    period,
+    elapsedSeconds,
+    isClockRunning,
+    clockStartedAt,
+    stoppageMinutes,
+    yellowCards,
+    redCards,
+    corners,
+    fouls,
+    timeouts,
+    pullingTeam,
+    turnovers,
+  };
 
   useEffect(() => {
-    if (matchData.scores) {
-      setGoals({
-        home: matchData.scores.football?.goals?.[0] ?? matchData.scores.current?.home ?? 0,
-        away: matchData.scores.football?.goals?.[1] ?? matchData.scores.current?.away ?? 0,
-      });
-      const fb = matchData.scores.football || {};
+    if (!matchData.scores) return;
+
+    const incomingScores = matchData.scores;
+    const fb = incomingScores.football || {};
+    const incomingSeq = typeof fb._local_seq === "number" ? fb._local_seq : null;
+    const isStaleLocalEcho =
+      incomingSeq !== null && incomingSeq < localWriteSeqRef.current;
+    const isRecentLocalWrite = Date.now() - lastLocalUpdateAtRef.current < 4000;
+
+    if (isStaleLocalEcho) {
+      return;
+    }
+
+    // Never wipe local score/clock back to 0 when an incomplete or older broadcast arrives
+    const hasIncomingGoals =
+      Array.isArray(fb.goals) &&
+      typeof fb.goals[0] === "number" &&
+      typeof fb.goals[1] === "number";
+    const hasIncomingCurrent =
+      typeof incomingScores.current?.home === "number" &&
+      typeof incomingScores.current?.away === "number";
+
+    if (hasIncomingGoals || hasIncomingCurrent) {
+      const nextHome = hasIncomingGoals ? fb.goals[0] : incomingScores.current.home;
+      const nextAway = hasIncomingGoals ? fb.goals[1] : incomingScores.current.away;
+      if (!isRecentLocalWrite || (nextHome >= latestStateRef.current.goals.home && nextAway >= latestStateRef.current.goals.away)) {
+        const nextGoals = { home: nextHome, away: nextAway };
+        latestStateRef.current.goals = nextGoals;
+        setGoals(nextGoals);
+      }
+    }
+
+    if (!isRecentLocalWrite) {
+      latestScoresRef.current = incomingScores;
       if (fb.period) setPeriod(fb.period);
       const running = typeof fb.is_clock_running === "boolean" ? fb.is_clock_running : false;
       const startedAt = typeof fb.clock_started_at === "number" ? fb.clock_started_at : null;
@@ -228,65 +297,92 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     idempotencyKey?: string,
     newStatus?: string
   ) => {
-    const currentScores = matchData?.scores || {};
+    const snap = latestStateRef.current;
+    const currentScores = latestScoresRef.current || matchData?.scores || {};
     const fb = currentScores.football || {};
+    const nextGoals: [number, number] = Array.isArray(updates.goals)
+      ? [updates.goals[0], updates.goals[1]]
+      : [snap.goals.home, snap.goals.away];
     const resolvedRunning =
-      typeof updates.is_clock_running === "boolean" ? updates.is_clock_running : isClockRunning;
+      typeof updates.is_clock_running === "boolean" ? updates.is_clock_running : snap.isClockRunning;
     const resolvedElapsed =
       typeof updates.elapsed_seconds === "number"
         ? updates.elapsed_seconds
-        : resolvedRunning && clockStartedAt !== null
+        : resolvedRunning && snap.clockStartedAt !== null
         ? clockBaseElapsedRef.current
-        : elapsedSeconds;
+        : snap.elapsedSeconds;
     const resolvedStartedAt =
       updates.clock_started_at !== undefined
         ? updates.clock_started_at
         : resolvedRunning
-        ? clockStartedAt
+        ? snap.clockStartedAt
         : null;
+
+    localWriteSeqRef.current += 1;
+    lastLocalUpdateAtRef.current = Date.now();
+    const seq = localWriteSeqRef.current;
+
     const updated = {
       ...currentScores,
-      ...(Array.isArray(updates.goals)
-        ? {
-            current: { home: updates.goals[0], away: updates.goals[1] },
-            goals: updates.goals,
-          }
-        : {}),
+      current: { home: nextGoals[0], away: nextGoals[1] },
+      goals: nextGoals,
       football: {
         ...fb,
-        goals: [goals.home, goals.away],
-        period,
+        goals: nextGoals,
+        period: updates.period ?? snap.period,
         elapsed_seconds: resolvedElapsed,
         is_clock_running: resolvedRunning,
         clock_started_at: resolvedStartedAt,
-        stoppage_minutes: stoppageMinutes,
-        yellow_cards: yellowCards,
-        red_cards: redCards,
-        corners,
-        fouls,
+        stoppage_minutes: updates.stoppage_minutes ?? snap.stoppageMinutes,
+        yellow_cards: updates.yellow_cards ?? snap.yellowCards,
+        red_cards: updates.red_cards ?? snap.redCards,
+        corners: updates.corners ?? snap.corners,
+        fouls: updates.fouls ?? snap.fouls,
         ...(isUltimate
           ? {
-              timeouts,
-              pulling_team: pullingTeam,
-              turnovers,
+              timeouts: updates.timeouts ?? snap.timeouts,
+              pulling_team: updates.pulling_team ?? snap.pullingTeam,
+              turnovers: updates.turnovers ?? snap.turnovers,
             }
           : {}),
         ...updates,
+        _local_seq: seq,
       },
     };
+
+    latestScoresRef.current = updated;
+    onScoresUpdated?.(updated, newStatus);
+
     if (eventData) {
-      await recordMatchEventAtomic(supabase, {
+      const res = await recordMatchEventAtomic(supabase, {
         matchId: matchData.id,
         newScores: updated,
         ...(newStatus ? { newStatus } : {}),
         eventData,
         idempotencyKey,
       });
+      if (res?.error) {
+        console.warn("[FootballScoreboard] recordMatchEventAtomic failed:", res.error);
+        Alert.alert(
+          t("common.error") || "Error",
+          t("scoreboard.saveError") || "Could not save match update. Please check your connection and try again."
+        );
+        return res;
+      }
+      if (res?.data?.scores) {
+        latestScoresRef.current = res.data.scores;
+        onScoresUpdated?.(res.data.scores, res.data.status);
+      }
+      return res;
     } else {
-      await supabase
+      const res = await supabase
         .from("matches")
         .update({ scores: updated, updated_at: new Date().toISOString() })
         .eq("id", matchData.id);
+      if (res?.error) {
+        console.warn("[FootballScoreboard] direct score update failed:", res.error);
+      }
+      return res;
     }
   };
 
@@ -295,7 +391,11 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     triggerHaptic("success");
     playSound("tap");
 
-    const updatedGoals = { ...goals, [side]: goals[side] + 1 };
+    const updatedGoals = {
+      ...latestStateRef.current.goals,
+      [side]: latestStateRef.current.goals[side] + 1,
+    };
+    latestStateRef.current.goals = updatedGoals;
     setGoals(updatedGoals);
     const minute = Math.floor(elapsedSeconds / 60) + 1;
     const idempotencyKey = createIdempotencyKey();
@@ -341,34 +441,22 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
   };
 
   const handleCorrectGoal = async (side: "home" | "away") => {
-    if (!canEdit || goals[side] <= 0) return;
+    if (!canEdit || latestStateRef.current.goals[side] <= 0) return;
     triggerHaptic("light");
 
-    const updatedGoal = Math.max(0, goals[side] - 1);
-    const updatedGoals = { ...goals, [side]: updatedGoal };
+    const updatedGoal = Math.max(0, latestStateRef.current.goals[side] - 1);
+    const updatedGoals = { ...latestStateRef.current.goals, [side]: updatedGoal };
+    latestStateRef.current.goals = updatedGoals;
     setGoals(updatedGoals);
 
-    const currentScores = matchData?.scores || {};
-    const updated = {
-      ...currentScores,
-      current: {
-        ...(currentScores.current || {}),
-        [side]: updatedGoal,
-      },
-      football: {
-        ...(currentScores.football || {}),
-        goals: [updatedGoals.home, updatedGoals.away],
-      },
-    };
-    await recordMatchEventAtomic(supabase, {
-      matchId: matchData.id,
-      newScores: updated,
-      eventData: {
+    await persistFootballState(
+      { goals: [updatedGoals.home, updatedGoals.away] },
+      {
         type: "correct_goal",
         side,
         goals: [updatedGoals.home, updatedGoals.away],
-      },
-    });
+      }
+    );
   };
 
   const handleCard = async (side: "home" | "away", cardType: "yellow" | "red") => {
@@ -378,18 +466,26 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     const minute = Math.floor(elapsedSeconds / 60) + 1;
 
     if (cardType === "yellow") {
-      const updated = { ...yellowCards, [side]: yellowCards[side] + 1 };
+      const updated = {
+        ...latestStateRef.current.yellowCards,
+        [side]: latestStateRef.current.yellowCards[side] + 1,
+      };
+      latestStateRef.current.yellowCards = updated;
       setYellowCards(updated);
       await persistFootballState(
         { yellow_cards: updated },
-        { type: "card", card: "yellow", side, period, minute }
+        { type: "card", card: "yellow", side, period: latestStateRef.current.period, minute }
       );
     } else {
-      const updated = { ...redCards, [side]: redCards[side] + 1 };
+      const updated = {
+        ...latestStateRef.current.redCards,
+        [side]: latestStateRef.current.redCards[side] + 1,
+      };
+      latestStateRef.current.redCards = updated;
       setRedCards(updated);
       await persistFootballState(
         { red_cards: updated },
-        { type: "card", card: "red", side, period, minute }
+        { type: "card", card: "red", side, period: latestStateRef.current.period, minute }
       );
     }
   };
@@ -400,18 +496,26 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     const minute = Math.floor(elapsedSeconds / 60) + 1;
 
     if (statType === "corner") {
-      const updated = { ...corners, [side]: corners[side] + 1 };
+      const updated = {
+        ...latestStateRef.current.corners,
+        [side]: latestStateRef.current.corners[side] + 1,
+      };
+      latestStateRef.current.corners = updated;
       setCorners(updated);
       await persistFootballState(
         { corners: updated },
-        { type: "corner", side, period, minute }
+        { type: "corner", side, period: latestStateRef.current.period, minute }
       );
     } else {
-      const updated = { ...fouls, [side]: fouls[side] + 1 };
+      const updated = {
+        ...latestStateRef.current.fouls,
+        [side]: latestStateRef.current.fouls[side] + 1,
+      };
+      latestStateRef.current.fouls = updated;
       setFouls(updated);
       await persistFootballState(
         { fouls: updated },
-        { type: "foul", side, period, minute }
+        { type: "foul", side, period: latestStateRef.current.period, minute }
       );
     }
   };
@@ -421,21 +525,24 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
     triggerHaptic("medium");
     playSound("chime");
 
-    const nextRunning = !isClockRunning;
+    const nextRunning = !latestStateRef.current.isClockRunning;
+    const nextElapsed = latestStateRef.current.elapsedSeconds;
     const nextStartedAt = nextRunning ? Date.now() : null;
-    clockBaseElapsedRef.current = elapsedSeconds;
+    clockBaseElapsedRef.current = nextElapsed;
+    latestStateRef.current.isClockRunning = nextRunning;
+    latestStateRef.current.clockStartedAt = nextStartedAt;
     setIsClockRunning(nextRunning);
     setClockStartedAt(nextStartedAt);
     await persistFootballState(
       {
         is_clock_running: nextRunning,
-        elapsed_seconds: elapsedSeconds,
+        elapsed_seconds: nextElapsed,
         clock_started_at: nextStartedAt,
       },
       {
         type: "clock_toggle",
         is_running: nextRunning,
-        elapsed_seconds: elapsedSeconds,
+        elapsed_seconds: nextElapsed,
         timer_started_at: nextStartedAt,
       },
       undefined,
@@ -446,7 +553,8 @@ export function FootballScoreboard({ matchData, rules, canEdit, isPro = false }:
   const addStoppage = async () => {
     if (!canEdit) return;
     triggerHaptic("light");
-    const next = stoppageMinutes + 1;
+    const next = latestStateRef.current.stoppageMinutes + 1;
+    latestStateRef.current.stoppageMinutes = next;
     setStoppageMinutes(next);
     await persistFootballState(
       { stoppage_minutes: next },
