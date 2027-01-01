@@ -150,6 +150,9 @@ export function FootballScoreboard({
   const [exitedSubs, setExitedSubs] = useState<{ home: string[]; away: string[] }>(
     matchData.scores?.football?.exited_subs || { home: [], away: [] }
   );
+  const [sentOffPlayers, setSentOffPlayers] = useState<{ home: string[]; away: string[] }>(
+    matchData.scores?.football?.sent_off || { home: [], away: [] }
+  );
   const [timeouts, setTimeouts] = useState<{ home: number; away: number }>(
     matchData.scores?.football?.timeouts || { home: 2, away: 2 }
   );
@@ -525,6 +528,8 @@ export function FootballScoreboard({
         side,
         label: `${cardType === "red" ? "Red Card" : "Yellow Card"} (${side === "home" ? teamA : teamB})`,
         noAssist: true,
+        kind: "card",
+        card: cardType,
       });
     }
   };
@@ -1033,6 +1038,16 @@ export function FootballScoreboard({
               : []
           }
           onDismiss={() => setPendingAttribution(null)}
+          onAttributed={(p, playerName) => {
+            if (p.kind === "card" && p.card === "red") {
+              const nextSentOff = {
+                ...sentOffPlayers,
+                [p.side]: Array.from(new Set([...sentOffPlayers[p.side], playerName])),
+              };
+              setSentOffPlayers(nextSentOff);
+              void persistFootballState({ sent_off: nextSentOff });
+            }
+          }}
           onPlayerAdded={(side, player) => {
             const idx = side === "home" ? 0 : 1;
             setRosters((prev) => {
@@ -1053,10 +1068,9 @@ export function FootballScoreboard({
         rosters={rosters}
         maxSubstitutions={rules?.max_substitutions ?? matchData?.settings?.max_substitutions ?? null}
         substitutionsUsed={substitutionsUsed}
-        unavailablePlayers={{
-          home: [...enteredSubs.home, ...exitedSubs.home],
-          away: [...enteredSubs.away, ...exitedSubs.away],
-        }}
+        enteredSubs={enteredSubs}
+        exitedSubs={exitedSubs}
+        sentOffPlayers={sentOffPlayers}
         onSubmit={(side, playerOut, playerIn) => {
           const minute = Math.floor(elapsedSeconds / 60) + 1;
           const nextSubs = { ...substitutionsUsed, [side]: substitutionsUsed[side] + 1 };

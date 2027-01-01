@@ -29,6 +29,8 @@ export interface PendingAttribution {
   side: "home" | "away";
   label: string;
   noAssist?: boolean;
+  kind?: "goal" | "card";
+  card?: "yellow" | "red";
 }
 
 interface ScoreAttributionBarProps {
@@ -38,6 +40,7 @@ interface ScoreAttributionBarProps {
   players: RosterPlayer[];
   onDismiss: () => void;
   onPlayerAdded?: (side: "home" | "away", player: RosterPlayer) => void;
+  onAttributed?: (pending: PendingAttribution, playerName: string) => void;
 }
 
 export function ScoreAttributionBar({
@@ -47,6 +50,7 @@ export function ScoreAttributionBar({
   players,
   onDismiss,
   onPlayerAdded,
+  onAttributed,
 }: ScoreAttributionBarProps) {
   const { t } = useLanguage();
   const allowAssists = !pending?.noAssist && supportsAssists(sportType);
@@ -98,6 +102,9 @@ export function ScoreAttributionBar({
     if (cleanScorer) payload.scorer_name = cleanScorer;
     if (cleanAssist) payload.assist_name = cleanAssist;
 
+    if (cleanScorer) {
+      onAttributed?.(pending, cleanScorer);
+    }
     onDismiss();
     await supabase.rpc("update_match_event_attribution", {
       p_match_id: matchId,
@@ -234,6 +241,9 @@ interface SubstitutionModalProps {
   substitutionsUsed?: { home: number; away: number };
   volleyballSetSubs?: { home: SetSubstitutionEntry[]; away: SetSubstitutionEntry[] };
   unavailablePlayers?: { home: string[]; away: string[] };
+  sentOffPlayers?: { home: string[]; away: string[] };
+  enteredSubs?: { home: string[]; away: string[] };
+  exitedSubs?: { home: string[]; away: string[] };
   onSubmit: (side: "home" | "away", playerOut: string, playerIn: string) => void;
 }
 
@@ -246,6 +256,9 @@ export function SubstitutionModal({
   substitutionsUsed,
   volleyballSetSubs,
   unavailablePlayers,
+  sentOffPlayers,
+  enteredSubs,
+  exitedSubs,
   onSubmit,
 }: SubstitutionModalProps) {
   const { t } = useLanguage();
@@ -292,14 +305,22 @@ export function SubstitutionModal({
     requiredReturnPlayer || showAllInStep || primaryList.length === 0
       ? activeRoster
       : primaryList;
-  const unavailableSet = new Set(
-    (unavailablePlayers?.[side] || []).map((name) => name.trim().toLowerCase())
+  const alwaysBlockedSet = new Set(
+    [
+      ...(unavailablePlayers?.[side] || []),
+      ...(exitedSubs?.[side] || []),
+      ...(sentOffPlayers?.[side] || []),
+    ].map((name) => name.trim().toLowerCase())
+  );
+  const enteredSet = new Set(
+    (enteredSubs?.[side] || []).map((name) => name.trim().toLowerCase())
   );
   const visiblePlayers = baseList.filter(
     (p) => {
       const lowerName = p.name.trim().toLowerCase();
-      if (!vbConstraints && unavailableSet.has(lowerName)) {
-        return false;
+      if (!vbConstraints) {
+        if (alwaysBlockedSet.has(lowerName)) return false;
+        if (step === "in" && enteredSet.has(lowerName)) return false;
       }
       if (step === "in" && lowerName === playerOut.trim().toLowerCase()) {
         return false;
