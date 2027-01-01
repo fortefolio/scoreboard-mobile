@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Alert,
   Modal,
+  Animated,
 } from "react-native";
 import { triggerHaptic } from "@/lib/feedback/haptics";
 import { playSound } from "@/lib/feedback/sound";
@@ -323,6 +324,33 @@ export function FootballScoreboard({
           ? elapsedSeconds >= halfMinutes * 2 * 60
           : false)
       : regulationEndSeconds !== null && elapsedSeconds >= regulationEndSeconds;
+
+  const periodPulseAnim = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!isPeriodComplete || !canEdit) {
+      periodPulseAnim.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(periodPulseAnim, {
+          toValue: 0.65,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+        Animated.timing(periodPulseAnim, {
+          toValue: 1,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      periodPulseAnim.setValue(1);
+    };
+  }, [isPeriodComplete, canEdit, periodPulseAnim]);
   const stoppageElapsedSeconds = isInStoppageTime
     ? elapsedSeconds - regulationEndSeconds
     : 0;
@@ -924,22 +952,24 @@ export function FootballScoreboard({
       }
       center={
         <View style={styles.centerColumn}>
-          <TouchableOpacity
-            testID="period-cycle-btn"
-            style={[styles.periodPill, isPeriodComplete && styles.periodPillAlert]}
-            onPress={handlePeriodCycle}
-            disabled={!canEdit}
-            activeOpacity={0.75}
-          >
-            <Text style={[styles.periodPillText, isPeriodComplete && styles.periodPillTextAlert]}>
-              {periodLabel}
-            </Text>
-            <Ionicons
-              name="chevron-down"
-              size={12}
-              color={isPeriodComplete ? "#fcd34d" : ScoreBoardTheme.onSurfaceVariant}
-            />
-          </TouchableOpacity>
+          <Animated.View style={{ opacity: isPeriodComplete && canEdit ? periodPulseAnim : 1 }}>
+            <TouchableOpacity
+              testID="period-cycle-btn"
+              style={[styles.periodPill, isPeriodComplete && canEdit && styles.periodPillAlert]}
+              onPress={handlePeriodCycle}
+              disabled={!canEdit}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.periodPillText, isPeriodComplete && canEdit && styles.periodPillTextAlert]}>
+                {periodLabel}
+              </Text>
+              <Ionicons
+                name="chevron-down"
+                size={12}
+                color={isPeriodComplete && canEdit ? "#ffffff" : ScoreBoardTheme.onSurfaceVariant}
+              />
+            </TouchableOpacity>
+          </Animated.View>
 
           {isUltimate && (
             <View style={styles.targetBadge}>
@@ -1302,11 +1332,16 @@ const styles = StyleSheet.create({
     color: ScoreBoardTheme.onSurface,
   },
   periodPillAlert: {
-    backgroundColor: "rgba(245, 158, 11, 0.2)",
-    borderColor: "rgba(251, 191, 36, 0.7)",
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
+    borderColor: "rgba(255, 255, 255, 0.85)",
+    shadowColor: "#ffffff",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 4,
   },
   periodPillTextAlert: {
-    color: "#fcd34d",
+    color: "#ffffff",
   },
   clockBox: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
@@ -1330,7 +1365,7 @@ const styles = StyleSheet.create({
     color: ScoreBoardTheme.onSurface,
   },
   clockDigitalStoppage: {
-    color: ScoreBoardTheme.tertiary,
+    color: ScoreBoardTheme.onSurface,
   },
   clockStoppageElapsed: {
     fontFamily: "Digital7Mono",
