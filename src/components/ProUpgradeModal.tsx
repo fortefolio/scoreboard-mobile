@@ -89,8 +89,12 @@ export function ProUpgradeModal({
     if (res.active) {
       onUpgraded?.();
       setSuccessMessage(t("proUpgrade.purchaseSuccess"));
-    } else if (!res.cancelled && res.error) {
-      Alert.alert(t("proUpgrade.purchaseFailedTitle"), res.error);
+    } else if (!res.cancelled) {
+      Alert.alert(
+        t("proUpgrade.purchaseFailedTitle"),
+        res.error ||
+          "Your purchase could not be confirmed yet. Please tap Restore Purchases or contact support."
+      );
     }
   };
 

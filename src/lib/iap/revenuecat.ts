@@ -30,6 +30,21 @@ function getPurchasesModule(): any | null {
   }
 }
 
+function reportIapDiagnostic(
+  level: "warning" | "error",
+  message: string,
+  extra: Record<string, any>
+): void {
+  try {
+    const Sentry = require("@sentry/react-native");
+    if (typeof Sentry?.captureMessage === "function") {
+      Sentry.captureMessage(message, { level, extra });
+    }
+  } catch {
+    // Sentry unavailable in this environment
+  }
+}
+
 export async function initRevenueCat(userId: string): Promise<void> {
   const apiKey = getRevenueCatApiKey();
   if (!apiKey || Platform.OS === "web" || !userId) return;
@@ -102,11 +117,37 @@ export async function purchaseProPackage(
   try {
     const { customerInfo } = await Purchases.purchasePackage(pkg);
     const active = hasActiveProEntitlement(customerInfo);
-    return { success: active, cancelled: false, active };
+    if (!active) {
+      const activeEntitlements = Object.keys(customerInfo?.entitlements?.active || {});
+      const allEntitlements = Object.keys(customerInfo?.entitlements?.all || {});
+      reportIapDiagnostic("warning", "IAP purchase completed without active pro entitlement", {
+        productId: pkg?.product?.identifier ?? pkg?.identifier ?? null,
+        configuredUserId,
+        originalAppUserId: customerInfo?.originalAppUserId ?? null,
+        activeEntitlements,
+        allEntitlements,
+        activeSubscriptions: customerInfo?.activeSubscriptions ?? [],
+      });
+      return {
+        success: false,
+        cancelled: false,
+        active: false,
+        error:
+          "Your purchase completed, but the Pro entitlement could not be confirmed yet. Please tap Restore Purchases or contact support.",
+      };
+    }
+    return { success: true, cancelled: false, active: true };
   } catch (err: any) {
     if (err?.userCancelled) {
       return { success: false, cancelled: true, active: false };
     }
+    reportIapDiagnostic("error", "IAP purchase failed", {
+      productId: pkg?.product?.identifier ?? pkg?.identifier ?? null,
+      configuredUserId,
+      code: err?.code ?? null,
+      message: err?.message ?? String(err),
+      underlyingErrorMessage: err?.underlyingErrorMessage ?? null,
+    });
     return {
       success: false,
       cancelled: false,
