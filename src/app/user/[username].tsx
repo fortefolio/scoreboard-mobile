@@ -200,48 +200,36 @@ export default function PublicUserProfileScreen() {
         {/* Compact User Profile Card */}
         <View style={styles.profileCard}>
           <View style={styles.profileTopRow}>
-            <View style={{ flex: 1, gap: 4 }}>
-              {profileUser.display_name &&
-                profileUser.display_name.toLowerCase() !== displayUsername.toLowerCase() && (
-                  <Text style={{ color: ScoreBoardTheme.onSurface, fontSize: 18, fontWeight: "700" }} numberOfLines={1}>
-                    {profileUser.display_name}
-                  </Text>
-                )}
-              <View style={styles.usernamePill}>
-                <Ionicons name="person-outline" size={13} color={ScoreBoardTheme.textMuted} />
-                <Text style={styles.usernamePillText} numberOfLines={1}>
-                  @{displayUsername}
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <View style={styles.nameBadgeRow}>
+                <Text style={styles.displayNameText} numberOfLines={1}>
+                  {profileUser.display_name &&
+                  profileUser.display_name.toLowerCase() !== displayUsername.toLowerCase()
+                    ? profileUser.display_name
+                    : `@${displayUsername}`}
                 </Text>
+                <View style={styles.tierBadge}>
+                  <Text style={styles.tierText}>
+                    {profileUser.subscription_tier === "pro"
+                      ? "PRO"
+                      : t("userProfile.organizerBadge").toUpperCase()}
+                  </Text>
+                </View>
               </View>
-            </View>
 
-            <View style={styles.tierBadge}>
-              <Text style={styles.tierText}>
-                {profileUser.subscription_tier === "pro"
-                  ? "PRO"
-                  : t("userProfile.organizerBadge").toUpperCase()}
+              <Text style={styles.metaText} numberOfLines={1}>
+                {`@${displayUsername}${memberSince ? ` · ${t("userProfile.memberSince")} ${memberSince}` : ""}`}
               </Text>
             </View>
-          </View>
 
-          {memberSince && (
-            <View style={styles.memberSinceRow}>
-              <Ionicons name="calendar-outline" size={12} color={ScoreBoardTheme.textMuted} />
-              <Text style={styles.memberSinceText}>
-                {`${t("userProfile.memberSince")} ${memberSince}`}
-              </Text>
-            </View>
-          )}
-
-          {profileUser?.id && user?.id !== profileUser.id && (
-            <View style={{ marginTop: 10, alignSelf: "flex-start" }}>
+            {profileUser?.id && user?.id !== profileUser.id && (
               <FollowButton
                 entityId={profileUser.id}
                 entityType="user"
                 showLabel
               />
-            </View>
-          )}
+            )}
+          </View>
         </View>
 
         {/* Tab Switcher with Counts */}
@@ -352,7 +340,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   header: {
-    height: 52,
+    height: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -382,47 +370,47 @@ const styles = StyleSheet.create({
     backgroundColor: ScoreBoardTheme.surfaceContainer,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 14,
-    gap: 10,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
   },
   profileTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    gap: 12,
   },
-  usernamePill: {
+  nameBadgeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
-    borderWidth: 1,
-    borderColor: ScoreBoardTheme.borderSubtle,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    gap: 8,
+    minWidth: 0,
+  },
+  displayNameText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: ScoreBoardTheme.onSurface,
     flexShrink: 1,
   },
-  usernamePillText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: ScoreBoardTheme.onSurface,
+  metaText: {
+    fontSize: 12,
+    color: ScoreBoardTheme.textMuted,
   },
   tierBadge: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHighest,
     borderWidth: 1,
     borderColor: ScoreBoardTheme.borderSubtle,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 5,
+    flexShrink: 0,
   },
   tierText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "700",
     color: ScoreBoardTheme.onSurfaceVariant,
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
   },
   memberSinceRow: {
     flexDirection: "row",
