@@ -11,6 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as DocumentPicker from "expo-document-picker";
 import { supabase } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n";
 import { ScoreBoardTheme } from "@/constants/theme";
@@ -58,6 +59,30 @@ export function RosterModal({
   }, [visible, initialRosters]);
 
   const parsedPreview = parseBulkRosterText(textByTeam[activeTeam]);
+
+  const handleImportFile = async () => {
+    const targetTeam = activeTeam;
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ["text/csv", "text/plain", "text/comma-separated-values", "*/*"],
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      if (typeof asset.size === "number" && asset.size > 100 * 1024) {
+        Alert.alert(t("twoFactor.errorTitle"), t("rosterModal.fileTooLarge"));
+        return;
+      }
+      const res = await fetch(asset.uri);
+      const rawText = await res.text();
+      const content = rawText.replace(/^\uFEFF/, "");
+      setTextByTeam((prev) =>
+        targetTeam === 0 ? [content, prev[1]] : [prev[0], content]
+      );
+    } catch {
+      Alert.alert(t("twoFactor.errorTitle"), t("rosterModal.readFailed"));
+    }
+  };
 
   const handleSave = async () => {
     const initialSerialized: [string, string] = [
@@ -156,6 +181,14 @@ export function RosterModal({
               {parsedPreview.length}/{MAX_ROSTER_PLAYERS}{" "}
               {t("savedTeams.playerMany")}
             </Text>
+            <TouchableOpacity
+              testID="roster-import-btn"
+              onPress={handleImportFile}
+              style={styles.importBtn}
+            >
+              <Ionicons name="document-text-outline" size={14} color={ScoreBoardTheme.onSurfaceVariant} />
+              <Text style={styles.importBtnText}>{t("rosterModal.importBtn")}</Text>
+            </TouchableOpacity>
           </View>
 
           {parsedPreview.length > 0 && (
@@ -317,8 +350,25 @@ const styles = StyleSheet.create({
   previewRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     marginTop: 8,
-    marginBottom: 6,
+    marginBottom: 8,
+  },
+  importBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: ScoreBoardTheme.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: ScoreBoardTheme.borderSubtle,
+  },
+  importBtnText: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: ScoreBoardTheme.onSurfaceVariant,
   },
   previewLabel: {
     fontSize: 12,

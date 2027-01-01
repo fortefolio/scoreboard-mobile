@@ -11,6 +11,11 @@ import {
 import { PlayByPlayTable } from "../../src/components/match/PlayByPlayTable";
 
 const rpcMock = vi.fn();
+const getDocumentAsyncMock = vi.fn();
+
+vi.mock("expo-document-picker", () => ({
+  getDocumentAsync: (...args: any[]) => getDocumentAsyncMock(...args),
+}));
 
 vi.mock("@/lib/supabase/client", () => ({
   supabase: {
@@ -307,5 +312,58 @@ describe("Mobile RosterModal, ScoreAttributionBar, SubstitutionModal & PlayByPla
     fireEvent.click(screen.getByText("#8 Aursnes"));
     expect(screen.queryByText("#9 Duran")).toBeNull();
     expect(screen.getByText("#10 Sudakov")).toBeTruthy();
+  });
+
+  it("RosterModal imports players from a CSV file via DocumentPicker and strips UTF-8 BOM", async () => {
+    getDocumentAsyncMock.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: "file:///tmp/roster.csv", size: 64, name: "roster.csv" }],
+    });
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      text: async () => "\uFEFF10;Gyokeres\n7;Trincão",
+    } as Response);
+
+    render(
+      <RosterModal
+        visible={true}
+        onClose={vi.fn()}
+        matchId="m-csv"
+        teamNames={["Sporting CP", "FC Porto"]}
+        initialRosters={[[], []]}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId("roster-import-btn"));
+
+    await waitFor(() => {
+      expect(screen.getByText("Gyokeres")).toBeTruthy();
+      expect(screen.getByText("Trincão")).toBeTruthy();
+    });
+    fetchSpy.mockRestore();
+  });
+
+  it("RosterModal rejects roster files larger than 100 KB", async () => {
+    const alertSpy = vi.spyOn(Alert, "alert").mockImplementation(() => {});
+    getDocumentAsyncMock.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: "file:///tmp/huge.csv", size: 200 * 1024, name: "huge.csv" }],
+    });
+
+    render(
+      <RosterModal
+        visible={true}
+        onClose={vi.fn()}
+        matchId="m-csv-big"
+        teamNames={["Sporting CP", "FC Porto"]}
+        initialRosters={[[], []]}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId("roster-import-btn"));
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalled();
+    });
+    alertSpy.mockRestore();
   });
 });
