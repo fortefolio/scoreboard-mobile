@@ -181,21 +181,23 @@ export function FootballScoreboard({
     turnovers,
   });
 
-  latestStateRef.current = {
-    goals,
-    period,
-    elapsedSeconds,
-    isClockRunning,
-    clockStartedAt,
-    stoppageMinutes,
-    yellowCards,
-    redCards,
-    corners,
-    fouls,
-    timeouts,
-    pullingTeam,
-    turnovers,
-  };
+  useEffect(() => {
+    latestStateRef.current = {
+      goals,
+      period,
+      elapsedSeconds,
+      isClockRunning,
+      clockStartedAt,
+      stoppageMinutes,
+      yellowCards,
+      redCards,
+      corners,
+      fouls,
+      timeouts,
+      pullingTeam,
+      turnovers,
+    };
+  });
 
   useEffect(() => {
     if (!matchData.scores) return;
