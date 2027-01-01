@@ -16,13 +16,16 @@ appId: com.skorbrd.scoreboard
 # 02. Terms & Conditions
 - scrollUntilVisible:
     element:
-      text: "Terms & Privacy"
+      text: ".*Terms & Privacy.*|.*Termos.*Privacidade.*|.*Términos.*Privacidad.*"
     direction: DOWN
+    speed: 70
+    visibilityPercentage: 50
+    timeout: 30000
 - tapOn:
     point: "92%,93%"
     optional: true
 - tapOn:
-    text: "Terms & Privacy"
+    text: ".*Terms & Privacy.*|.*Termos.*Privacidade.*|.*Términos.*Privacidad.*"
     retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:

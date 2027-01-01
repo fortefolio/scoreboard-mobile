@@ -24,17 +24,29 @@ appId: com.skorbrd.scoreboard
 # 3. Scroll down to Technical Capabilities section
 - scrollUntilVisible:
     element:
-      text: ".*TECHNICAL CAPABILITIES.*"
+      text: "(?i).*technical capabilities.*|.*capacidades t.*"
     direction: DOWN
+    speed: 70
+    visibilityPercentage: 50
+    timeout: 30000
 - scrollUntilVisible:
     element:
       text: ".*Umpire-to-Crowd Instant Sync.*"
     direction: DOWN
+    speed: 60
+    visibilityPercentage: 50
+    timeout: 20000
 - scrollUntilVisible:
     element:
       text: ".*Automated Tournament Engine.*"
     direction: DOWN
+    speed: 60
+    visibilityPercentage: 50
+    timeout: 20000
 - scrollUntilVisible:
     element:
       text: ".*Broadcast Overlays.*"
     direction: DOWN
+    speed: 60
+    visibilityPercentage: 50
+    timeout: 20000

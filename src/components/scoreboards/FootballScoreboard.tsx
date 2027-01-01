@@ -325,7 +325,7 @@ export function FootballScoreboard({
           : false)
       : regulationEndSeconds !== null && elapsedSeconds >= regulationEndSeconds;
 
-  const periodPulseAnim = useRef(new Animated.Value(1)).current;
+  const [periodPulseAnim] = useState(() => new Animated.Value(1));
   useEffect(() => {
     if (!isPeriodComplete || !canEdit) {
       periodPulseAnim.setValue(1);
