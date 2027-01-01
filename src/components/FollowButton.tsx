@@ -1,15 +1,17 @@
 import React from "react";
-import { TouchableOpacity, View, StyleSheet, ActivityIndicator } from "react-native";
+import { TouchableOpacity, View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/components/AuthProvider";
 import { useFollow } from "@/lib/hooks/useFollow";
+import { useLanguage } from "@/lib/i18n";
 import { SportIcon } from "@/components/SportIcon";
 import { ScoreBoardTheme } from "@/constants/theme";
 
 interface FollowButtonProps {
   entityId: string;
-  entityType: "match" | "tournament";
+  entityType: "match" | "tournament" | "user";
   size?: number;
+  showLabel?: boolean;
   onAuthRequired?: () => void;
 }
 
@@ -17,9 +19,11 @@ export function FollowButton({
   entityId,
   entityType,
   size = 18,
+  showLabel = false,
   onAuthRequired,
 }: FollowButtonProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { isFollowing, toggleFollow, updatingIds } = useFollow();
 
   const following = isFollowing(entityId, entityType);
@@ -35,7 +39,11 @@ export function FollowButton({
 
   return (
     <TouchableOpacity
-      style={[styles.btn, following && styles.btnActive]}
+      style={[
+        styles.btn,
+        showLabel && styles.btnPill,
+        following && styles.btnActive,
+      ]}
       onPress={handlePress}
       disabled={isUpdating}
       activeOpacity={0.7}
@@ -44,11 +52,18 @@ export function FollowButton({
       {isUpdating ? (
         <ActivityIndicator size="small" color={ScoreBoardTheme.onSurface} />
       ) : (
-        <Ionicons
-          name={following ? "star" : "star-outline"}
-          size={size}
-          color={following ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
-        />
+        <>
+          <Ionicons
+            name={following ? "star" : "star-outline"}
+            size={showLabel ? 14 : size}
+            color={following ? ScoreBoardTheme.onSurface : ScoreBoardTheme.textMuted}
+          />
+          {showLabel && (
+            <Text style={[styles.btnLabel, following && styles.btnLabelActive]}>
+              {following ? t("common.following") : t("common.follow")}
+            </Text>
+          )}
+        </>
       )}
     </TouchableOpacity>
   );
@@ -68,6 +83,20 @@ const styles = StyleSheet.create({
   btnActive: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHighest,
     borderColor: ScoreBoardTheme.onSurfaceVariant,
+  },
+  btnPill: {
+    width: "auto",
+    flexDirection: "row",
+    paddingHorizontal: 12,
+    gap: 6,
+  },
+  btnLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: ScoreBoardTheme.textMuted,
+  },
+  btnLabelActive: {
+    color: ScoreBoardTheme.onSurface,
   },
   sportBox: {
     borderRadius: 8,

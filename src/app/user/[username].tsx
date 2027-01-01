@@ -17,6 +17,8 @@ import { TopBar } from "@/components/TopBar";
 import { FeedHeader } from "@/components/FeedHeader";
 import { Pagination } from "@/components/Pagination";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
+import { FollowButton } from "@/components/FollowButton";
+import { useAuth } from "@/components/AuthProvider";
 import { ScoreBoardTheme } from "@/constants/theme";
 import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
@@ -26,6 +28,7 @@ const ITEMS_PER_PAGE = 10;
 export default function PublicUserProfileScreen() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const { t, locale } = useLanguage();
 
   const [profileUser, setProfileUser] = useState<any | null>(null);
@@ -227,6 +230,16 @@ export default function PublicUserProfileScreen() {
               <Text style={styles.memberSinceText}>
                 {`${t("userProfile.memberSince")} ${memberSince}`}
               </Text>
+            </View>
+          )}
+
+          {profileUser?.id && user?.id !== profileUser.id && (
+            <View style={{ marginTop: 10, alignSelf: "flex-start" }}>
+              <FollowButton
+                entityId={profileUser.id}
+                entityType="user"
+                showLabel
+              />
             </View>
           )}
         </View>
