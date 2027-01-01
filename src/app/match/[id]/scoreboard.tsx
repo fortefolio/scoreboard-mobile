@@ -23,6 +23,7 @@ import { ScoreBoardTheme } from "@/constants/theme";
 import { getDefaultTournamentRules } from "@/lib/sports";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreboardProvider } from "@/components/scoreboards/ScoreboardLayout";
+import { StreamOverlayModal } from "@/components/match/StreamOverlayModal";
 import { TennisScoreboard } from "@/components/scoreboards/TennisScoreboard";
 import { VolleyballScoreboard } from "@/components/scoreboards/VolleyballScoreboard";
 import { FootballScoreboard } from "@/components/scoreboards/FootballScoreboard";
@@ -37,6 +38,7 @@ export default function RefereeScoreboardScreen() {
   const [match, setMatch] = useState<any | null>(null);
   const [rules, setRules] = useState<any>({});
   const [isPro, setIsPro] = useState(false);
+  const [obsModalVisible, setObsModalVisible] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const matchIdStr = (Array.isArray(id) ? id[0] : id) || "";
@@ -259,19 +261,18 @@ export default function RefereeScoreboardScreen() {
       <View style={styles.scoreboardShell}>
         <ScoreboardProvider
           onBack={() => router.back()}
-          onOpenObs={() => {
-            const overlayUrl = `https://skorbrd.com/match/${match.id}/overlay?pos=bottom&scale=md&brand=1`;
-            Share.share({
-              message: overlayUrl,
-              url: overlayUrl,
-              title: "OBS / vMix Scoreboard Overlay",
-            }).catch(() => {});
-          }}
+          onOpenObs={() => setObsModalVisible(true)}
           offlineBadge={<OfflineSyncBadge matchId={match.id} />}
         >
           {renderScoreboard()}
         </ScoreboardProvider>
       </View>
+
+      <StreamOverlayModal
+        visible={obsModalVisible}
+        onClose={() => setObsModalVisible(false)}
+        matchId={match.id}
+      />
     </SafeAreaView>
   );
 }
