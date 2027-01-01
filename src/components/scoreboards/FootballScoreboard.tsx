@@ -315,6 +315,14 @@ export function FootballScoreboard({
       : null;
   const isInStoppageTime =
     regulationEndSeconds !== null && elapsedSeconds > regulationEndSeconds;
+  const isPeriodComplete =
+    matchData?.sport_type === "Futsal" && !isUltimate
+      ? (period === "1ª Parte" || period === "1st Half"
+          ? elapsedSeconds >= halfMinutes * 60
+          : period === "2ª Parte" || period === "2nd Half"
+          ? elapsedSeconds >= halfMinutes * 2 * 60
+          : false)
+      : regulationEndSeconds !== null && elapsedSeconds >= regulationEndSeconds;
   const stoppageElapsedSeconds = isInStoppageTime
     ? elapsedSeconds - regulationEndSeconds
     : 0;
@@ -918,16 +926,18 @@ export function FootballScoreboard({
         <View style={styles.centerColumn}>
           <TouchableOpacity
             testID="period-cycle-btn"
-            style={styles.periodPill}
+            style={[styles.periodPill, isPeriodComplete && styles.periodPillAlert]}
             onPress={handlePeriodCycle}
             disabled={!canEdit}
             activeOpacity={0.75}
           >
-            <Text style={styles.periodPillText}>{periodLabel}</Text>
+            <Text style={[styles.periodPillText, isPeriodComplete && styles.periodPillTextAlert]}>
+              {periodLabel}
+            </Text>
             <Ionicons
               name="chevron-down"
               size={12}
-              color={ScoreBoardTheme.onSurfaceVariant}
+              color={isPeriodComplete ? "#fcd34d" : ScoreBoardTheme.onSurfaceVariant}
             />
           </TouchableOpacity>
 
@@ -1290,6 +1300,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     color: ScoreBoardTheme.onSurface,
+  },
+  periodPillAlert: {
+    backgroundColor: "rgba(245, 158, 11, 0.2)",
+    borderColor: "rgba(251, 191, 36, 0.7)",
+  },
+  periodPillTextAlert: {
+    color: "#fcd34d",
   },
   clockBox: {
     backgroundColor: ScoreBoardTheme.surfaceContainerHigh,
