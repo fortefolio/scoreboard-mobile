@@ -75,10 +75,22 @@ export function RuleModal({
   const [shotClockSeconds, setShotClockSeconds] = useState<number>(
     initialRules?.shot_clock_seconds || 24
   );
+  const [overtimeMinutes, setOvertimeMinutes] = useState<number>(
+    initialRules?.overtime_minutes || 5
+  );
+  const [foulsBonus, setFoulsBonus] = useState<number>(
+    initialRules?.fouls_bonus || 5
+  );
 
   // Football
   const [halfMinutes, setHalfMinutes] = useState<number>(
     initialRules?.half_minutes || sportDefaults.half_minutes || (sportType === "Futsal" ? 20 : 45)
+  );
+  const [tieBreaker, setTieBreaker] = useState<
+    "none" | "extra_time" | "penalties" | "extra_time_and_penalties"
+  >(initialRules?.tie_breaker || "none");
+  const [extraTimeMinutes, setExtraTimeMinutes] = useState<number>(
+    initialRules?.extra_time_minutes || 15
   );
   const [maxSubstitutions, setMaxSubstitutions] = useState<number | null>(
     initialRules && "max_substitutions" in initialRules
@@ -99,6 +111,8 @@ export function RuleModal({
           ...payload,
           quarter_minutes: quarterMinutes,
           shot_clock_seconds: shotClockSeconds,
+          overtime_minutes: overtimeMinutes,
+          fouls_bonus: foulsBonus,
           quarters_count: 4,
           max_substitutions: null,
         };
@@ -106,6 +120,8 @@ export function RuleModal({
         payload = {
           ...payload,
           half_minutes: halfMinutes,
+          tie_breaker: tieBreaker,
+          extra_time_minutes: extraTimeMinutes,
           max_substitutions: isStrictFootball ? maxSubstitutions : null,
           ...(isUltimate ? { points_per_set: points } : {}),
         };
@@ -251,6 +267,45 @@ export function RuleModal({
                       ))}
                     </View>
                   </View>
+
+                  <View style={{ flexDirection: "row", gap: 10 }}>
+                    <View style={[styles.fieldGroup, { flex: 1 }]}>
+                      <Text style={styles.label}>{t("match.overtime")} (min)</Text>
+                      <TextInput
+                        testID="rule-overtime-input"
+                        style={styles.input}
+                        keyboardType="number-pad"
+                        value={String(overtimeMinutes)}
+                        onChangeText={(val) => {
+                          const digits = val.replace(/[^0-9]/g, "");
+                          if (!digits) {
+                            setOvertimeMinutes(5);
+                            return;
+                          }
+                          setOvertimeMinutes(Math.max(1, Math.min(30, parseInt(digits, 10))));
+                        }}
+                        maxLength={2}
+                      />
+                    </View>
+                    <View style={[styles.fieldGroup, { flex: 1 }]}>
+                      <Text style={styles.label}>{t("match.teamFoulsBonus")}</Text>
+                      <TextInput
+                        testID="rule-fouls-bonus-input"
+                        style={styles.input}
+                        keyboardType="number-pad"
+                        value={String(foulsBonus)}
+                        onChangeText={(val) => {
+                          const digits = val.replace(/[^0-9]/g, "");
+                          if (!digits) {
+                            setFoulsBonus(5);
+                            return;
+                          }
+                          setFoulsBonus(Math.max(1, Math.min(20, parseInt(digits, 10))));
+                        }}
+                        maxLength={2}
+                      />
+                    </View>
+                  </View>
                 </>
               )}
 
@@ -327,6 +382,62 @@ export function RuleModal({
                       ))}
                     </View>
                   </View>
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.label}>{t("ruleModal.afterRegularTime")}</Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                      {(
+                        [
+                          { value: "none", label: t("ruleModal.endMatch") },
+                          { value: "extra_time", label: t("ruleModal.extraTime") },
+                          { value: "penalties", label: t("ruleModal.penalties") },
+                          {
+                            value: "extra_time_and_penalties",
+                            label: t("ruleModal.extraTimeAndPen"),
+                          },
+                        ] as const
+                      ).map((opt) => (
+                        <TouchableOpacity
+                          key={opt.value}
+                          style={[
+                            styles.pill,
+                            { minWidth: "47%" },
+                            tieBreaker === opt.value && styles.pillActive,
+                          ]}
+                          onPress={() => setTieBreaker(opt.value)}
+                        >
+                          <Text
+                            style={[
+                              styles.pillText,
+                              tieBreaker === opt.value && styles.pillTextActive,
+                            ]}
+                          >
+                            {opt.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+
+                  {(tieBreaker === "extra_time" || tieBreaker === "extra_time_and_penalties") && (
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.label}>{t("ruleModal.extraTimeHalfMinutes")}</Text>
+                      <TextInput
+                        testID="rule-extra-time-input"
+                        style={styles.input}
+                        keyboardType="number-pad"
+                        value={String(extraTimeMinutes)}
+                        onChangeText={(val) => {
+                          const digits = val.replace(/[^0-9]/g, "");
+                          if (!digits) {
+                            setExtraTimeMinutes(15);
+                            return;
+                          }
+                          setExtraTimeMinutes(Math.max(1, Math.min(60, parseInt(digits, 10))));
+                        }}
+                        maxLength={2}
+                      />
+                    </View>
+                  )}
                 </>
               )}
 
