@@ -38,26 +38,26 @@ export function PlayByPlayTable({
     );
   }
 
-  // Hide internal scoreboard control events (clock toggles, toss, etc.) and reconcile goal undo/corrections
-  const HIDDEN_EVENT_TYPES = new Set([
-    "clock_toggle",
-    "stoppage_time",
-    "period_change",
-    "toss_coin",
-    "start_scoreboard",
-    "server_change",
-    "stat_tag",
-    "correct_score",
-    "correct_point",
+  // Allowlist of spectator-facing match events (matches Web's timeline approach).
+  // Internal/control events (clock_toggle, stoppage_update, period_change, stat_tag, etc.)
+  // are safely ignored by default so they never leak into the timeline as phantom rows.
+  const VISIBLE_EVENT_TYPES = new Set([
+    "goal",
+    "card",
+    "substitution",
+    "corner",
+    "foul",
+    "timeout",
+    "turnover",
+    "point_won",
+    "point_scored",
+    "score",
   ]);
   const reconciledEvents = (() => {
     const chrono = [...events].reverse();
     const active: any[] = [];
     for (const ev of chrono) {
       const tType = ev?.event_data?.type;
-      if (tType && HIDDEN_EVENT_TYPES.has(tType)) {
-        continue;
-      }
       if (tType === "correct_goal" || tType === "goal_reverted") {
         const revertSide = ev?.event_data?.side || "home";
         const lastIdx = active.findLastIndex(
@@ -65,8 +65,11 @@ export function PlayByPlayTable({
         );
         if (lastIdx !== -1) {
           active.splice(lastIdx, 1);
-          continue;
         }
+        continue;
+      }
+      if (!tType || !VISIBLE_EVENT_TYPES.has(tType)) {
+        continue;
       }
       active.push(ev);
     }
