@@ -578,7 +578,6 @@ export function BasketballScoreboard({
           sportType: matchData.sport_type,
           sportLabel: getSportTranslation(matchData.sport_type, t),
           eventName,
-          statusBadge: currentPeriod,
           onFinish: canEdit ? handleFinalizeMatch : undefined,
           finishLabel: t("scoreboard.endMatch") || "Terminar",
         }}

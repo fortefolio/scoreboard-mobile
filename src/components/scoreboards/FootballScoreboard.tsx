@@ -874,7 +874,6 @@ export function FootballScoreboard({
           sportType: matchData.sport_type,
           sportLabel: getSportTranslation(matchData.sport_type, t),
           eventName,
-          statusBadge: periodLabel,
           headerActions:
             canEdit && isPro ? (
               <TouchableOpacity
