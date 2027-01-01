@@ -88,7 +88,7 @@ describe("Mobile Profile & Settings Screen", () => {
 
     await waitFor(() => {
       expect(screen.getByDisplayValue(/Padel Pro/i)).toBeInTheDocument();
-      expect(screen.getByText(/PRO PLAN/i)).toBeInTheDocument();
+      expect(screen.getByText(/PRO\s*·\s*MANUAL|PRO PLAN/i)).toBeInTheDocument();
       expect(
         screen.getAllByText(/Profile & Identity|Perfil & Identidade/i).length
       ).toBeGreaterThan(0);

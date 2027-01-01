@@ -211,6 +211,14 @@ export default function ProfileScreen() {
       return;
     }
 
+    if (!/^[a-z0-9_]{3,30}$/.test(trimmedUsername)) {
+      Alert.alert(
+        t("settingsPage.warningTitle"),
+        t("settingsPage.errorInvalidUsername")
+      );
+      return;
+    }
+
     if (
       trimmedUsername === initialUsername.toLowerCase() &&
       trimmedDisplayName === initialDisplayName
@@ -625,7 +633,9 @@ export default function ProfileScreen() {
                       placeholderTextColor="#64748b"
                       autoCapitalize="none"
                       autoCorrect={false}
+                      maxLength={30}
                     />
+                    <Text style={styles.fieldHint}>{t("settingsPage.usernameHint")}</Text>
                   </View>
 
                   <View style={styles.rowDivider} />
@@ -639,7 +649,9 @@ export default function ProfileScreen() {
                       onChangeText={setDisplayName}
                       placeholder={t("settings.profile.displayNamePlaceholder")}
                       placeholderTextColor="#64748b"
+                      maxLength={50}
                     />
+                    <Text style={styles.fieldHint}>{t("settingsPage.displayNameHint")}</Text>
                   </View>
 
                   <View style={styles.rowDivider} />
@@ -657,27 +669,52 @@ export default function ProfileScreen() {
                         ]}
                       />
                       <Text style={styles.tierBadgeText}>
-                        {subscriptionTier === "pro" ? "PRO PLAN" : "FREE PLAN"}
+                        {subscriptionTier !== "pro"
+                          ? "FREE PLAN"
+                          : subDetails?.provider === "voucher"
+                          ? `PRO · ${t("settingsPage.planVoucher").toUpperCase()}`
+                          : subDetails?.plan_type === "annual"
+                          ? `PRO · ${t("settingsPage.planAnnual").toUpperCase()}`
+                          : subDetails?.plan_type === "monthly"
+                          ? `PRO · ${t("settingsPage.planMonthly").toUpperCase()}`
+                          : !subDetails?.provider && !subDetails?.has_subscription
+                          ? `PRO · ${t("settingsPage.planManual").toUpperCase()}`
+                          : "PRO PLAN"}
                       </Text>
                     </View>
                   </View>
                   {subscriptionTier === "pro" && (
                     <View style={{ marginBottom: 10 }}>
-                      {subDetails?.cancel_at_period_end && subDetails?.current_period_end ? (
-                        <Text style={styles.fieldHint}>
-                          {t("settingsPage.cancelsOn")}
-                          {new Date(subDetails.current_period_end).toLocaleDateString()}
-                        </Text>
-                      ) : subDetails?.provider === "voucher" && subDetails?.current_period_end ? (
-                        <Text style={styles.fieldHint}>
-                          {t("settingsPage.activeViaVoucherUntil")}
-                          {new Date(subDetails.current_period_end).toLocaleDateString()}
-                        </Text>
-                      ) : subDetails?.provider === "stripe" ? (
-                        <Text style={styles.fieldHint}>
-                          {t("settingsPage.subscribedViaWeb")}
-                        </Text>
-                      ) : null}
+                      {(() => {
+                        const sourceLabel =
+                          subDetails?.provider === "apple"
+                            ? t("settingsPage.sourceApple")
+                            : subDetails?.provider === "google"
+                            ? t("settingsPage.sourceGoogle")
+                            : subDetails?.provider === "stripe"
+                            ? t("settingsPage.sourceStripe")
+                            : subDetails?.provider === "voucher"
+                            ? t("settingsPage.sourceVoucher")
+                            : null;
+                        const dateStr = subDetails?.current_period_end
+                          ? new Date(subDetails.current_period_end).toLocaleDateString()
+                          : null;
+                        let detailText: string | null = null;
+                        if (subDetails?.cancel_at_period_end && dateStr) {
+                          detailText = `${sourceLabel ? `${sourceLabel} · ` : ""}${t("settingsPage.cancelsOn")}${dateStr}`;
+                        } else if (subDetails?.provider === "voucher" && dateStr) {
+                          detailText = `${t("settingsPage.activeViaVoucherUntil")}${dateStr}`;
+                        } else if (sourceLabel && dateStr) {
+                          detailText = `${sourceLabel} · ${t("settingsPage.renewsOn")}${dateStr}`;
+                        } else if (subDetails?.provider === "stripe") {
+                          detailText = t("settingsPage.subscribedViaWeb");
+                        } else if (sourceLabel) {
+                          detailText = sourceLabel;
+                        }
+                        return detailText ? (
+                          <Text style={styles.fieldHint}>{detailText}</Text>
+                        ) : null;
+                      })()}
                       {subDetails?.provider !== "stripe" && subDetails?.provider !== "voucher" && (
                         <TouchableOpacity
                           testID="manage-subscription-btn"
