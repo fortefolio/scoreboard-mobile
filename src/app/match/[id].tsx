@@ -39,6 +39,7 @@ import { RuleModal } from "@/components/RuleModal";
 import { MatchAtmosphereBackground } from "@/components/match/MatchAtmosphereBackground";
 import { ScoreProgressBreakdown } from "@/components/match/ScoreProgressBreakdown";
 import { SpiritScoreCard } from "@/components/match/SpiritScoreCard";
+import { StreamOverlayModal } from "@/components/match/StreamOverlayModal";
 import { computeMatchStats, computePlayerStats } from "@/lib/stats/computeMatchStats";
 import { findMatchScheduleConflicts } from "@/lib/tournaments/scheduleConflicts";
 import { getMatchEventName } from "@/lib/utils/matchEventName";
@@ -129,6 +130,7 @@ export default function MatchDetailScreen() {
   const [activeTab, setActiveTab] = useState<"progress" | "stats" | "lineups" | "rules" | "official" | "spirit">("progress");
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
   const [proModalVisible, setProModalVisible] = useState(false);
+  const [obsModalVisible, setObsModalVisible] = useState(false);
   const [footballClockSeconds, setFootballClockSeconds] = useState(0);
 
   useEffect(() => {
@@ -1675,6 +1677,23 @@ export default function MatchDetailScreen() {
               </Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[styles.menuItem, styles.menuItemDivider]}
+              onPress={() => {
+                setMenuOpen(false);
+                if (canStart || subscriptionTier === "pro") {
+                  setObsModalVisible(true);
+                } else {
+                  setProModalVisible(true);
+                }
+              }}
+            >
+              <Ionicons name="tv-outline" size={17} color={ScoreBoardTheme.onSurfaceVariant} />
+              <Text style={styles.menuItemText}>
+                {t("match.streamOverlay")}
+              </Text>
+            </TouchableOpacity>
+
             {user && isFollowing(matchIdStr, "match") && (
               <TouchableOpacity
                 style={[styles.menuItem, styles.menuItemDivider]}
@@ -1935,6 +1954,14 @@ export default function MatchDetailScreen() {
         onClose={() => setProModalVisible(false)}
         onUpgraded={() => setSubscriptionTier("pro")}
       />
+
+      {match?.id && (
+        <StreamOverlayModal
+          visible={obsModalVisible}
+          onClose={() => setObsModalVisible(false)}
+          matchId={match.id}
+        />
+      )}
 
       <RosterModal
         visible={rosterModalVisible}
