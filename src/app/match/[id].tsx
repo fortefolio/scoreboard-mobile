@@ -1227,13 +1227,96 @@ export default function MatchDetailScreen() {
                 <View style={styles.ruleBox}>
                   <Text style={styles.ruleBoxLabel}>{t("common.format")}</Text>
                   <Text style={styles.ruleBoxVal}>
-                    {match.settings?.max_sets
-                      ? `${match.settings.max_sets} Sets`
-                      : match.settings?.quarter_minutes
-                      ? `4x ${match.settings.quarter_minutes} min`
-                      : t("match.officialDefault")}
+                    {isGoalBasedSport(match.sport_type)
+                      ? t("match.twoHalves", {
+                          min:
+                            match.settings?.half_minutes ||
+                            (match.sport_type === "Futsal" ? 20 : 45),
+                        })
+                      : match.sport_type === "Basketball"
+                      ? `4 × ${match.settings?.quarter_minutes || 10} min`
+                      : t("match.bestOfSets", {
+                          count: match.settings?.max_sets || 3,
+                        })}
                   </Text>
                 </View>
+
+                {isGoalBasedSport(match.sport_type) && (
+                  <View style={styles.ruleBox}>
+                    <Text style={styles.ruleBoxLabel}>{t("match.totalDuration")}</Text>
+                    <Text style={styles.ruleBoxVal}>
+                      {t("match.stoppageDuration", {
+                        min:
+                          (match.settings?.half_minutes ||
+                            (match.sport_type === "Futsal" ? 20 : 45)) * 2,
+                      })}
+                    </Text>
+                  </View>
+                )}
+
+                {match.sport_type === "Basketball" && (
+                  <>
+                    <View style={styles.ruleBox}>
+                      <Text style={styles.ruleBoxLabel}>{t("match.shotClock")}</Text>
+                      <Text style={styles.ruleBoxVal}>
+                        {t("match.secondsCount", {
+                          count: match.settings?.shot_clock_seconds || 24,
+                        })}
+                      </Text>
+                    </View>
+                    <View style={styles.ruleBox}>
+                      <Text style={styles.ruleBoxLabel}>{t("match.overtime")}</Text>
+                      <Text style={styles.ruleBoxVal}>
+                        {t("match.minutesCount", {
+                          count: match.settings?.overtime_minutes || 5,
+                        })}
+                      </Text>
+                    </View>
+                    <View style={styles.ruleBox}>
+                      <Text style={styles.ruleBoxLabel}>{t("match.teamFoulsBonus")}</Text>
+                      <Text style={styles.ruleBoxVal}>
+                        {t("match.foulsPerQuarter", {
+                          count: match.settings?.fouls_bonus || 5,
+                        })}
+                      </Text>
+                    </View>
+                  </>
+                )}
+
+                {!isGoalBasedSport(match.sport_type) && match.sport_type !== "Basketball" && (
+                  <View style={styles.ruleBox}>
+                    <Text style={styles.ruleBoxLabel}>{t("match.scoreTarget")}</Text>
+                    <Text style={styles.ruleBoxVal}>
+                      {match.sport_type === "Tennis" || match.sport_type === "Padel"
+                        ? t("match.gamesCountTiebreak")
+                        : t("match.pointsCount", {
+                            count: match.settings?.points_per_set || 21,
+                          })}
+                    </Text>
+                  </View>
+                )}
+
+                {isGoalBasedSport(match.sport_type) && (
+                  <View style={[styles.ruleBox, styles.ruleBoxFull]}>
+                    <Text style={styles.ruleBoxLabel}>{t("matchDetail.tieBreaker")}</Text>
+                    <Text style={styles.ruleBoxVal}>
+                      {(() => {
+                        const tb = match.settings?.tie_breaker || "none";
+                        const etMin = match.settings?.extra_time_minutes || 15;
+                        if (tb === "extra_time") {
+                          return t("matchDetail.extraTimeOnly", { min: etMin });
+                        }
+                        if (tb === "penalties") {
+                          return t("matchDetail.penalties");
+                        }
+                        if (tb === "extra_time_and_penalties") {
+                          return t("matchDetail.extraTimeAndPenalties", { min: etMin });
+                        }
+                        return t("matchDetail.endsAfterRegularTime");
+                      })()}
+                    </Text>
+                  </View>
+                )}
 
                 <View style={styles.ruleBox}>
                   <Text style={styles.ruleBoxLabel}>{t("match.venueCourt")}</Text>
@@ -1280,6 +1363,8 @@ export default function MatchDetailScreen() {
                       {typeof match.settings?.max_substitutions === "number" &&
                       match.settings.max_substitutions > 0
                         ? String(match.settings.max_substitutions)
+                        : match.settings?.max_substitutions === null
+                        ? t("matchDetail.unlimited")
                         : match?.sport_type === "Football"
                         ? "5"
                         : match?.sport_type === "Volleyball"

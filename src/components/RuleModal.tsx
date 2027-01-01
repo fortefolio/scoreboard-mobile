@@ -294,6 +294,23 @@ export function RuleModal({
 
                   <View style={styles.fieldGroup}>
                     <Text style={styles.label}>{t("match.halfDurationMinutes") || "Duração de cada Parte (minutos)"}</Text>
+                    <TextInput
+                      testID="rule-half-minutes-input"
+                      style={[styles.input, { marginBottom: 8 }]}
+                      keyboardType="number-pad"
+                      placeholder="1–120"
+                      placeholderTextColor="#64748b"
+                      value={String(halfMinutes)}
+                      onChangeText={(val) => {
+                        const digits = val.replace(/[^0-9]/g, "");
+                        if (!digits) {
+                          setHalfMinutes(1);
+                          return;
+                        }
+                        setHalfMinutes(Math.max(1, Math.min(120, parseInt(digits, 10))));
+                      }}
+                      maxLength={3}
+                    />
                     <View style={styles.pillRow}>
                       {[20, 25, 45].map((mins) => (
                         <TouchableOpacity
@@ -318,6 +335,24 @@ export function RuleModal({
                   <Text style={styles.label}>
                     {t("ruleModal.subsPerTeam")}
                   </Text>
+                  <TextInput
+                    testID="rule-max-subs-input"
+                    style={[styles.input, { marginBottom: 8 }]}
+                    keyboardType="number-pad"
+                    placeholder={t("ruleModal.unlimited")}
+                    placeholderTextColor="#64748b"
+                    value={maxSubstitutions === null ? "" : String(maxSubstitutions)}
+                    onChangeText={(val) => {
+                      const digits = val.replace(/[^0-9]/g, "");
+                      if (!digits) {
+                        setMaxSubstitutions(null);
+                        return;
+                      }
+                      const parsed = parseInt(digits, 10);
+                      setMaxSubstitutions(parsed <= 0 ? null : Math.min(30, parsed));
+                    }}
+                    maxLength={2}
+                  />
                   <View style={styles.pillRow}>
                     {(
                       [
