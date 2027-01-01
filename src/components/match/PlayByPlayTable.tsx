@@ -46,6 +46,9 @@ export function PlayByPlayTable({
     "toss_coin",
     "start_scoreboard",
     "server_change",
+    "stat_tag",
+    "correct_score",
+    "correct_point",
   ]);
   const reconciledEvents = (() => {
     const chrono = [...events].reverse();
@@ -82,6 +85,23 @@ export function PlayByPlayTable({
       </View>
     );
   }
+
+  const hasAnyLeftLabel = reconciledEvents.some((ev) => {
+    const d = ev?.event_data || {};
+    const hasMinute = d.minute !== undefined && d.minute !== null;
+    const rawScore = d.score_after;
+    const hasScore =
+      typeof rawScore === "string" ||
+      (rawScore &&
+        typeof rawScore === "object" &&
+        rawScore.home !== undefined &&
+        rawScore.away !== undefined) ||
+      (d.home_score !== undefined && d.away_score !== undefined);
+    return hasMinute || hasScore;
+  });
+
+  const isGoalSport =
+    sportType === "Football" || sportType === "Futsal" || sportType === "Ultimate Frisbee";
 
   return (
     <View style={styles.tableCard}>
@@ -158,10 +178,10 @@ export function PlayByPlayTable({
             }`;
           }
           if (rawDescription === `Point recorded for ${teamName}`) {
-            return data.type === "goal" ? "Goal" : "Point";
+            return data.type === "goal" || isGoalSport ? "Goal" : "Point";
           }
           if (rawDescription === `Ponto registado para ${teamName}`) {
-            return data.type === "goal" ? "Golo" : "Ponto";
+            return data.type === "goal" || isGoalSport ? "Golo" : "Ponto";
           }
           if (rawDescription.endsWith(` (${teamName})`)) {
             return rawDescription.slice(0, -(` (${teamName})`).length);
@@ -216,12 +236,14 @@ export function PlayByPlayTable({
 
         const rowContent = (
           <View style={styles.timelineRow}>
-            {/* Left Column: Minute or Score */}
-            {leftLabel ? (
+            {/* Left Column: Minute or Score (reserved on all rows for straight rail alignment) */}
+            {hasAnyLeftLabel ? (
               <View style={styles.leftCol}>
-                <Text style={minuteLabel ? styles.timeMono : styles.scoreLeftMono}>
-                  {leftLabel}
-                </Text>
+                {leftLabel ? (
+                  <Text style={minuteLabel ? styles.timeMono : styles.scoreLeftMono}>
+                    {leftLabel}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
 
@@ -318,7 +340,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   leftCol: {
-    minWidth: 44,
+    width: 44,
     justifyContent: "center",
     alignItems: "flex-end",
     paddingVertical: 6,
